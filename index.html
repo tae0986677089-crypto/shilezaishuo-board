@@ -467,6 +467,10 @@ body.dr-on{overflow:hidden}
 .dmeta .chip{white-space:normal}
 .dmeta .chip.late{border-color:rgba(255,79,99,.7);color:var(--bad)}
 .dmeta .chip.soon{border-color:rgba(255,181,74,.7);color:var(--warn)}
+.dask-b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;font:inherit;font-size:var(--fs-b);letter-spacing:.08em;cursor:pointer;background:rgba(98,230,255,.1);border:1px solid var(--ice);color:var(--ice)}
+.dask-b svg,.dask-ok svg{width:16px;height:16px}.dask-b:hover{background:var(--ice-soft)}.dask-b:disabled{opacity:.5;cursor:default}
+.dask-ok{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:var(--fs-b);color:var(--ice);letter-spacing:.04em}
+.dmark-b.sub{background:none;border-color:var(--line-hi);color:var(--mute)}.dmark-b.sub:hover{border-color:var(--ok);color:var(--ok)}
 .dmark{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .dmark-b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;font:inherit;font-size:var(--fs-b);letter-spacing:.08em;cursor:pointer;background:rgba(71,240,168,.08);border:1px solid var(--ok);color:var(--ok)}
 .dmark-b svg{width:16px;height:16px}.dmark-b:hover{background:rgba(71,240,168,.16)}.dmark-b:disabled{opacity:.5;cursor:default}
@@ -1457,7 +1461,24 @@ function askBox() {
 function markBtn(r, step) {
   if (!window.TIF_LOGIN || !r.id || !step) return "";
   const label = {"實測":"測完了", "拍好":"拍好了", "影片":"剪好了", "發了":"已經發了"}[step] || `${STEPNAME[step] || step}好了`;
-  return `<div class="dmark" data-ref="${esc(r.id)}" data-step="${esc(step)}" data-name="${esc(r.name)}"><button type="button" class="dmark-b">${IC.check}${label}</button><span class="dmark-m" role="status"></span></div>`;
+  const sent = askedAt(r.id, step);
+  const ask = !ASKSTEP.includes(step) ? "" : sent ? `<span class="dask-ok">${IC.send}已交給 CEO・${sent}</span>`
+    : `<button type="button" class="dask-b" data-ask="${esc(askText(r, step))}">${IC.send}交給 CEO 做</button>`;
+  return `<div class="dmark" data-ref="${esc(r.id)}" data-step="${esc(step)}" data-name="${esc(r.name)}">${ask}<button type="button" class="dmark-b${ask ? " sub" : ""}">${IC.check}${ask ? ({"影片":"已經剪好了"}[step] || `${STEPNAME[step] || step}已經好了`) : label}</button><span class="dmark-m" role="status"></span></div>`;
+}
+/* 交給 CEO 做（2026-12-01 Tae）：人做的（實測、拍、發）只能標好了；其他步驟按一下就把這筆的資料整理成一句交辦送進 CEO 收件匣（跟交辦框同一條路） */
+const ASKSTEP = ["腳本", "影片", "縮圖", "文案", "封包", "ManyChat", "輪播圖"];
+const ASKDONE = "tif-asked";
+function askedAt(ref, step) { try { return (JSON.parse(localStorage.getItem(ASKDONE) || "{}"))[ref + "|" + step] || ""; } catch (e) { return ""; } }
+function askText(r, step) {
+  const g = GUIDE[step] || {}, dir = r.dirs[0] || "<資料夾>";
+  const todo = step === "ManyChat" ? "準備 ManyChat 設定單（留言關鍵字、自動回覆文字、package 連結），Tae 或 Steven 照著貼進後台就好" : g.what;
+  return [`請做「${STEPNAME[step] || step}」：${r.name}`,
+    `・${r.type || "排程"}・發文 ${r.date || "未定"}${r.shoot ? `・拍攝 ${r.shoot}` : ""}${r.dirs.length ? `・資料夾 ${r.dirs.join("、")}` : ""}`,
+    `・要做的：${todo}（照分工：${g.who}）`,
+    `・成品放：${(g.out || "").replace("<資料夾>", dir)}`,
+    r.files.length ? `・已經有的：${[...new Set(r.files.map(f => f.k))].join("、")}` : "",
+    `做完照流程回報，看板會自己打勾。（從看板按的）`].filter(Boolean).join("\n").slice(0, 1000);
 }
 document.addEventListener("click", e => {
   const b = e.target.closest(".dmark-b"); if (!b) return;
@@ -1469,6 +1490,23 @@ document.addEventListener("click", e => {
       if (d && d.ok) { MARKED.push({ref:box.dataset.ref, step:box.dataset.step}); renderAll(DD); return; }   // 重畫：這步打勾、換下一步
       b.disabled = false; m.className = "dmark-m bad";
       m.textContent = d && (d.error === "bad" || d.error === "locked") ? "密碼對不上，請按右下角登出再登入一次。" : d && d.error === "many" ? "這一小時按太多了，晚點再按。" : "沒送出去，再試一次。";
+    }).catch(() => { b.disabled = false; m.className = "dmark-m bad"; m.textContent = "暫時連不上，再試一次。"; });
+});
+
+document.addEventListener("click", e => {
+  const b = e.target.closest(".dask-b"); if (!b) return;
+  const box = b.closest(".dmark"), m = box.querySelector(".dmark-m"), L = window.TIF_LOGIN; if (!L) return;
+  b.disabled = true; m.className = "dmark-m"; m.textContent = "交辦中…";
+  fetch(`${SBURL}/rest/v1/rpc/board_ask`, {method:"POST", cache:"no-store", headers:{apikey:SBKEY, "Content-Type":"application/json"},
+    body: JSON.stringify({account:L.a, password:L.p, ask:b.dataset.ask})})
+    .then(r => r.json()).then(d => {
+      if (d && d.ok) {
+        const t = tpe(new Date());
+        try { const o = JSON.parse(localStorage.getItem(ASKDONE) || "{}"); o[box.dataset.ref + "|" + box.dataset.step] = `${md(iso(t))} ${p2(t.getHours())}:${p2(t.getMinutes())}`; localStorage.setItem(ASKDONE, JSON.stringify(o)); } catch (x) {}
+        refreshDr(); return;
+      }
+      b.disabled = false; m.className = "dmark-m bad";
+      m.textContent = d && (d.error === "bad" || d.error === "locked") ? "密碼對不上，請按右下角登出再登入一次。" : d && d.error === "many" ? "這一小時送太多了，晚點再送。" : "沒送出去，再試一次。";
     }).catch(() => { b.disabled = false; m.className = "dmark-m bad"; m.textContent = "暫時連不上，再試一次。"; });
 });
 
