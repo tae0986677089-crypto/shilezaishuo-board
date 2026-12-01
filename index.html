@@ -420,28 +420,7 @@ body.dr-on{overflow:hidden}
 .dsec>h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
 .dsec>h3 b{font-family:var(--f-data);font-size:var(--fs-t);color:var(--text);border:1px solid var(--line-hi);padding:0 5px;line-height:17px;order:2}
 .dsec>h3::after{order:1}
-.dstep{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:10px 0;position:relative}
-.dstep:not(:last-child)::before{content:"";position:absolute;left:13.5px;top:38px;bottom:-4px;width:1px;background:var(--line)}
-.dstep .st{width:28px;height:28px;font-size:13px}
-.dstep .h{font-size:var(--fs-b);font-weight:700;line-height:28px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-.dstep .h .who{margin-left:0}
-.dstep .h em{font-style:normal;font-weight:400;font-size:var(--fs-s);color:var(--ok)}
-.dstep p{margin:2px 0 0;font-size:var(--fs-s);color:var(--text);line-height:1.65;opacity:.9}
-.dstep .o{display:block;margin-top:6px;font-family:var(--f-data);font-size:var(--fs-t);color:var(--mute);line-height:1.5;overflow-wrap:anywhere;letter-spacing:.02em}
-.dstep .o::before{content:"→ ";color:var(--faint)}
-.dstep .x{display:block;margin-top:6px;font-size:var(--fs-s);color:var(--warn)}
-.dstep.y .h{color:var(--mute);font-weight:500}
-.dstep.nx{background:linear-gradient(90deg,rgba(255,181,74,.09),transparent 70%);margin:0 -10px;padding:12px 10px}
-.dstep .nxt{font-family:var(--f-data);font-size:9.5px;line-height:15px;letter-spacing:.18em;color:var(--void);background:var(--warn);padding:0 5px;font-weight:700}
-.dstep .h .who{white-space:normal;font-family:var(--f-body);font-size:var(--fs-t);line-height:1.5;padding:1px 6px;letter-spacing:.02em}
-.dstep .x.late{color:var(--bad)}
-.dstep.later{opacity:.72}
 .dq{margin:0;padding:12px 14px;border-left:2px solid var(--ok);background:rgba(71,240,168,.06);font-size:var(--fs-b);line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
-.dfile{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px dashed rgba(42,113,137,.35);align-items:baseline}
-.dfile:last-child{border-bottom:0}
-.dfile b{font-size:var(--fs-s);color:var(--ice);font-weight:500;letter-spacing:.04em}
-.dfile span{font-size:var(--fs-b);overflow-wrap:anywhere;line-height:1.45}
-.dfile small{display:block;font-family:var(--f-data);font-size:var(--fs-t);color:var(--faint);margin-top:2px;overflow-wrap:anywhere}
 .dline{font-size:var(--fs-s);line-height:1.7;padding:5px 0 5px 12px;border-left:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
 .dline.ok{border-left-color:var(--ok)}
 .dline.ok::first-letter{color:var(--ok)}
@@ -451,10 +430,105 @@ body.dr-on{overflow:hidden}
 .dkv dd code{font-family:var(--f-data);font-size:var(--fs-t)}
 .dlink{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:26px;min-height:44px;border:1px solid var(--ice);color:var(--ice);text-decoration:none;font-size:var(--fs-b);letter-spacing:.08em;background:rgba(98,230,255,.05)}
 .dlink:hover{background:var(--ice-soft)}
+.mcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mc{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-s);color:var(--mute);padding:3px 9px 3px 7px;border:1px solid var(--line);background:rgba(6,18,28,.7)}
+.mc svg{width:14px;height:14px;color:var(--ice);flex:none}
+.mc b{color:var(--text);font-weight:600;font-family:var(--f-data)}
+.mc.late{border-color:rgba(255,79,99,.7);color:var(--bad)}.mc.late svg,.mc.late b{color:var(--bad)}
+/* 現在要做：一眼看到從哪裡下手 */
+.hero{--hc:var(--warn);display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px;margin-top:18px;position:relative;
+  border:1px solid color-mix(in srgb,var(--hc) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--hc) 16%,transparent),color-mix(in srgb,var(--hc) 3%,transparent) 65%)}
+.hero.ok{--hc:var(--ok)}
+.hero::before{content:"";position:absolute;left:-1px;top:-1px;width:12px;height:12px;border-left:2px solid var(--hc);border-top:2px solid var(--hc)}
+.hero .hi{width:58px;height:58px;display:grid;place-items:center;border:1px solid var(--hc);color:var(--hc);background:rgba(2,7,12,.5);box-shadow:0 0 20px color-mix(in srgb,var(--hc) 30%,transparent)}
+.hero .hi svg{width:30px;height:30px}
+.hero small{font-family:var(--f-data);font-size:var(--fs-t);letter-spacing:.22em;color:var(--hc)}
+.hero b{display:block;font-size:21px;line-height:1.3;font-weight:700}
+.hero p{margin:2px 0 0;color:var(--text);opacity:.85;font-size:var(--fs-b)}
+.hw{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:var(--fs-s);color:var(--ice)}
+.hw svg{width:15px;height:15px;flex:none}
+.cd{text-align:center;min-width:62px;padding-left:12px;border-left:1px solid var(--line)}
+.cd b{font-family:var(--f-data);font-size:32px;line-height:1;color:var(--text);font-variant-numeric:tabular-nums}
+.cd span{display:block;font-size:var(--fs-t);color:var(--mute);margin-top:4px;white-space:nowrap}
+.cd.soon b{color:var(--warn)}.cd.late b{color:var(--bad)}
+.blk{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:var(--fs-s);color:var(--warn);padding-top:10px;border-top:1px dashed color-mix(in srgb,var(--hc) 40%,transparent)}
+.blk.late{color:var(--bad)}
+.blk svg{width:16px;height:16px;flex:none}
+/* 步驟圖示列 */
+.pipe{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:22px}
+.pn{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;position:relative;min-width:0;padding:2px 0 6px}
+.pn::before{content:"";position:absolute;top:21px;left:-50%;right:50%;height:2px;background:var(--line)}
+.pn:first-child::before{display:none}
+.pn.y::before,.pn.nx::before{background:var(--ok)}
+.pn i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line-hi);background:var(--deep);color:var(--faint);position:relative;z-index:1;transition:box-shadow .2s}
+.pn i svg{width:19px;height:19px}
+.pn i em{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:var(--ok);color:var(--void);display:grid;place-items:center}
+.pn i em svg{width:11px;height:11px;stroke-width:3}
+.pn.y i{border-color:var(--ok);color:var(--ok);background:rgba(71,240,168,.12)}
+.pn.nx i{border-color:var(--warn);color:var(--warn);background:rgba(255,181,74,.15);animation:pulse 1.6s infinite}
+.pn span{font-size:var(--fs-t);color:var(--mute);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pn.nx span{color:var(--warn)}
+.pn.on i{box-shadow:0 0 0 3px var(--deep),0 0 0 4px var(--ice)}
+.pn.on span{color:var(--text);font-weight:700}
+.pn:hover i{border-color:var(--ice)}
+.pn:focus-visible i{outline:2px solid var(--ice);outline-offset:4px}
+.sd{position:relative;margin-top:10px;padding:14px;border:1px solid var(--line-hi);background:rgba(4,15,23,.75)}
+.sd::before{content:"";position:absolute;top:-7px;left:var(--ax);width:12px;height:12px;margin-left:-6px;background:rgba(4,15,23,1);border-left:1px solid var(--line-hi);border-top:1px solid var(--line-hi);transform:rotate(45deg)}
+.sdh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sdh i{color:var(--ice);display:grid}.sdh i svg{width:20px;height:20px}
+.sdh b{font-size:var(--fs-h)}
+.tag{margin-left:auto;font-family:var(--f-data);font-size:var(--fs-t);letter-spacing:.1em;padding:1px 7px;border:1px solid var(--line-hi);color:var(--mute)}
+.tag.y{border-color:var(--ok);color:var(--ok)}.tag.nx{border-color:var(--warn);color:var(--warn)}
+.sdr{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start;padding:7px 0;font-size:var(--fs-b);line-height:1.5;border-top:1px dashed rgba(42,113,137,.3)}
+.sdr:first-of-type{border-top:0}
+.sdr>svg{width:16px;height:16px;color:var(--mute);margin-top:2px}
+.sdr small{display:block;font-family:var(--f-data);font-size:var(--fs-t);color:var(--mute);overflow-wrap:anywhere;margin-top:2px}
+.sdr small.w{font-family:var(--f-body);font-size:var(--fs-s);line-height:1.6}
+.sdr.late,.sdr.late>svg{color:var(--bad)}
+/* 實測結論：先顯示三行 */
+.dqd{margin-top:22px}
+.dqd summary{list-style:none;cursor:pointer}
+.dqd summary::-webkit-details-marker{display:none}
+.dql{display:flex;align-items:center;gap:8px;font-size:var(--fs-s);letter-spacing:.12em;color:var(--mute);margin-bottom:8px}
+.dql svg{width:15px;height:15px;color:var(--ok)}
+.dql em{margin-left:auto;font-style:normal;letter-spacing:.04em;color:var(--ice)}
+.dqd[open] .dql em{display:none}
+.dqd .dq{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dqd[open] .dq{display:block}
+.dqd:not([open]) .dq{padding-bottom:0;border-bottom:12px solid transparent}
+/* 檔案：圖卡 */
+.ftiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.ft{display:flex;flex-direction:column;gap:5px;padding:11px 10px;border:1px solid var(--line);background:rgba(4,15,23,.6);min-width:0}
+.ft i{color:var(--ice);display:grid}.ft i svg{width:22px;height:22px}
+.ft b{font-size:var(--fs-s);font-weight:700}
+.ft small{font-family:var(--f-data);font-size:var(--fs-t);color:var(--faint);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+/* 其他收起來 */
+.dmores{margin-top:22px;border-top:1px solid var(--line)}
+.dmore{border-bottom:1px solid var(--line)}
+.dmore summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:46px;font-size:var(--fs-b);color:var(--text)}
+.dmore summary::-webkit-details-marker{display:none}
+.dmore summary i{color:var(--mute);display:grid}.dmore summary i svg{width:17px;height:17px}
+.dmore summary b{font-family:var(--f-data);font-size:var(--fs-t);color:var(--mute);border:1px solid var(--line-hi);padding:0 6px;line-height:17px}
+.dmore summary::after{content:"▸";margin-left:auto;font-family:var(--f-data);color:var(--ice);transition:transform .2s}
+.dmore[open] summary::after{transform:rotate(90deg)}
+.dmore summary:hover{color:var(--ice)}
+.dmb{padding:0 0 14px}
+.dvids{margin-top:12px}
+.dvid .vi{display:grid;color:var(--faint);flex:none}.dvid .vi svg{width:20px;height:20px}.dvid .vi.y{color:var(--ok)}
+.dvid>span:nth-child(2){flex:1;min-width:0}
+.dlink svg{width:16px;height:16px}
 .dvid{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:rgba(4,15,23,.6);border:1px solid var(--line);padding:9px 10px;margin-bottom:6px;cursor:pointer;min-height:var(--row)}
 .dvid:hover{border-color:var(--line-hi);background:var(--ice-soft)}
 .dvid small{display:block;color:var(--mute);font-size:var(--fs-s)}
 @media (max-width:760px){
+  .hero{grid-template-columns:48px minmax(0,1fr) auto;gap:12px;padding:14px}
+  .hero .hi{width:48px;height:48px}.hero .hi svg{width:24px;height:24px}
+  .hero b{font-size:18px}
+  .cd{min-width:50px;padding-left:10px}.cd b{font-size:26px}
+  .pn i{width:32px;height:32px}.pn i svg{width:16px;height:16px}
+  .pn::before{top:17px}
+  .pn span{font-size:10px}
+  .ftiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dr-p{top:auto;left:0;width:100%;max-height:90vh;max-height:90dvh;border-left:0;border-top:1px solid var(--line-hi);padding:0 16px calc(26px + env(safe-area-inset-bottom,0px));animation-name:drup}
   .dr-p::before{left:0;top:-1px;width:90px;height:3px}
   .dr-h{margin:0 -16px;padding:8px 8px 8px 16px}
@@ -912,26 +986,58 @@ function feed() {
     + `<div class="fl" aria-hidden="true"><time>&gt;</time><div><span class="cursor"></span></div></div>`;
 }
 
-/* ---------- 點開一筆看詳細（2026-12-01 Tae）：要做什麼、誰做、成品放哪、已經有的檔案、備註、回報紀錄 ---------- */
-// 每一步誰做、做什麼、做完放哪（照各部門 CLAUDE.md 和 agent 定義；<資料夾> 換成這一筆的資料夾名）
+/* ---------- 點開一筆看詳細（2026-12-01 Tae）：先看「現在要做」，步驟用圖示列，點一步才看細節；備註和紀錄收起來 ---------- */
+// 圖示（線條，跟著文字顏色）
+const IC = (() => {
+  const P = {
+    flask:'<path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/>',
+    doc:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    cam:'<path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>',
+    cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+    text:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+    box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+    chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
+    layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+    send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    warn:'<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/>',
+    folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    ask:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+    check:'<path d="m5 12 5 5L20 7"/>',
+    play:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
+    ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+    pin:'<circle cx="12" cy="12" r="9"/><path d="m15 9-2 4-4 2 2-4z"/>',
+    note:'<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h3"/>'
+  };
+  return Object.fromEntries(Object.entries(P).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
+})();
+const STEPIC = {"實測":"flask","腳本":"doc","拍好":"cam","影片":"cut","縮圖":"img","文案":"text","封包":"box","ManyChat":"chat","輪播圖":"layers","發了":"send"};
+const STEPLB = {"實測":"實測","腳本":"腳本","拍好":"拍攝","影片":"剪輯","縮圖":"縮圖","文案":"文案","封包":"封包","ManyChat":"MC","輪播圖":"輪播圖","發了":"發文"};
+const FILEIC = {"提問單":"ask","提問回答":"chat","腳本":"doc","實測紀錄":"flask","package":"box","分鏡表":"layers","正片":"play"};
+// 每一步誰做、一句話做什麼、細節、做完放哪（照各部門 CLAUDE.md 和 agent 定義；<資料夾> 換成這一筆的資料夾名）
 const GUIDE = {
-  "實測":{who:"Tae／Steven 測，Claude 帶著做", what:"照實測任務頁一步一步做，每一步記進實測紀錄，最後寫「## 結論」。寫完電腦自動排拍攝日、開交辦叫腳本主編派人寫腳本。", out:"_交接/實測/<日期>_<資料夾>/實測紀錄.md"},
-  "腳本":{who:"腳本主編 → 腳本助手", what:"先發本集提問單給 Tae 和 Steven，兩位答完，再照回答、實測紀錄和 package 寫拍攝腳本和影片文案。主編審過才算好。", out:"01-腳本產出/<日期>_<資料夾>/腳本.md"},
-  "拍好":{who:"Tae 拍・導演 Mark 先寫 Shot list", what:"Mark 照腳本定鏡位寫 Shot list，Tae 在拍攝日照著拍；拍完跟 TIF CEO 說「拍好了」。", out:"11-影音部門/影片剪輯/拍攝素材/"},
-  "影片":{who:"Mark 寫剪輯分鏡表 → AI 剪輯師剪", what:"先出剪輯分鏡表確認，再初剪、上特效、調色、配音效，製作總監審過交 Tae 看。", out:"11-影音部門/影片剪輯/完成品檔案/（檔名有資料夾名和「正片」）"},
-  "縮圖":{who:"設計總監 → designer-variety", what:"做 YouTube 縮圖和 Reels／TikTok 封面（真人表情＋大字）。", out:"Notion 這筆的「縮圖」欄"},
-  "文案":{who:"腳本助手", what:"寫 IG、YouTube、TikTok 的貼文文案；第一行要敢，留言關鍵字拍完再定。", out:"跟腳本放同一個資料夾"},
-  "封包":{who:"腳本主編 → 封包助手", what:"照實測紀錄把我們做過的流程寫成 package，觀眾留言關鍵字後拿到；寫完 05 測試官照著走一遍。", out:"04-封包/<日期>_<資料夾>/"},
-  "ManyChat":{who:"Tae 或 Steven", what:"在 ManyChat 設定留言關鍵字自動回覆，送出 package 連結，自己留言測一次。", out:"ManyChat 後台"},
-  "輪播圖":{who:"設計總監 → 設計師", what:"照輪播內容做每一張圖和動畫，第一格從第 0 秒就要有字。", out:"02-輪播貼文/輸出/"},
-  "發了":{who:"Tae 或 Steven", what:"在發文日排程發出，發完跟 TIF CEO 說「發了」。", out:"IG・YouTube・TikTok"}
+  "實測":{who:"Tae／Steven 測，Claude 帶著做", s:"照任務頁測完、寫結論", what:"每一步記進實測紀錄，最後寫「## 結論」。寫完電腦自動排拍攝日、叫腳本主編派人寫腳本。", out:"_交接/實測/<日期>_<資料夾>/實測紀錄.md"},
+  "腳本":{who:"腳本主編 → 腳本助手", s:"先問提問單，再寫腳本", what:"兩位答完提問單，再照回答、實測紀錄和 package 寫拍攝腳本和影片文案，主編審過才算好。", out:"01-腳本產出/<日期>_<資料夾>/腳本.md"},
+  "拍好":{who:"Tae 拍・Mark 寫 Shot list", s:"照 Shot list 拍完", what:"Mark 照腳本定鏡位，Tae 在拍攝日照著拍；拍完跟 TIF CEO 說「拍好了」。", out:"11-影音部門/影片剪輯/拍攝素材/"},
+  "影片":{who:"Mark → AI 剪輯師", s:"出分鏡表、剪成片", what:"先出剪輯分鏡表確認，再初剪、上特效、調色、配音效，製作總監審過交 Tae 看。", out:"11-影音部門/影片剪輯/完成品檔案/"},
+  "縮圖":{who:"設計總監 → designer-variety", s:"做縮圖和封面", what:"YouTube 縮圖和 Reels／TikTok 封面（真人表情＋大字）。", out:"Notion 這筆的「縮圖」欄"},
+  "文案":{who:"腳本助手", s:"寫貼文文案", what:"IG、YouTube、TikTok 的貼文文案；第一行要敢，留言關鍵字拍完再定。", out:"跟腳本放同一個資料夾"},
+  "封包":{who:"腳本主編 → 封包助手", s:"寫 package", what:"照實測紀錄把流程寫成觀眾留言後拿到的 package；寫完 05 測試官照著走一遍。", out:"04-封包/<日期>_<資料夾>/"},
+  "ManyChat":{who:"Tae 或 Steven", s:"設留言自動回覆", what:"在 ManyChat 設定留言關鍵字自動回覆，送出 package 連結，自己留言測一次。", out:"ManyChat 後台"},
+  "輪播圖":{who:"設計總監 → 設計師", s:"做輪播圖", what:"照輪播內容做每一張圖和動畫，第一格從第 0 秒就要有字。", out:"02-輪播貼文/輸出/"},
+  "發了":{who:"Tae 或 Steven", s:"排程發出", what:"在發文日排程發出，發完跟 TIF CEO 說「發了」。", out:"IG・YouTube・TikTok"}
 };
 let DR = null, drBack = null;
 const rowKey = r => r.name + "|" + r.date;
 const base = p => p.split("/").pop();
-const sec = (title, body, n) => body ? `<section class="dsec"><h3>${title}${n != null ? `<b>${n}</b>` : ""}</h3>${body}</section>` : "";
 const relDay = n => n === 0 ? "今天" : n === 1 ? "明天" : n === -1 ? "昨天" : n > 0 ? `${n} 天後` : `${-n} 天前`;
 const goBtn = '<span class="go" style="position:static;transform:none" aria-hidden="true">›</span>';
+const more = (ic, title, body, n) => body ? `<details class="dmore"><summary><i>${IC[ic]}</i>${title}${n ? `<b>${n}</b>` : ""}</summary><div class="dmb">${body}</div></details>` : "";
+const mchip = (ic, html, cls = "") => `<span class="mc ${cls}">${IC[ic]}${html}</span>`;
 
 function openDr(t, k) {
   DR = {t, k}; refreshDr();
@@ -946,8 +1052,10 @@ function closeDr() {
 }
 function refreshDr() {
   if (!DR) return;
+  const open = [...document.querySelectorAll("#dr-b details[open]")].map(d => d.dataset.k);   // 重畫時保留展開的
   if (DR.t === "r") { const r = rows.find(x => rowKey(x) === DR.k); r ? drawRow(r) : closeDr(); }
   else { const w = DD.work.find(x => x.id === DR.k); w ? drawWork(w) : closeDr(); }
+  open.forEach(k => { const d = document.querySelector(`#dr-b details[data-k="${k}"]`); if (d) d.open = true; });
 }
 
 function drawRow(r) {
@@ -956,39 +1064,51 @@ function drawRow(r) {
   const steps = isVid(r) || isCar(r) ? [...needSteps(r), "發了"] : r.type === "實測" ? ["實測"] : [];
   const has = x => x === "發了" ? posted(r) : x === "實測" && r.type === "實測" ? testDone(r) : r.ready.includes(x);
   const nx = steps.find(x => !has(x));
+  const cur = DR.step && steps.includes(DR.step) ? DR.step : nx || steps[steps.length - 1];
   const out = x => (GUIDE[x]?.out || "").replace("<資料夾>", dir || "<資料夾>");
   // 這一步卡在哪：看電腦上已經有的檔案
-  const extra = x => {
-    if (x === "腳本") return fileOf("提問回答").length ? "兩位答完提問單了，等腳本助手寫" : fileOf("提問單").length ? "提問單發了，等 Tae 和 Steven 回答" : isVid(r) && !r.ready.includes("實測") ? "要先實測完才寫" : "";
-    if (x === "拍好") return r.shoot && diff(r.shoot, TODAY) < 0 ? `拍攝日 ${md(r.shoot)} 過了還沒拍，要重排` : r.shoot ? `排在 ${md(r.shoot)}（${relDay(diff(r.shoot, TODAY))}）拍${fileOf("分鏡表").length ? "・Shot list 有了" : ""}` : "還沒排拍攝日";
-    if (x === "影片") return fileOf("分鏡表").length ? "剪輯分鏡表有了" : r.ready.includes("拍好") ? "拍好了，等 Mark 寫剪輯分鏡表" : "要先拍好";
-    if (x === "實測" && r.type !== "實測") return "實測完才會派腳本";
-    return "";
+  const block = x => {
+    if (x === "腳本") return fileOf("提問回答").length ? ["兩位答完提問單了，等腳本助手寫", ""] : fileOf("提問單").length ? ["提問單發了，等 Tae 和 Steven 回答", ""] : isVid(r) && !r.ready.includes("實測") ? ["要先實測完才寫", ""] : null;
+    if (x === "拍好") return r.shoot && diff(r.shoot, TODAY) < 0 ? [`拍攝日 ${md(r.shoot)} 過了還沒拍，要重排`, "late"] : r.shoot ? [`排在 ${md(r.shoot)}（${relDay(diff(r.shoot, TODAY))}）`, ""] : ["還沒排拍攝日", ""];
+    if (x === "影片") return fileOf("分鏡表").length ? ["剪輯分鏡表有了", ""] : r.ready.includes("拍好") ? ["拍好了，等 Mark 寫剪輯分鏡表", ""] : ["要先拍好", ""];
+    return null;
   };
-  const evk = {"影片":"正片", "實測":"實測紀錄", "封包":"package"};
-  const stepHtml = steps.map(x => {
-    const done = has(x), g = GUIDE[x] || {}, ev = done ? r.files.find(f => f.k === (evk[x] || x)) : null;
-    if (done) return `<div class="dstep y"><span class="st y">${STEPCHAR[x] || x[0]}</span><div><div class="h">${STEPNAME[x] || x}<em>✓ 好了</em></div>${ev ? `<span class="o">${esc(ev.p)}</span>` : ""}</div></div>`;
-    const ex = extra(x);
-    return `<div class="dstep ${x === nx ? "nx" : "later"}"><span class="st ${x === nx ? "nx" : ""}">${STEPCHAR[x] || x[0]}</span><div>
-      <div class="h">${STEPNAME[x] || x}${x === nx ? '<span class="nxt">NEXT</span>' : ""}${g.who ? `<span class="who">${esc(g.who)}</span>` : ""}</div>
-      ${g.what ? `<p>${esc(g.what)}</p>` : ""}${ex ? `<span class="x${/過了/.test(ex) ? " late" : ""}">${esc(ex)}</span>` : ""}${g.out ? `<span class="o">${esc(out(x))}</span>` : ""}</div></div>`;
-  }).join("");
-  let todo = "";
-  if (posted(r)) todo = empty("DONE", "已發，這筆做完了。", true);
+  // 頂部：日期、拍攝、負責人，一行圖示
+  const meta = [];
+  if (r.date) meta.push(mchip("cal", `${k === "test" ? "實測" : k === "shoot" ? "拍攝" : "發文"} <b>${md(r.date)}</b>`));
+  if (r.shoot && k !== "shoot") meta.push(mchip("cam", `拍 <b>${md(r.shoot)}</b>`, !r.ready.includes("拍好") && diff(r.shoot, TODAY) < 0 ? "late" : ""));
+  r.who.forEach(w => meta.push(mchip("user", `<b>${esc(w)}</b>`)));
+  // 倒數：離發文（或實測、拍攝）幾天
+  const cd = r.date && !posted(r) ? `<div class="cd${left < 0 ? " late" : left <= 2 ? " soon" : ""}"><b>${Math.abs(left)}</b><span>${left === 0 ? "今天" : left > 0 ? "天後" : "天前"}${k === "test" ? "實測" : k === "shoot" ? "拍" : "發"}</span></div>` : "";
+  let hero = "";
+  if (posted(r)) hero = `<div class="hero ok"><div class="hi">${IC.check}</div><div><small>DONE</small><b>已發</b><p>這筆做完了</p></div></div>`;
   else if (k === "shoot") {
     const vs = rows.filter(v => isVid(v) && v.shoot === r.date);
-    todo = vs.length ? vs.map(v => `<button type="button" class="dvid" data-r="${rows.indexOf(v)}"><span>${esc(v.name)}<small>${md(v.date)} 發・${v.ready.includes("腳本") ? "腳本好了" : "腳本還沒好"}・${v.ready.includes("拍好") ? "拍好了" : "還沒拍"}</small></span>${goBtn}</button>`).join("")
-      : empty("NONE", "這天還沒有排要拍的影片。");
-  } else todo = stepHtml || empty("INFO", "這筆沒有固定的步驟，看下面的備註。");
-  const when = [];
-  if (r.date) when.push(`<span class="chip${!posted(r) && left < 0 ? " late" : !posted(r) && left <= 2 ? " soon" : ""}">${k === "test" ? "實測" : k === "shoot" ? "拍攝" : "發文"} <b>${md(r.date)}</b>・${relDay(left)}</span>`);
-  if (r.shoot && k !== "shoot") when.push(`<span class="chip${!r.ready.includes("拍好") && diff(r.shoot, TODAY) < 0 ? " late" : ""}">拍攝 <b>${md(r.shoot)}</b>・${relDay(diff(r.shoot, TODAY))}</span>`);
-  if (r.status) when.push(`<span class="chip">狀態 <b>${esc(r.status)}</b></span>`);
-  if (steps.length > 1) when.push(`<span class="chip">準備 <b>${steps.filter(has).length}/${steps.length}</b></span>`);
-  r.who.forEach(w => when.push(`<span class="chip">負責 <b>${esc(w)}</b></span>`));
-  const files = r.files.length ? r.files.map(f => `<div class="dfile"><b>${esc(f.k)}</b><span>${esc(base(f.p))}<small>${esc(f.p)}</small></span></div>`).join("")
-    : empty("NO FILES", r.dirs.length ? `電腦上還沒有這集的檔案（資料夾名：${esc(r.dirs.join("、"))}）。` : "排程這筆沒填「資料夾」，電腦對不到檔案。");
+    hero = `<div class="hero" style="--hc:var(--warn)"><div class="hi">${IC.cam}</div><div><small>這天要拍</small><b>${vs.length} 支影片</b><p>點下面看每支的腳本好了沒</p></div>${cd}</div>`
+      + `<div class="dvids">${vs.map(v => `<button type="button" class="dvid" data-r="${rows.indexOf(v)}"><span class="vi ${v.ready.includes("腳本") ? "y" : ""}">${IC.doc}</span><span>${esc(v.name)}<small>${md(v.date)} 發・${v.ready.includes("腳本") ? "腳本好了" : "腳本還沒好"}</small></span>${goBtn}</button>`).join("")}</div>`;
+  } else if (nx) {
+    const g = GUIDE[nx] || {}, b = block(nx);
+    hero = `<div class="hero" style="--hc:var(--warn)"><div class="hi">${IC[STEPIC[nx]] || IC.pin}</div>
+      <div><small>現在要做</small><b>${STEPNAME[nx] || nx}</b><p>${esc(g.s || "")}</p><span class="hw">${IC.user}${esc(g.who || "")}</span></div>${cd}
+      ${b ? `<div class="blk ${b[1]}">${IC[b[1] ? "warn" : "clock"]}${esc(b[0])}</div>` : ""}</div>`;
+  } else if (steps.length) hero = r.type === "實測"
+    ? `<div class="hero ok"><div class="hi">${IC.flask}</div><div><small>DONE</small><b>測完了</b><p>電腦已經接著排拍攝、派腳本主編寫腳本</p></div></div>`
+    : `<div class="hero ok"><div class="hi">${IC.check}</div><div><small>READY</small><b>都準備好了</b><p>等發文日排程發出</p></div>${cd}</div>`;
+  else hero = `<div class="hero" style="--hc:var(--mute)"><div class="hi">${IC.note}</div><div><small>${esc(r.type || "排程")}</small><b>${esc(r.status || "—")}</b><p>這筆沒有固定步驟，看下面的備註</p></div>${cd}</div>`;
+  // 步驟圖示列：點一個看那一步的細節
+  let pipe = "";
+  if (steps.length > 1 && k !== "shoot") {
+    const g = GUIDE[cur] || {}, done = has(cur), b = !done && block(cur);
+    const ev = done && r.files.find(f => f.k === ({"影片":"正片","實測":"實測紀錄","封包":"package"}[cur] || cur));
+    pipe = `<div class="pipe" style="--n:${steps.length}" role="tablist" aria-label="步驟">${steps.map(x => `<button type="button" role="tab" aria-selected="${x === cur}" class="pn ${has(x) ? "y" : x === nx ? "nx" : ""}${x === cur ? " on" : ""}" data-step="${x}"><i>${IC[STEPIC[x]] || IC.pin}${has(x) ? `<em>${IC.check}</em>` : ""}</i><span>${STEPLB[x] || x}</span></button>`).join("")}</div>
+      <div class="sd" style="--ax:${(steps.indexOf(cur) + .5) / steps.length * 100}%">
+        <div class="sdh"><i>${IC[STEPIC[cur]] || IC.pin}</i><b>${STEPNAME[cur] || cur}</b><span class="tag ${done ? "y" : cur === nx ? "nx" : ""}">${done ? "好了" : cur === nx ? "現在" : "之後"}</span></div>
+        ${done ? (ev ? `<div class="sdr">${IC.folder}<span>${esc(base(ev.p))}<small>${esc(ev.p)}</small></span></div>` : `<div class="sdr">${IC.check}<span>已經回報做完</span></div>`)
+          : `${cur === nx ? "" : `<div class="sdr">${IC.user}<span>${esc(g.who || "")}</span></div>`}<div class="sdr">${IC.list}<span>${esc(g.s || "")}<small class="w">${esc(g.what || "")}</small></span></div>
+             ${b && cur !== nx ? `<div class="sdr ${b[1]}">${IC[b[1] ? "warn" : "clock"]}<span>${esc(b[0])}</span></div>` : ""}<div class="sdr">${IC.folder}<span><small>${esc(out(cur))}</small></span></div>`}
+      </div>`;
+  }
+  const files = r.files.length ? `<div class="ftiles">${r.files.map(f => `<div class="ft" title="${esc(f.p)}"><i>${IC[FILEIC[f.k]] || IC.doc}</i><b>${esc(f.k)}</b><small>${esc(base(f.p))}</small></div>`).join("")}</div>` : "";
   const notes = r.notes ? r.notes.split("\n").filter(l => l.trim()).map(l => `<div class="dline${/^✅/.test(l) ? " ok" : ""}">${esc(l)}</div>`).join("") : "";
   const src = (r.src ? `<dt>來源</dt><dd>${esc(r.src)}</dd>` : "") + (r.plan ? `<dt>實測計畫</dt><dd>${esc(r.plan)}</dd>` : "") + (r.dirs.length ? `<dt>資料夾</dt><dd><code>${esc(r.dirs.join("、"))}</code></dd>` : "");
   const keys = [...r.dirs, clean(r.name).split(/[｜|・：:]/)[0].trim()].filter(x => x.length >= 2);
@@ -996,32 +1116,36 @@ function drawRow(r) {
   const hist = r.hist.map(l => `<div class="fl"><time>${esc(l.time)}<small>${md(l.day)}</small></time><div><span class="w">${esc(l.what)}</span>${l.words ? ` <span class="x">${esc(l.words)}</span>` : ""}</div></div>`).join("");
   $("#dr-p").style.setProperty("--dc", K.c);
   $("#dr-code").textContent = `SCHED · ${r.date ? md(r.date) : "--"} · ${r.type || "—"}`;
-  $("#dr-b").innerHTML = `<div class="dk" style="--c:${K.c}">${K.n}</div><h2 class="dt" id="dr-t">${esc(r.name)}</h2><div class="dmeta">${when.join("")}</div>
-    ${sec(posted(r) ? "進度" : k === "shoot" ? "這天要拍的" : "接下來要做的事", todo)}
-    ${r.concl ? sec("實測結論", `<blockquote class="dq">${esc(r.concl)}</blockquote>`) : ""}
-    ${sec("已經有的檔案", files, r.files.length)}
-    ${sec("備註", notes)}
-    ${sec("來源", src ? `<dl class="dkv">${src}</dl>` : "")}
-    ${sec("相關交辦", rel.map(w => `<div class="witem op" data-w="${DD.work.indexOf(w)}" role="button" tabindex="0"><span class="id">${esc(w.id)}</span>${esc(w.what)}<span class="s">${esc(w.status)}・${esc(w.to)}</span><span class="go" aria-hidden="true">›</span></div>`).join(""), rel.length || null)}
-    ${sec("回報紀錄", hist ? `<div class="feed" style="max-height:none">${hist}</div>` : "", r.hist.length || null)}
-    ${/^https:\/\//.test(r.url || "") ? `<a class="dlink" href="${esc(r.url)}" target="_blank" rel="noopener">在 Notion 打開這筆 ↗</a>` : ""}`;
+  $("#dr-b").innerHTML = `<div class="dk" style="--c:${K.c}">${K.n}</div><h2 class="dt" id="dr-t">${esc(r.name)}</h2><div class="mcs">${meta.join("")}</div>
+    ${hero}${pipe}
+    ${r.concl ? `<details class="dqd" data-k="concl"><summary><span class="dql">${IC.flask}實測結論<em>看全部</em></span><blockquote class="dq">${esc(r.concl)}</blockquote></summary></details>` : ""}
+    ${files ? `<section class="dsec"><h3>已經有的檔案<b>${r.files.length}</b></h3>${files}</section>` : ""}
+    <div class="dmores">
+      ${more("note", "備註", notes, r.notes ? r.notes.split("\n").filter(l => l.trim()).length : 0).replace("<details", '<details data-k="notes"')}
+      ${more("list", "相關交辦", rel.map(w => `<div class="witem op" data-w="${DD.work.indexOf(w)}" role="button" tabindex="0"><span class="id">${esc(w.id)}</span>${esc(w.what)}<span class="s">${esc(w.status)}・${esc(w.to)}</span><span class="go" aria-hidden="true">›</span></div>`).join(""), rel.length).replace("<details", '<details data-k="rel"')}
+      ${more("clock", "回報紀錄", hist ? `<div class="feed" style="max-height:none">${hist}</div>` : "", r.hist.length).replace("<details", '<details data-k="hist"')}
+      ${more("pin", "來源", src ? `<dl class="dkv">${src}</dl>` : "").replace("<details", '<details data-k="src"')}
+    </div>
+    ${/^https:\/\//.test(r.url || "") ? `<a class="dlink" href="${esc(r.url)}" target="_blank" rel="noopener">${IC.ext}在 Notion 打開這筆</a>` : ""}`;
 }
 
 function drawWork(w) {
-  const C = {"等你們":"var(--warn)", "卡住":"var(--bad)", "實測完":"var(--ok)", "進行中":"var(--ice)"};
-  const c = C[Object.keys(C).find(k => (w.status || "").includes(k))] || "var(--faint)";
-  const kv = [["派給誰", w.toFull || w.to], ["部門", w.dept], ["誰交辦", w.who], ["交辦日", w.day], ["截止", w.due], ["最後更新", w.upd]]
-    .filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
-  const outs = (w.out || "").split(/[、,，]\s*/).filter(Boolean).map(p => `<div class="dfile"><b>檔案</b><span>${esc(base(p.replace(/\/$/, "")) || p)}<small>${esc(p)}</small></span></div>`).join("");
+  const C = {"等你們":["var(--warn)","ask","等你們決定"], "卡住":["var(--bad)","warn","卡住了"], "實測完":["var(--ok)","flask","實測完"], "進行中":["var(--ice)","clock","進行中"]};
+  const [c, ic, label] = C[Object.keys(C).find(k => (w.status || "").includes(k))] || ["var(--faint)", "note", w.status || "—"];
+  const due = /^\d{4}-\d\d-\d\d/.test(w.due || "") ? diff(w.due.slice(0, 10), TODAY) : null;
+  const cd = due != null ? `<div class="cd${due < 0 ? " late" : due <= 2 ? " soon" : ""}"><b>${Math.abs(due)}</b><span>${due === 0 ? "今天" : due > 0 ? "天後" : "天前"}截止</span></div>` : "";
+  const meta = [w.day && mchip("cal", `交辦 <b>${md(w.day)}</b>`), w.who && mchip("user", `<b>${esc(w.who)}</b> 交辦`), w.dept && mchip("pin", `部門 <b>${esc(w.dept)}</b>`)].filter(Boolean);
+  const outs = (w.out || "").split(/[、,，]\s*/).filter(Boolean);
   const recs = (w.rec || "").split(/[；;]\s*/).filter(Boolean).map(l => `<div class="dline">${esc(l)}</div>`).join("");
   const rel = rows.filter(r => r.dirs.some(d => [w.full, w.toFull, w.rec, w.out].join(" ").includes(d)));
   $("#dr-p").style.setProperty("--dc", c);
   $("#dr-code").textContent = `TASK · ${w.id}`;
-  $("#dr-b").innerHTML = `<div class="dk" style="--c:${c}">交辦 ${esc(w.id)}・${esc(w.status)}</div><h2 class="dt" id="dr-t">${esc(w.full || w.what)}</h2>
-    ${sec("細節", `<dl class="dkv">${kv}</dl>`)}
-    ${sec("素材／成品", outs)}
-    ${sec("紀錄", recs)}
-    ${sec("相關排程", rel.map(r => `<button type="button" class="dvid" data-r="${rows.indexOf(r)}"><span>${esc(r.name)}<small>${md(r.date)}・${esc(r.type)}</small></span>${goBtn}</button>`).join(""), rel.length || null)}`;
+  $("#dr-b").innerHTML = `<div class="dk" style="--c:${c}">交辦 ${esc(w.id)}</div><h2 class="dt" id="dr-t">${esc(w.full || w.what)}</h2><div class="mcs">${meta.join("")}</div>
+    <div class="hero" style="--hc:${c}"><div class="hi">${IC[ic]}</div><div><small>STATUS</small><b>${esc(label)}</b><span class="hw">${IC.user}${esc(w.toFull || w.to)}</span></div>${cd}
+      ${!cd && w.due ? `<div class="blk">${IC.cal}截止：${esc(w.due)}</div>` : ""}</div>
+    ${outs.length ? `<section class="dsec"><h3>素材／成品</h3><div class="ftiles">${outs.map(p => `<div class="ft" title="${esc(p)}"><i>${IC[/\/$/.test(p) ? "folder" : "doc"]}</i><b>${esc(base(p.replace(/\/$/, "")) || p)}</b><small>${esc(p)}</small></div>`).join("")}</div></section>` : ""}
+    ${recs ? `<section class="dsec"><h3>紀錄${w.upd ? `<b>${esc(md(w.upd) || w.upd)}</b>` : ""}</h3>${recs}</section>` : ""}
+    ${rel.length ? `<section class="dsec"><h3>相關排程<b>${rel.length}</b></h3>${rel.map(r => `<button type="button" class="dvid" data-r="${rows.indexOf(r)}"><span class="vi" style="color:${KIND[kindOf(r)].c}">${IC[isVid(r) ? "play" : r.type === "實測" ? "flask" : "layers"]}</span><span>${esc(r.name)}<small>${md(r.date)}・${esc(r.type)}</small></span>${goBtn}</button>`).join("")}</section>` : ""}`;
 }
 
 /* ---------- 頂部 ---------- */
@@ -1185,6 +1309,7 @@ function bg() {
   $("#timeline").addEventListener("click", e => { const b = e.target.closest(".day"); if (b) setFocus(b.dataset.day); });
   const pick = e => {
     if (e.target.closest("[data-close]")) return closeDr();
+    const st = e.target.closest("[data-step]"); if (st && DR) { DR.step = st.dataset.step; return refreshDr(); }
     const a = e.target.closest("[data-r],[data-w]"); if (!a || e.target.closest("input")) return;
     if (a.dataset.r != null) { const r = rows[+a.dataset.r]; if (r) openDr("r", rowKey(r)); }
     else { const w = DD.work[+a.dataset.w]; if (w) openDr("w", w.id); }
