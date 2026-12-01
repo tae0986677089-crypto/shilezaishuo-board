@@ -101,7 +101,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .wrap{position:relative;z-index:2;max-width:1560px;margin:0 auto;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 40px}
 
-/* ---------- 頂部 ---------- */
+/* ---------- 頂部版面 ---------- */
 header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-bottom:12px;position:relative}
 .brand{display:flex;align-items:center;gap:14px;min-width:0}
 .logo{width:48px;height:48px;flex:none;overflow:visible}
@@ -375,6 +375,95 @@ footer code{font-family:var(--f-data);font-size:var(--fs-t);white-space:nowrap;c
 
 footer{margin-top:20px;padding-top:10px;border-top:1px solid var(--line);font-size:var(--fs-s);color:var(--mute);letter-spacing:.04em;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 
+/* ---------- 點開看詳細（2026-12-01 Tae）：桌機從右邊滑出，手機從下面拉上來 ---------- */
+.op{cursor:pointer}
+.op:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
+.task .tb{all:unset;display:block;min-width:0;cursor:pointer;position:relative;padding-right:20px}
+.task .tb:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+.task .tb .n,.task .tb .s{display:block}
+.go{position:absolute;right:0;top:50%;transform:translateY(-50%);font-family:var(--f-data);font-size:15px;color:var(--faint);transition:color .2s,transform .2s}
+.task:hover .go,.vrow:hover .go,.alert:hover .go,.witem:hover .go{color:var(--ice);transform:translate(2px,-50%)}
+.alert.op,.witem.op{position:relative;padding-right:22px}
+.vrow.op{padding-right:24px}
+.fl.op:hover .x{color:var(--ice)}
+.wsub{margin-top:12px}
+.wsub summary{list-style:none;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.wsub summary::-webkit-details-marker{display:none}
+.wsub summary .gl{flex:1;margin:0}
+.wsub summary .gl::before{content:"▸";font-family:var(--f-data);color:var(--ice);transition:transform .2s}
+.wsub[open] summary .gl::before{transform:rotate(90deg)}
+.wsub .witem:first-of-type{margin-top:4px}
+body.dr-on{overflow:hidden}
+.dr{position:fixed;inset:0;z-index:60}
+.dr[hidden]{display:none}
+.dr-bg{position:absolute;inset:0;background:rgba(2,7,12,.66);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fadein .2s both}
+.dr-p{position:absolute;top:0;right:0;bottom:0;width:min(540px,100%);overflow:auto;overscroll-behavior:contain;
+  background:linear-gradient(180deg,rgba(98,230,255,.05),transparent 160px),var(--deep);border-left:1px solid var(--line-hi);
+  box-shadow:-24px 0 70px rgba(0,0,0,.55),inset 1px 0 0 rgba(98,230,255,.12);padding:0 22px calc(30px + env(safe-area-inset-bottom,0px));
+  animation:drin .38s var(--ease) both;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent}
+.dr-p::before{content:"";position:absolute;left:-1px;top:0;width:3px;height:90px;background:var(--dc,var(--ice));box-shadow:0 0 12px var(--dc,var(--ice))}
+@keyframes drin{from{transform:translateX(48px);opacity:0}}
+.dr-h{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -22px;padding:10px 12px 10px 22px;
+  background:rgba(6,18,28,.94);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.dr-code{font-family:var(--f-data);font-size:var(--fs-t);letter-spacing:.2em;color:var(--faint)}
+.dr-x{width:40px;height:40px;display:grid;place-items:center;background:none;border:1px solid var(--line-hi);color:var(--ice);font:16px var(--f-data);cursor:pointer}
+.dr-x:hover{background:var(--ice-soft);border-color:var(--ice)}
+.dk{display:inline-flex;align-items:center;gap:7px;margin-top:20px;font-size:var(--fs-s);letter-spacing:.14em;color:var(--c)}
+.dk::before{content:"";width:8px;height:8px;background:var(--c);transform:rotate(45deg);box-shadow:0 0 8px var(--c)}
+.dt{margin:6px 0 0;font-size:20px;line-height:1.45;font-weight:700;letter-spacing:.02em;overflow-wrap:anywhere}
+.dmeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.dmeta .chip{white-space:normal}
+.dmeta .chip.late{border-color:rgba(255,79,99,.7);color:var(--bad)}
+.dmeta .chip.soon{border-color:rgba(255,181,74,.7);color:var(--warn)}
+.dsec{margin-top:24px}
+.dsec>h3{margin:0 0 10px;font-size:var(--fs-s);font-weight:500;letter-spacing:.14em;color:var(--mute);display:flex;align-items:center;gap:8px}
+.dsec>h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.dsec>h3 b{font-family:var(--f-data);font-size:var(--fs-t);color:var(--text);border:1px solid var(--line-hi);padding:0 5px;line-height:17px;order:2}
+.dsec>h3::after{order:1}
+.dstep{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:10px 0;position:relative}
+.dstep:not(:last-child)::before{content:"";position:absolute;left:13.5px;top:38px;bottom:-4px;width:1px;background:var(--line)}
+.dstep .st{width:28px;height:28px;font-size:13px}
+.dstep .h{font-size:var(--fs-b);font-weight:700;line-height:28px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.dstep .h .who{margin-left:0}
+.dstep .h em{font-style:normal;font-weight:400;font-size:var(--fs-s);color:var(--ok)}
+.dstep p{margin:2px 0 0;font-size:var(--fs-s);color:var(--text);line-height:1.65;opacity:.9}
+.dstep .o{display:block;margin-top:6px;font-family:var(--f-data);font-size:var(--fs-t);color:var(--mute);line-height:1.5;overflow-wrap:anywhere;letter-spacing:.02em}
+.dstep .o::before{content:"→ ";color:var(--faint)}
+.dstep .x{display:block;margin-top:6px;font-size:var(--fs-s);color:var(--warn)}
+.dstep.y .h{color:var(--mute);font-weight:500}
+.dstep.nx{background:linear-gradient(90deg,rgba(255,181,74,.09),transparent 70%);margin:0 -10px;padding:12px 10px}
+.dstep .nxt{font-family:var(--f-data);font-size:9.5px;line-height:15px;letter-spacing:.18em;color:var(--void);background:var(--warn);padding:0 5px;font-weight:700}
+.dstep .h .who{white-space:normal;font-family:var(--f-body);font-size:var(--fs-t);line-height:1.5;padding:1px 6px;letter-spacing:.02em}
+.dstep .x.late{color:var(--bad)}
+.dstep.later{opacity:.72}
+.dq{margin:0;padding:12px 14px;border-left:2px solid var(--ok);background:rgba(71,240,168,.06);font-size:var(--fs-b);line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.dfile{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px dashed rgba(42,113,137,.35);align-items:baseline}
+.dfile:last-child{border-bottom:0}
+.dfile b{font-size:var(--fs-s);color:var(--ice);font-weight:500;letter-spacing:.04em}
+.dfile span{font-size:var(--fs-b);overflow-wrap:anywhere;line-height:1.45}
+.dfile small{display:block;font-family:var(--f-data);font-size:var(--fs-t);color:var(--faint);margin-top:2px;overflow-wrap:anywhere}
+.dline{font-size:var(--fs-s);line-height:1.7;padding:5px 0 5px 12px;border-left:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+.dline.ok{border-left-color:var(--ok)}
+.dline.ok::first-letter{color:var(--ok)}
+.dkv{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 12px;font-size:var(--fs-s);line-height:1.6}
+.dkv dt{color:var(--mute)}
+.dkv dd{margin:0;overflow-wrap:anywhere}
+.dkv dd code{font-family:var(--f-data);font-size:var(--fs-t)}
+.dlink{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:26px;min-height:44px;border:1px solid var(--ice);color:var(--ice);text-decoration:none;font-size:var(--fs-b);letter-spacing:.08em;background:rgba(98,230,255,.05)}
+.dlink:hover{background:var(--ice-soft)}
+.dvid{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:rgba(4,15,23,.6);border:1px solid var(--line);padding:9px 10px;margin-bottom:6px;cursor:pointer;min-height:var(--row)}
+.dvid:hover{border-color:var(--line-hi);background:var(--ice-soft)}
+.dvid small{display:block;color:var(--mute);font-size:var(--fs-s)}
+@media (max-width:760px){
+  .dr-p{top:auto;left:0;width:100%;max-height:90vh;max-height:90dvh;border-left:0;border-top:1px solid var(--line-hi);padding:0 16px calc(26px + env(safe-area-inset-bottom,0px));animation-name:drup}
+  .dr-p::before{left:0;top:-1px;width:90px;height:3px}
+  .dr-h{margin:0 -16px;padding:8px 8px 8px 16px}
+  .dr-h::before{content:"";position:absolute;left:50%;top:5px;width:40px;height:3px;margin-left:-20px;background:var(--line-hi);border-radius:2px}
+  .dt{font-size:18px}
+  .dkv{grid-template-columns:64px minmax(0,1fr)}
+}
+@keyframes drup{from{transform:translateY(60px);opacity:0}}
+
 /* ---------- 窄螢幕 ---------- */
 @media (max-width:1180px){
   .grid{grid-template-columns:minmax(0,1fr) 320px}
@@ -500,6 +589,14 @@ footer{margin-top:20px;padding-top:10px;border-top:1px solid var(--line);font-si
   <footer><span id="gen"></span><span>資料來源：Notion 發文排程・00-CEO/工作追蹤.md・_交接/回報</span></footer>
 </div>
 
+<div class="dr" id="dr" hidden>
+  <div class="dr-bg" data-close></div>
+  <aside class="dr-p" id="dr-p" role="dialog" aria-modal="true" aria-labelledby="dr-t">
+    <div class="dr-h"><span class="dr-code" id="dr-code"></span><button type="button" class="dr-x" data-close aria-label="關閉">✕</button></div>
+    <div id="dr-b"></div>
+  </aside>
+</div>
+
 <script>
 const D = /*DATA*/null;
 const $ = s => document.querySelector(s);
@@ -563,19 +660,19 @@ function agenda(day) {
   for (const r of rows) {
     if (r.date === day) {
       const k = kindOf(r);
-      if (k === "test") g.test.push({n:clean(r.name), s: testDone(r) ? "測完了" : "照任務頁測，寫完「## 結論」", who:r.who, done:testDone(r)});
-      else if (k === "shoot") g.shoot.push({n:r.name, s:"這天拍的影片都在下面", done:false, head:true});
+      if (k === "test") g.test.push({n:clean(r.name), s: testDone(r) ? "測完了" : "照任務頁測，寫完「## 結論」", who:r.who, done:testDone(r), r});
+      else if (k === "shoot") g.shoot.push({n:r.name, s:"這天拍的影片都在下面", done:false, head:true, r});
       else if (k === "video" || k === "car") {
         const m = missing(r);
-        g[k].push({n:r.name, s: posted(r) ? "已發" : (m.length ? "還缺：" + m.map(x => STEPNAME[x]).join("、") : "都準備好了，排程發"), miss: !posted(r) && m.length, who:r.who, done:posted(r)});
-      } else g.other.push({n:r.name, s:r.status, who:r.who, done:posted(r)});
+        g[k].push({n:r.name, s: posted(r) ? "已發" : (m.length ? "還缺：" + m.map(x => STEPNAME[x]).join("、") : "都準備好了，排程發"), miss: !posted(r) && m.length, who:r.who, done:posted(r), r});
+      } else g.other.push({n:r.name, s:r.status, who:r.who, done:posted(r), r});
     }
     if (isVid(r) && r.shoot === day && !posted(r))
-      g.shoot.push({n:r.name, s:`${md(r.date)} 發`, done:r.ready.includes("拍好")});
+      g.shoot.push({n:r.name, s:`${md(r.date)} 發・${r.ready.includes("腳本") ? "腳本好了" : "腳本還沒好"}`, done:r.ready.includes("拍好"), who:r.who, r});
   }
   if (day === TODAY) for (const r of rows)
     if (isVid(r) && !posted(r) && r.ready.includes("拍好") && !r.ready.includes("影片"))
-      g.edit.push({n:r.name, s:`${md(r.date)} 發，還有 ${diff(r.date, TODAY)} 天`, done:false});
+      g.edit.push({n:r.name, s:`${md(r.date)} 發，還有 ${diff(r.date, TODAY)} 天`, done:false, who:r.who, r});
   return g;
 }
 
@@ -595,9 +692,9 @@ function renderAgenda() {
     html += `<div class="grp"><div class="gl"><i style="background:${KIND[k].c}"></i>${label}<b>${g[k].length}</b></div>`;
     g[k].forEach(t => {
       const key = `${focus}|${k}|${t.n}`, done = t.done || checks[key];
-      html += `<label class="task hx${done ? " done" : ""}"><input type="checkbox" data-key="${esc(key)}" ${done ? "checked" : ""} ${t.done ? "disabled" : ""} aria-label="${esc(t.n)}">
-        <div><div class="n">${esc(t.n)}${(t.who || []).map(w => `<span class="who">${esc(w)}</span>`).join("")}</div>
-        <div class="s">${t.miss ? `<span class="miss">${esc(t.s)}</span>` : esc(t.s)}</div></div></label>`;
+      html += `<div class="task hx${done ? " done" : ""}"><input type="checkbox" data-key="${esc(key)}" ${done ? "checked" : ""} ${t.done ? "disabled" : ""} aria-label="打勾：${esc(t.n)}">
+        <button type="button" class="tb" data-r="${rows.indexOf(t.r)}" aria-label="看詳細：${esc(t.n)}"><span class="n">${esc(t.n)}${(t.who || []).map(w => `<span class="who">${esc(w)}</span>`).join("")}</span>
+        <span class="s">${t.miss ? `<span class="miss">${esc(t.s)}</span>` : esc(t.s)}</span><span class="go" aria-hidden="true">›</span></button></div>`;
     });
     html += `</div>`;
   }
@@ -612,19 +709,19 @@ function alerts() {
     if (posted(r)) continue;
     const left = r.date ? diff(r.date, TODAY) : null;
     if ((isVid(r) || isCar(r)) && left !== null && left < 0)
-      out.push({lv:"bad", n:r.name, s:`<b>發文日 ${md(r.date)} 過了</b>，還沒回報發了`});
+      out.push({lv:"bad", n:r.name, s:`<b>發文日 ${md(r.date)} 過了</b>，還沒回報發了`, r});
     else if (isVid(r) && left !== null && left <= 4 && !r.ready.includes("影片"))
-      out.push({lv:"bad", n:r.name, s:`<b>${left$(left)}發</b>，還沒${r.ready.includes("拍好") ? "剪好" : "拍"}`});
+      out.push({lv:"bad", n:r.name, s:`<b>${left$(left)}發</b>，還沒${r.ready.includes("拍好") ? "剪好" : "拍"}`, r});
     else if (isCar(r) && left !== null && left <= 2 && missing(r).length)
-      out.push({lv:"warn", n:r.name, s:`<b>${left$(left)}發</b>，還缺 ${missing(r).map(x => STEPNAME[x]).join("、")}`});
+      out.push({lv:"warn", n:r.name, s:`<b>${left$(left)}發</b>，還缺 ${missing(r).map(x => STEPNAME[x]).join("、")}`, r});
     if (isVid(r) && r.shoot && diff(r.shoot, TODAY) < 0 && !r.ready.includes("拍好"))
-      out.push({lv:"warn", n:r.name, s:`<b>拍攝日 ${md(r.shoot)} 過了</b>，還沒拍，要重排`});
+      out.push({lv:"warn", n:r.name, s:`<b>拍攝日 ${md(r.shoot)} 過了</b>，還沒拍，要重排`, r});
     if (r.type === "實測" && r.date && diff(r.date, TODAY) < 0 && !testDone(r))
-      out.push({lv:"warn", n:clean(r.name), s:`<b>${md(r.date)} 的實測</b>還沒收到結論`});
+      out.push({lv:"warn", n:clean(r.name), s:`<b>${md(r.date)} 的實測</b>還沒收到結論`, r});
   }
   const st = w => w.status || "";
   const wait = DD.work.filter(w => st(w).includes("等你們")), stuck = DD.work.filter(w => st(w).includes("卡住"));
-  stuck.forEach(w => out.push({lv:"bad", n:w.what, s:`<b>${esc(w.id)} 卡住</b>・${esc(w.to)}`}));
+  stuck.forEach(w => out.push({lv:"bad", n:w.what, s:`<b>${esc(w.id)} 卡住</b>・${esc(w.to)}`, w}));
   if (wait.length) out.push({lv:"warn", n:`${wait.length} 件交辦在等 Tae 或 Steven 決定`, s:`<b>${wait.map(w => esc(w.id)).join("、")}</b>・詳見交辦追蹤`});
   out.sort((a, b) => (a.lv === "bad" ? 0 : 1) - (b.lv === "bad" ? 0 : 1));
   const nb = out.filter(a => a.lv === "bad").length, nw = out.length - nb;
@@ -632,7 +729,7 @@ function alerts() {
   $("#alert-count").innerHTML = out.length
     ? `${nb ? `<span class="count bad" title="${nb} 個要馬上處理">${nb}</span>` : ""}${nw ? `<span class="count warn" title="${nw} 個要注意">${nw}</span>` : ""}`
     : `<span class="count ok" title="沒有警報">0</span>`;
-  $("#alerts").innerHTML = out.length ? out.map(a => `<div class="alert ${a.lv}"><span class="bar"></span><div><div class="n"><span class="lv">${a.lv === "bad" ? "CRIT" : "WARN"}</span>${esc(a.n)}</div><div class="s">${a.s}</div></div></div>`).join("")
+  $("#alerts").innerHTML = out.length ? out.map(a => `<div class="alert ${a.lv}${a.r || a.w ? " op" : ""}"${a.r ? ` data-r="${rows.indexOf(a.r)}"` : a.w ? ` data-w="${DD.work.indexOf(a.w)}"` : ""}${a.r || a.w ? ' role="button" tabindex="0"' : ""}><span class="bar"></span><div><div class="n"><span class="lv">${a.lv === "bad" ? "CRIT" : "WARN"}</span>${esc(a.n)}</div><div class="s">${a.s}</div></div>${a.r || a.w ? '<span class="go" aria-hidden="true">›</span>' : ""}</div>`).join("")
     : empty("ALL CLEAR", "全部照進度走，沒有警報。", true);
   return {nb, nw};
 }
@@ -751,9 +848,9 @@ function lines() {
     const nx = all.find(s => !has(s));
     const left = diff(r.date, TODAY);
     const nxt = posted(r) ? `<b class="ok">已發</b>` : `下一步 <b>${STEPNAME[nx] || nx}</b>` + (r.shoot && !has("拍好") ? `・${md(r.shoot)} 拍` : "");
-    return `<div class="vrow hx"><div class="vd">${md(r.date)}<small${!posted(r) && left < 0 ? ' class="late"' : ""}>${posted(r) ? "已發" : left === 0 ? "今天發" : left > 0 ? `T−${left}` : `逾 ${-left} 天`}</small></div>
-      <div class="vn"><span class="tt" title="${esc(r.name)}">${esc(r.name)}</span><span class="nx">${nxt}</span></div>
-      <div class="steps" role="img" aria-label="${all.map(s => `${STEPNAME[s] || s}${has(s) ? "好了" : "還沒"}`).join("，")}">${all.map(s => `<span class="st ${has(s) ? "y" : s === nx && !posted(r) ? "nx" : ""}" data-tip="${STEPNAME[s] || s}">${STEPCHAR[s] || s[0]}</span>`).join("")}</div></div>`;
+    return `<div class="vrow hx op" data-r="${rows.indexOf(r)}" role="button" tabindex="0" aria-label="看詳細：${esc(r.name)}"><div class="vd">${md(r.date)}<small${!posted(r) && left < 0 ? ' class="late"' : ""}>${posted(r) ? "已發" : left === 0 ? "今天發" : left > 0 ? `T−${left}` : `逾 ${-left} 天`}</small></div>
+      <div class="vn"><span class="tt" title="${esc(r.name)}">${esc(r.name)}</span><span class="nx">${nxt}${r.who.map(w => `<span class="who">${esc(w)}</span>`).join("")}</span></div>
+      <div class="steps" role="img" aria-label="${all.map(s => `${STEPNAME[s] || s}${has(s) ? "好了" : "還沒"}`).join("，")}">${all.map(s => `<span class="st ${has(s) ? "y" : s === nx && !posted(r) ? "nx" : ""}" data-tip="${STEPNAME[s] || s}">${STEPCHAR[s] || s[0]}</span>`).join("")}</div><span class="go" aria-hidden="true">›</span></div>`;
   }).join("") || empty("NO VIDEOS", "這段時間沒有排影片。");
   $("#stkey").innerHTML = all.map(s => `<span>${STEPCHAR[s] || s[0]}＝${STEPNAME[s] || s}</span>`).join("");
 }
@@ -795,11 +892,15 @@ function work() {
   const cnt = Object.fromEntries(groups.map(([k]) => [k, W.filter(w => bucket(w) === k).length]));
   const bar = groups.filter(([k]) => cnt[k]).map(([k, c]) => `<i style="flex:${cnt[k]};background:${c}" title="${k} ${cnt[k]} 件"></i>`).join("");
   const key = groups.filter(([k]) => cnt[k]).map(([k, c]) => `<span style="--c:${c}">${k} ${cnt[k]}</span>`).join("");
-  const wait = W.filter(w => bucket(w) === "等你們");
   if (!W.length) { $("#work").innerHTML = empty("NO TASKS", "工作追蹤上沒有進行中的交辦。", true); return; }
-  $("#work").innerHTML = `<div class="wkey">${key}</div><div class="wbar">${bar}</div>
-    <div class="gl">等你們決定<b>${wait.length}</b></div>
-    ${wait.map(w => `<div class="witem"><span class="id">${esc(w.id)}</span>${esc(w.what)}<span class="s">${esc(w.to)}・截止 ${esc(w.due)}</span></div>`).join("") || empty("NONE", "沒有在等你們決定的交辦。", true)}`;
+  const item = w => `<div class="witem op" data-w="${W.indexOf(w)}" role="button" tabindex="0"><span class="id">${esc(w.id)}</span>${esc(w.what)}<span class="s">${esc(w.to)}・截止 ${esc(w.due)}</span><span class="go" aria-hidden="true">›</span></div>`;
+  const of = k => W.filter(w => bucket(w) === k);
+  let html = `<div class="wkey">${key}</div><div class="wbar">${bar}</div>
+    <div class="gl">等你們決定<b>${cnt["等你們"]}</b></div>${of("等你們").map(item).join("") || empty("NONE", "沒有在等你們決定的交辦。", true)}`;
+  if (cnt["卡住"]) html += `<div class="gl" style="margin-top:14px">卡住<b>${cnt["卡住"]}</b></div>${of("卡住").map(item).join("")}`;
+  for (const k of ["進行中", "實測完", "其他"]) if (cnt[k])
+    html += `<details class="wsub"><summary><span class="gl">${k}<b>${cnt[k]}</b></span></summary>${of(k).map(item).join("")}</details>`;
+  $("#work").innerHTML = html;
 }
 
 /* ---------- 動態 ---------- */
@@ -807,8 +908,120 @@ function feed() {
   const L = DD.log, el = $("#feed");
   el.classList.toggle("long", L.length > 6);
   if (!L.length) { el.innerHTML = empty("NO LOG", "最近兩天沒有回報紀錄。"); return; }
-  el.innerHTML = L.map((l, i) => `<div class="fl" style="--fd:${(.6 + i * .05).toFixed(2)}s"><time>${esc(l.time)}${l.day && l.day !== TODAY && /^\d{4}-\d\d-\d\d$/.test(l.day) ? `<small>${md(l.day)}</small>` : ""}</time><div><span class="w${/取消|撤回/.test(l.what) ? " off" : /卡住|失敗|退回/.test(l.what) ? " bad" : ""}">${esc(l.what)}</span> <span class="x">${esc(l.name)}</span></div></div>`).join("")
+  el.innerHTML = L.map((l, i) => { const ri = rows.findIndex(r => r.name.slice(0, 40) === l.name); return `<div class="fl${ri >= 0 ? " op" : ""}"${ri >= 0 ? ` data-r="${ri}" role="button" tabindex="0"` : ""} style="--fd:${(.6 + i * .05).toFixed(2)}s"><time>${esc(l.time)}${l.day && l.day !== TODAY && /^\d{4}-\d\d-\d\d$/.test(l.day) ? `<small>${md(l.day)}</small>` : ""}</time><div><span class="w${/取消|撤回/.test(l.what) ? " off" : /卡住|失敗|退回/.test(l.what) ? " bad" : ""}">${esc(l.what)}</span> <span class="x">${esc(l.name)}</span>${l.words ? `<span class="x"> — ${esc(l.words)}</span>` : ""}</div></div>`; }).join("")
     + `<div class="fl" aria-hidden="true"><time>&gt;</time><div><span class="cursor"></span></div></div>`;
+}
+
+/* ---------- 點開一筆看詳細（2026-12-01 Tae）：要做什麼、誰做、成品放哪、已經有的檔案、備註、回報紀錄 ---------- */
+// 每一步誰做、做什麼、做完放哪（照各部門 CLAUDE.md 和 agent 定義；<資料夾> 換成這一筆的資料夾名）
+const GUIDE = {
+  "實測":{who:"Tae／Steven 測，Claude 帶著做", what:"照實測任務頁一步一步做，每一步記進實測紀錄，最後寫「## 結論」。寫完電腦自動排拍攝日、開交辦叫腳本主編派人寫腳本。", out:"_交接/實測/<日期>_<資料夾>/實測紀錄.md"},
+  "腳本":{who:"腳本主編 → 腳本助手", what:"先發本集提問單給 Tae 和 Steven，兩位答完，再照回答、實測紀錄和 package 寫拍攝腳本和影片文案。主編審過才算好。", out:"01-腳本產出/<日期>_<資料夾>/腳本.md"},
+  "拍好":{who:"Tae 拍・導演 Mark 先寫 Shot list", what:"Mark 照腳本定鏡位寫 Shot list，Tae 在拍攝日照著拍；拍完跟 TIF CEO 說「拍好了」。", out:"11-影音部門/影片剪輯/拍攝素材/"},
+  "影片":{who:"Mark 寫剪輯分鏡表 → AI 剪輯師剪", what:"先出剪輯分鏡表確認，再初剪、上特效、調色、配音效，製作總監審過交 Tae 看。", out:"11-影音部門/影片剪輯/完成品檔案/（檔名有資料夾名和「正片」）"},
+  "縮圖":{who:"設計總監 → designer-variety", what:"做 YouTube 縮圖和 Reels／TikTok 封面（真人表情＋大字）。", out:"Notion 這筆的「縮圖」欄"},
+  "文案":{who:"腳本助手", what:"寫 IG、YouTube、TikTok 的貼文文案；第一行要敢，留言關鍵字拍完再定。", out:"跟腳本放同一個資料夾"},
+  "封包":{who:"腳本主編 → 封包助手", what:"照實測紀錄把我們做過的流程寫成 package，觀眾留言關鍵字後拿到；寫完 05 測試官照著走一遍。", out:"04-封包/<日期>_<資料夾>/"},
+  "ManyChat":{who:"Tae 或 Steven", what:"在 ManyChat 設定留言關鍵字自動回覆，送出 package 連結，自己留言測一次。", out:"ManyChat 後台"},
+  "輪播圖":{who:"設計總監 → 設計師", what:"照輪播內容做每一張圖和動畫，第一格從第 0 秒就要有字。", out:"02-輪播貼文/輸出/"},
+  "發了":{who:"Tae 或 Steven", what:"在發文日排程發出，發完跟 TIF CEO 說「發了」。", out:"IG・YouTube・TikTok"}
+};
+let DR = null, drBack = null;
+const rowKey = r => r.name + "|" + r.date;
+const base = p => p.split("/").pop();
+const sec = (title, body, n) => body ? `<section class="dsec"><h3>${title}${n != null ? `<b>${n}</b>` : ""}</h3>${body}</section>` : "";
+const relDay = n => n === 0 ? "今天" : n === 1 ? "明天" : n === -1 ? "昨天" : n > 0 ? `${n} 天後` : `${-n} 天前`;
+const goBtn = '<span class="go" style="position:static;transform:none" aria-hidden="true">›</span>';
+
+function openDr(t, k) {
+  DR = {t, k}; refreshDr();
+  const d = $("#dr");
+  if (d.hidden) { drBack = document.activeElement; d.hidden = false; document.body.classList.add("dr-on"); $("#dr .dr-x").focus({preventScroll:true}); }
+  $("#dr-p").scrollTop = 0;
+}
+function closeDr() {
+  if (!DR) return;
+  DR = null; $("#dr").hidden = true; document.body.classList.remove("dr-on");
+  if (drBack && document.contains(drBack)) drBack.focus({preventScroll:true});
+}
+function refreshDr() {
+  if (!DR) return;
+  if (DR.t === "r") { const r = rows.find(x => rowKey(x) === DR.k); r ? drawRow(r) : closeDr(); }
+  else { const w = DD.work.find(x => x.id === DR.k); w ? drawWork(w) : closeDr(); }
+}
+
+function drawRow(r) {
+  const k = kindOf(r), K = KIND[k], left = r.date ? diff(r.date, TODAY) : null, dir = r.dirs[0];
+  const fileOf = x => r.files.filter(f => f.k === x);
+  const steps = isVid(r) || isCar(r) ? [...needSteps(r), "發了"] : r.type === "實測" ? ["實測"] : [];
+  const has = x => x === "發了" ? posted(r) : x === "實測" && r.type === "實測" ? testDone(r) : r.ready.includes(x);
+  const nx = steps.find(x => !has(x));
+  const out = x => (GUIDE[x]?.out || "").replace("<資料夾>", dir || "<資料夾>");
+  // 這一步卡在哪：看電腦上已經有的檔案
+  const extra = x => {
+    if (x === "腳本") return fileOf("提問回答").length ? "兩位答完提問單了，等腳本助手寫" : fileOf("提問單").length ? "提問單發了，等 Tae 和 Steven 回答" : isVid(r) && !r.ready.includes("實測") ? "要先實測完才寫" : "";
+    if (x === "拍好") return r.shoot && diff(r.shoot, TODAY) < 0 ? `拍攝日 ${md(r.shoot)} 過了還沒拍，要重排` : r.shoot ? `排在 ${md(r.shoot)}（${relDay(diff(r.shoot, TODAY))}）拍${fileOf("分鏡表").length ? "・Shot list 有了" : ""}` : "還沒排拍攝日";
+    if (x === "影片") return fileOf("分鏡表").length ? "剪輯分鏡表有了" : r.ready.includes("拍好") ? "拍好了，等 Mark 寫剪輯分鏡表" : "要先拍好";
+    if (x === "實測" && r.type !== "實測") return "實測完才會派腳本";
+    return "";
+  };
+  const evk = {"影片":"正片", "實測":"實測紀錄", "封包":"package"};
+  const stepHtml = steps.map(x => {
+    const done = has(x), g = GUIDE[x] || {}, ev = done ? r.files.find(f => f.k === (evk[x] || x)) : null;
+    if (done) return `<div class="dstep y"><span class="st y">${STEPCHAR[x] || x[0]}</span><div><div class="h">${STEPNAME[x] || x}<em>✓ 好了</em></div>${ev ? `<span class="o">${esc(ev.p)}</span>` : ""}</div></div>`;
+    const ex = extra(x);
+    return `<div class="dstep ${x === nx ? "nx" : "later"}"><span class="st ${x === nx ? "nx" : ""}">${STEPCHAR[x] || x[0]}</span><div>
+      <div class="h">${STEPNAME[x] || x}${x === nx ? '<span class="nxt">NEXT</span>' : ""}${g.who ? `<span class="who">${esc(g.who)}</span>` : ""}</div>
+      ${g.what ? `<p>${esc(g.what)}</p>` : ""}${ex ? `<span class="x${/過了/.test(ex) ? " late" : ""}">${esc(ex)}</span>` : ""}${g.out ? `<span class="o">${esc(out(x))}</span>` : ""}</div></div>`;
+  }).join("");
+  let todo = "";
+  if (posted(r)) todo = empty("DONE", "已發，這筆做完了。", true);
+  else if (k === "shoot") {
+    const vs = rows.filter(v => isVid(v) && v.shoot === r.date);
+    todo = vs.length ? vs.map(v => `<button type="button" class="dvid" data-r="${rows.indexOf(v)}"><span>${esc(v.name)}<small>${md(v.date)} 發・${v.ready.includes("腳本") ? "腳本好了" : "腳本還沒好"}・${v.ready.includes("拍好") ? "拍好了" : "還沒拍"}</small></span>${goBtn}</button>`).join("")
+      : empty("NONE", "這天還沒有排要拍的影片。");
+  } else todo = stepHtml || empty("INFO", "這筆沒有固定的步驟，看下面的備註。");
+  const when = [];
+  if (r.date) when.push(`<span class="chip${!posted(r) && left < 0 ? " late" : !posted(r) && left <= 2 ? " soon" : ""}">${k === "test" ? "實測" : k === "shoot" ? "拍攝" : "發文"} <b>${md(r.date)}</b>・${relDay(left)}</span>`);
+  if (r.shoot && k !== "shoot") when.push(`<span class="chip${!r.ready.includes("拍好") && diff(r.shoot, TODAY) < 0 ? " late" : ""}">拍攝 <b>${md(r.shoot)}</b>・${relDay(diff(r.shoot, TODAY))}</span>`);
+  if (r.status) when.push(`<span class="chip">狀態 <b>${esc(r.status)}</b></span>`);
+  if (steps.length > 1) when.push(`<span class="chip">準備 <b>${steps.filter(has).length}/${steps.length}</b></span>`);
+  r.who.forEach(w => when.push(`<span class="chip">負責 <b>${esc(w)}</b></span>`));
+  const files = r.files.length ? r.files.map(f => `<div class="dfile"><b>${esc(f.k)}</b><span>${esc(base(f.p))}<small>${esc(f.p)}</small></span></div>`).join("")
+    : empty("NO FILES", r.dirs.length ? `電腦上還沒有這集的檔案（資料夾名：${esc(r.dirs.join("、"))}）。` : "排程這筆沒填「資料夾」，電腦對不到檔案。");
+  const notes = r.notes ? r.notes.split("\n").filter(l => l.trim()).map(l => `<div class="dline${/^✅/.test(l) ? " ok" : ""}">${esc(l)}</div>`).join("") : "";
+  const src = (r.src ? `<dt>來源</dt><dd>${esc(r.src)}</dd>` : "") + (r.plan ? `<dt>實測計畫</dt><dd>${esc(r.plan)}</dd>` : "") + (r.dirs.length ? `<dt>資料夾</dt><dd><code>${esc(r.dirs.join("、"))}</code></dd>` : "");
+  const keys = [...r.dirs, clean(r.name).split(/[｜|・：:]/)[0].trim()].filter(x => x.length >= 2);
+  const rel = DD.work.filter(w => keys.some(x => [w.full, w.what, w.toFull, w.rec].join(" ").includes(x)));
+  const hist = r.hist.map(l => `<div class="fl"><time>${esc(l.time)}<small>${md(l.day)}</small></time><div><span class="w">${esc(l.what)}</span>${l.words ? ` <span class="x">${esc(l.words)}</span>` : ""}</div></div>`).join("");
+  $("#dr-p").style.setProperty("--dc", K.c);
+  $("#dr-code").textContent = `SCHED · ${r.date ? md(r.date) : "--"} · ${r.type || "—"}`;
+  $("#dr-b").innerHTML = `<div class="dk" style="--c:${K.c}">${K.n}</div><h2 class="dt" id="dr-t">${esc(r.name)}</h2><div class="dmeta">${when.join("")}</div>
+    ${sec(posted(r) ? "進度" : k === "shoot" ? "這天要拍的" : "接下來要做的事", todo)}
+    ${r.concl ? sec("實測結論", `<blockquote class="dq">${esc(r.concl)}</blockquote>`) : ""}
+    ${sec("已經有的檔案", files, r.files.length)}
+    ${sec("備註", notes)}
+    ${sec("來源", src ? `<dl class="dkv">${src}</dl>` : "")}
+    ${sec("相關交辦", rel.map(w => `<div class="witem op" data-w="${DD.work.indexOf(w)}" role="button" tabindex="0"><span class="id">${esc(w.id)}</span>${esc(w.what)}<span class="s">${esc(w.status)}・${esc(w.to)}</span><span class="go" aria-hidden="true">›</span></div>`).join(""), rel.length || null)}
+    ${sec("回報紀錄", hist ? `<div class="feed" style="max-height:none">${hist}</div>` : "", r.hist.length || null)}
+    ${/^https:\/\//.test(r.url || "") ? `<a class="dlink" href="${esc(r.url)}" target="_blank" rel="noopener">在 Notion 打開這筆 ↗</a>` : ""}`;
+}
+
+function drawWork(w) {
+  const C = {"等你們":"var(--warn)", "卡住":"var(--bad)", "實測完":"var(--ok)", "進行中":"var(--ice)"};
+  const c = C[Object.keys(C).find(k => (w.status || "").includes(k))] || "var(--faint)";
+  const kv = [["派給誰", w.toFull || w.to], ["部門", w.dept], ["誰交辦", w.who], ["交辦日", w.day], ["截止", w.due], ["最後更新", w.upd]]
+    .filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  const outs = (w.out || "").split(/[、,，]\s*/).filter(Boolean).map(p => `<div class="dfile"><b>檔案</b><span>${esc(base(p.replace(/\/$/, "")) || p)}<small>${esc(p)}</small></span></div>`).join("");
+  const recs = (w.rec || "").split(/[；;]\s*/).filter(Boolean).map(l => `<div class="dline">${esc(l)}</div>`).join("");
+  const rel = rows.filter(r => r.dirs.some(d => [w.full, w.toFull, w.rec, w.out].join(" ").includes(d)));
+  $("#dr-p").style.setProperty("--dc", c);
+  $("#dr-code").textContent = `TASK · ${w.id}`;
+  $("#dr-b").innerHTML = `<div class="dk" style="--c:${c}">交辦 ${esc(w.id)}・${esc(w.status)}</div><h2 class="dt" id="dr-t">${esc(w.full || w.what)}</h2>
+    ${sec("細節", `<dl class="dkv">${kv}</dl>`)}
+    ${sec("素材／成品", outs)}
+    ${sec("紀錄", recs)}
+    ${sec("相關排程", rel.map(r => `<button type="button" class="dvid" data-r="${rows.indexOf(r)}"><span>${esc(r.name)}<small>${md(r.date)}・${esc(r.type)}</small></span>${goBtn}</button>`).join(""), rel.length || null)}`;
 }
 
 /* ---------- 頂部 ---------- */
@@ -849,11 +1062,12 @@ function renderAll(data) {
   data = data || {};
   DD = Object.assign({rows:[], work:[], log:[], vsteps:[], csteps:[], goals:{}, generated:""}, data);
   rows = (DD.rows || []).map(r => ({...r, name:r.name || "", type:r.type || "", status:r.status || "", date:r.date || "", shoot:r.shoot || "",
-    ready:r.ready || [], who:r.who || [], dirs:r.dirs || []}));
+    ready:r.ready || [], who:r.who || [], dirs:r.dirs || [], files:r.files || [], hist:r.hist || [], notes:r.notes || r.note || ""}));
   const t = iso(tpe(new Date()));
   if (t !== TODAY) { if (focus === TODAY) focus = t; TODAY = t; }   // 開著過午夜也會換天
   renderAgenda(); const a = alerts(); reactor(); timeline(); lines(); goal(); work(); feed(); sys(a); bootLog();
   booted = true;
+  refreshDr();
 }
 window.renderAll = renderAll;
 
@@ -969,6 +1183,17 @@ function bg() {
   });
   $("#agenda").addEventListener("click", e => { if (e.target.closest("#back")) setFocus(TODAY); });
   $("#timeline").addEventListener("click", e => { const b = e.target.closest(".day"); if (b) setFocus(b.dataset.day); });
+  const pick = e => {
+    if (e.target.closest("[data-close]")) return closeDr();
+    const a = e.target.closest("[data-r],[data-w]"); if (!a || e.target.closest("input")) return;
+    if (a.dataset.r != null) { const r = rows[+a.dataset.r]; if (r) openDr("r", rowKey(r)); }
+    else { const w = DD.work[+a.dataset.w]; if (w) openDr("w", w.id); }
+  };
+  document.addEventListener("click", pick);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") return closeDr();
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-r],[role="button"][data-w]')) { e.preventDefault(); pick(e); }
+  });
   renderAll(D);
   frames(); bg();
   setTimeout(() => document.documentElement.classList.remove("boot"), STILL ? 0 : 2600);
