@@ -649,56 +649,12 @@ body.dr-on{overflow:hidden}
   .tc{flex-basis:76%;min-height:168px}
 }
 
-/* ---------- 總覽（2026-12-01 Tae）：每一區一格大數字，點了跳到那一頁 ---------- */
-.ov{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:10px}
-.ovt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:12px 13px 13px;min-height:138px;position:relative;
-  border:1px solid var(--line);background:rgba(4,15,23,.72);transition:border-color .2s,background .2s,transform .2s}
-.ovt::before{content:"";position:absolute;left:-1px;top:-1px;width:9px;height:9px;border-left:2px solid var(--c);border-top:2px solid var(--c)}
-.ovt:hover{border-color:var(--line-hi);background:rgba(14,44,62,.7);transform:translateY(-2px)}
-.ovt:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-.ovt.bad{border-color:rgba(255,79,99,.6);background:linear-gradient(180deg,rgba(255,79,99,.12),rgba(4,15,23,.72) 70%)}
-.ovh{display:flex;align-items:center;gap:8px;font-size:var(--fs-s);letter-spacing:.12em;color:var(--c)}
-.ovh i{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--c);background:rgba(2,7,12,.5);box-shadow:0 0 12px color-mix(in srgb,var(--c) 26%,transparent)}
-.ovh i svg{width:17px;height:17px}
-.ovh .go{margin-left:auto;color:var(--faint);font-size:16px}
-.ovv{font-family:var(--f-data);font-size:38px;font-weight:600;line-height:1;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.ovv small{font-family:var(--f-body);font-size:var(--fs-s);color:var(--mute);margin-left:5px;letter-spacing:.04em;font-weight:400}
-.ovv.sm{font-size:26px;line-height:38px}
-.ovs{font-size:var(--fs-s);color:var(--mute);line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ovs .b{color:var(--bad)}.ovs .w{color:var(--warn)}.ovs .k{color:var(--ok)}
-.ovbar{display:flex;gap:2px;height:6px;margin-top:auto}
-.ovbar i{flex:1;background:color-mix(in srgb,var(--c) 18%,transparent);position:relative}
-.ovbar b{position:absolute;left:0;top:0;bottom:0;background:var(--c);box-shadow:0 0 6px var(--c)}
-.wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.wd{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 4px 10px;min-height:150px;border:1px solid var(--line);background:rgba(4,15,23,.6);transition:border-color .2s,background .2s}
-.wd:hover{border-color:var(--line-hi);background:rgba(14,44,62,.6)}
-.wd:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-.wd.today{border-color:var(--ice);box-shadow:0 0 14px var(--ice-glow) inset}
-.wd.wkend{opacity:.62}
-.wd .w{font-size:var(--fs-t);color:var(--mute);letter-spacing:.1em}
-.wd .d{font-family:var(--f-data);font-size:22px;font-weight:600;line-height:1;color:var(--text)}
-.wd.today .w,.wd.today .d{color:var(--ice)}
-.wd .ks{display:flex;flex-direction:column;gap:4px;align-items:stretch;width:100%;padding:0 4px}
-.wd .kc{display:flex;align-items:center;justify-content:center;gap:4px;height:24px;border:1px solid var(--c);color:var(--c);font-family:var(--f-data);font-size:var(--fs-t);font-weight:600;background:rgba(2,7,12,.45)}
-.wd .kc svg{width:13px;height:13px}
-.wd .none{font-size:var(--fs-t);color:var(--faint);margin-top:6px}
-.wkey7{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:var(--fs-t);color:var(--mute)}
-.wkey7 span{display:inline-flex;align-items:center;gap:5px;color:var(--c)}
-.wkey7 svg{width:13px;height:13px}
-.ovmore{all:unset;cursor:pointer;font-size:var(--fs-s);color:var(--ice);letter-spacing:.06em;line-height:24px;padding:0 4px}
-.ovmore:hover{text-decoration:underline}
-.ovmore:focus-visible{outline:2px solid var(--ice)}
-@media (max-width:760px){
-  .ov{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .ovt{min-height:124px;padding:10px 10px 11px}
-  .ovv{font-size:32px}.ovv.sm{font-size:22px;line-height:32px}
-  .ovh{letter-spacing:.06em}
-  .wk7{gap:3px}
-  .wd{min-height:128px;padding:7px 1px 8px}
-  .wd .ks{padding:0 2px}
-  .wd .kc{gap:2px}
-  .wd .kc svg{width:11px;height:11px}
-}
+/* ---------- 總覽：原本的一頁式（面板搬進來） ---------- */
+.slot{display:contents}
+#p-all .grid,#p-all>.top{margin-top:0}
+#p-all .tl{grid-template-columns:repeat(7,minmax(0,1fr))}
+#p-all .wgrid{grid-template-columns:minmax(0,1fr)}
+@media (max-width:760px){#p-all .tl{grid-template-columns:repeat(14,100px)}}
 
 /* ---------- 頁籤 ---------- */
 .tabs{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
@@ -817,67 +773,75 @@ body.dr-on{overflow:hidden}
     <button type="button" role="tab" class="tab" data-tab="work" id="t-work" aria-controls="p-work"><span class="ti" data-ic="user"></span>交辦<b id="tb-work"></b></button>
   </nav>
 
+  <!-- 總覽（2026-12-01 Tae）：原本的一頁式，全部攤開；面板只有一份，切頁籤時搬過來搬回去 -->
   <div class="tabp" id="p-all" role="tabpanel" aria-labelledby="t-all">
-    <section class="panel" data-code="ALL·00">
-      <div class="ph"><h2>總覽</h2><span class="hint">點一格跳過去</span></div>
-      <div class="ov" id="ov"></div>
-    </section>
-    <div class="g2">
-      <section class="panel" data-code="T−7·00">
-        <div class="ph"><h2>這 7 天</h2><span class="hint">點一天看排程</span></div>
-        <div class="wk7" id="wk7"></div>
-      </section>
-      <section class="panel" data-code="SYS·00">
-        <div class="ph"><h2>最急的事</h2><button type="button" class="ovmore" data-go="today">看全部 ›</button></div>
-        <div id="urgent"></div>
-      </section>
+    <div class="top"><div class="slot" data-all="today"></div><div class="slot" data-all="ask"></div></div>
+    <div class="grid">
+      <div class="col"><div class="slot" data-all="agenda"></div><div class="slot" data-all="alert"></div></div>
+      <div class="col mid"><div class="slot" data-all="core"></div><div class="slot" data-all="timeline"></div><div class="slot" data-all="lines"></div></div>
+      <div class="col"><div class="slot" data-all="goal"></div><div class="slot" data-all="work"></div><div class="slot" data-all="feed"></div></div>
     </div>
   </div>
 
   <div class="tabp" id="p-today" role="tabpanel" aria-labelledby="t-today" hidden>
     <div class="top">
+      <div class="slot" data-home="today">
       <section class="panel" id="today-top" data-code="NOW·00">
         <div class="ph"><h2>今天要做的事</h2><div class="tsum" id="tsum"></div></div>
         <div class="tdc" id="tdcards"></div>
       </section>
+      </div>
+      <div class="slot" data-home="ask">
       <section class="panel" data-code="CMD·00">
         <div class="ph"><h2>交辦給 CEO</h2><span class="code">CEO·INBOX</span></div>
         <div id="askbox"></div>
       </section>
+      </div>
     </div>
     <div class="g2">
+      <div class="slot" data-home="alert">
       <section class="panel" id="alert-panel" data-code="SYS·A2">
         <div class="ph"><h2>警報</h2><span id="alert-count"></span></div>
         <div id="alerts"></div>
       </section>
+      </div>
+      <div class="slot" data-home="feed">
       <section class="panel" data-code="LOG·C3">
         <div class="ph"><h2>剛剛做完</h2><span class="code">LIVE LOG</span></div>
         <div class="feed" id="feed"></div>
       </section>
+      </div>
     </div>
   </div>
 
   <div class="tabp" id="p-plan" role="tabpanel" aria-labelledby="t-plan" hidden>
+    <div class="slot" data-home="timeline">
     <section class="panel" data-code="T−14·B2">
       <div class="ph"><h2>兩週排程</h2><span class="hint">點一天看那天要做什麼</span></div>
       <div class="tl-wrap"><div class="tl" id="timeline"></div></div>
       <div class="wkey" style="margin:12px 0 0" id="tlkey"></div>
     </section>
+    </div>
     <div class="g2 l">
+      <div class="slot" data-home="agenda">
       <section class="panel" id="today-panel" data-code="OPS·A1">
         <div class="ph"><h2>這天要做</h2><span class="code">AGENDA</span></div>
         <div id="agenda"></div>
       </section>
+      </div>
+      <div class="slot" data-home="lines">
       <section class="panel" data-code="LINE·B3">
         <div class="ph"><h2>每支影片做到哪</h2><span class="hint">照發文日排</span></div>
         <div class="lines" id="lines"></div>
         <div class="stkey" id="stkey"></div>
       </section>
+      </div>
     </div>
   </div>
 
   <div class="tabp" id="p-prog" role="tabpanel" aria-labelledby="t-prog" hidden>
     <div class="g2 r">
+      <div class="slot" data-home="core">
       <section class="panel" data-code="CORE·B1">
         <div class="ph"><h2>影片生產線</h2><span class="code">PIPELINE CORE</span></div>
         <div class="core">
@@ -885,19 +849,24 @@ body.dr-on{overflow:hidden}
           <div class="legend" id="legend"></div>
         </div>
       </section>
+      </div>
+      <div class="slot" data-home="goal">
       <section class="panel" data-code="PH·01">
         <div class="ph"><h2>12 月目標</h2><span class="code">PHASE 01</span></div>
         <div class="goal" id="goal"></div>
         <p class="note" id="goal-note"></p>
       </section>
+      </div>
     </div>
   </div>
 
   <div class="tabp" id="p-work" role="tabpanel" aria-labelledby="t-work" hidden>
+    <div class="slot" data-home="work">
     <section class="panel" data-code="CEO·C2">
       <div class="ph"><h2>交辦追蹤</h2><span class="code">00-CEO</span></div>
       <div id="work"></div>
     </section>
+    </div>
   </div>
 
   <footer><span id="gen"></span><span>資料來源：Notion 發文排程・00-CEO/工作追蹤.md・_交接/回報</span></footer>
@@ -1047,7 +1016,7 @@ function alerts() {
     : `<span class="count ok" title="沒有警報">0</span>`;
   $("#alerts").innerHTML = out.length ? out.map(a => `<div class="alert ${a.lv}${a.r || a.w ? " op" : ""}"${a.r ? ` data-r="${rows.indexOf(a.r)}"` : a.w ? ` data-w="${DD.work.indexOf(a.w)}"` : ""}${a.r || a.w ? ' role="button" tabindex="0"' : ""}><span class="bar"></span><div><div class="n"><span class="lv">${a.lv === "bad" ? "CRIT" : "WARN"}</span>${esc(a.n)}</div><div class="s">${a.s}</div></div>${a.r || a.w ? '<span class="go" aria-hidden="true">›</span>' : ""}</div>`).join("")
     : empty("ALL CLEAR", "全部照進度走，沒有警報。", true);
-  return {nb, nw, out};
+  return {nb, nw};
 }
 
 /* ---------- 反應爐 ---------- */
@@ -1428,67 +1397,7 @@ function todayTop() {
   const nLate = items.filter(i => i.late).length, nToday = items.length - nLate, nMiss = items.filter(i => i.todo).length;
   const tb = $("#tb-today"); tb.textContent = nMiss + nLate || ""; tb.className = nLate ? "bad" : nMiss ? "warn" : "";
   $("#tsum").innerHTML = `<span><b>${nToday}</b>件今天</span>${nMiss ? `<span class="miss"><b>${nMiss}</b>件還沒好</span>` : ""}${nLate ? `<span class="late"><b>${nLate}</b>件過期</span>` : ""}`;
-  todayTop.n = {todo:nMiss, late:nLate, total:nToday};
   $("#tdcards").innerHTML = items.length ? html : empty("ALL CLEAR", `今天月曆上沒有排東西${[0,6].includes(parse(TODAY).getDay()) ? "，週末只發文" : ""}。`, true);
-}
-
-/* ---------- 總覽（2026-12-01 Tae）：今天、警報、下次拍、下一則發、生產線、交辦、12 月各一格；這 7 天；最急的 3 件 ---------- */
-function overview(a, today) {
-  const go = (t, ic, c, label, val, sub, extra = "", cls = "") =>
-    `<button type="button" class="ovt${cls ? " " + cls : ""}" style="--c:${c}" ${t}><div class="ovh"><i>${IC[ic]}</i>${label}<span class="go" aria-hidden="true">›</span></div><div class="ovv${val.length > 6 ? " sm" : ""}">${val}</div><div class="ovs">${sub}</div>${extra}</button>`;
-  const live = rows.filter(r => !posted(r));
-  // 下次拍攝：今天以後最近的拍攝日（月曆上的「拍攝日」或影片的拍攝欄）
-  const shoots = [...new Set([...rows.filter(r => r.name.startsWith("拍攝日")).map(r => r.date), ...live.filter(isVid).map(r => r.shoot)].filter(d => d && diff(d, TODAY) >= 0))].sort();
-  const sd = shoots[0], sn = sd ? rows.filter(v => isVid(v) && v.shoot === sd).length : 0;
-  // 下一則發文：今天以後最近、還沒發的影片或輪播
-  const nx = live.filter(r => (isVid(r) || isCar(r)) && r.date && diff(r.date, TODAY) >= 0).sort((x, y) => x.date.localeCompare(y.date))[0];
-  const vids = rows.filter(r => isVid(r) && r.dirs.length), vPost = vids.filter(posted).length;
-  const stage = r => posted(r) ? 5 : r.ready.includes("影片") ? 4 : r.ready.includes("拍好") ? 3 : r.ready.includes("腳本") ? 2 : r.ready.includes("實測") ? 1 : 0;
-  const W = DD.work, st = w => w.status || "", wWait = W.filter(w => st(w).includes("等你們")).length, wStuck = W.filter(w => st(w).includes("卡住")).length;
-  const G = Object.assign({deadline:"2026-12-31"}, DD.goals), month = G.deadline.slice(0, 7), gLeft = Math.max(0, diff(G.deadline, TODAY));
-  const dec = rows.filter(r => r.date.startsWith(month)), decV = dec.filter(isVid).length, decC = dec.filter(isCar).length;
-  const tiles = [
-    go('data-go="today"', "cal", today.late ? "var(--bad)" : "var(--ice)", "今天", String(today.todo),
-      `件還沒好${today.late ? `・<span class="b">${today.late} 件過期</span>` : ""}${today.total ? `・共 ${today.total} 件` : "・今天沒排"}`, "", today.late ? "bad" : ""),
-    go('data-go="today"', "warn", a.nb ? "var(--bad)" : a.nw ? "var(--warn)" : "var(--ok)", "警報", String(a.nb + a.nw),
-      a.nb + a.nw ? `${a.nb ? `<span class="b">${a.nb} 個要馬上處理</span>` : ""}${a.nb && a.nw ? "・" : ""}${a.nw ? `<span class="w">${a.nw} 個要注意</span>` : ""}` : `<span class="k">全部照進度走</span>`, "", a.nb ? "bad" : ""),
-    go(sd ? `data-go="plan" data-day="${sd}"` : 'data-go="plan"', "cam", "var(--warn)", "下次拍攝", sd ? md(sd) : "沒排",
-      sd ? `${relDay(diff(sd, TODAY))}・${sn ? `${sn} 支要拍` : "還沒排影片"}` : "月曆上還沒有拍攝日"),
-    go(nx ? `data-r="${rows.indexOf(nx)}"` : 'data-go="plan"', "send", "var(--ok)", "下一則發文", nx ? md(nx.date) : "沒排",
-      nx ? `${relDay(diff(nx.date, TODAY))}・${esc(nx.name)}${missing(nx).length ? `<br><span class="w">還缺 ${missing(nx).map(x => STEPNAME[x]).join("、")}</span>` : ""}` : "還沒排發文"),
-    go('data-go="prog"', "play", "var(--ice)", "影片生產線", String(vids.length),
-      `支在線上・<span class="k">${vPost} 已發</span>・${vids.length - vPost} 進行中`,
-      `<div class="ovbar" role="img" aria-label="實測、腳本、拍、剪、發各階段做到的比例">${[1,2,3,4,5].map(k => { const n = vids.filter(r => stage(r) >= k).length; return `<i title="${["實測完","腳本好","拍好","剪好","已發"][k-1]} ${n}"><b style="width:${vids.length ? n / vids.length * 100 : 0}%"></b></i>`; }).join("")}</div>`),
-    go('data-go="work"', "user", wStuck ? "var(--bad)" : wWait ? "var(--warn)" : "var(--ice)", "交辦", String(wWait),
-      `件等你們決定${wStuck ? `・<span class="b">${wStuck} 件卡住</span>` : ""}・共 ${W.length} 件`, "", wStuck ? "bad" : ""),
-    go('data-go="prog"', "clock", "var(--violet)", `${+month.slice(5)} 月目標`, String(gLeft),
-      `天到 ${md(G.deadline)}・已排影片 ${decV}・輪播 ${decC}`),
-  ];
-  $("#ov").innerHTML = tiles.join("");
-
-  // 這 7 天：每天各類各幾件，用圖示＋數字
-  const KS = [["test","flask"],["shoot","cam"],["video","play"],["car","layers"]];
-  let wk = "";
-  for (let i = 0; i < 7; i++) {
-    const day = addDays(TODAY, i), d = parse(day), n = {test:0, shoot:0, video:0, car:0};
-    for (const r of rows) {
-      if (r.date === day) { const k = kindOf(r); if (k === "shoot") n.shoot += Math.max(1, rows.filter(v => isVid(v) && v.shoot === day).length); else if (n[k] != null) n[k]++; }
-      if (isVid(r) && r.shoot === day && !rows.some(x => x.date === day && x.name.startsWith("拍攝日"))) n.shoot++;
-    }
-    const chips = KS.filter(([k]) => n[k]).map(([k, ic]) => `<span class="kc" style="--c:${KIND[k].c}" title="${KIND[k].n} ${n[k]}">${IC[ic]}${n[k]}</span>`).join("");
-    const wkend = [0,6].includes(d.getDay());
-    wk += `<button type="button" class="wd${i === 0 ? " today" : ""}${wkend ? " wkend" : ""}" data-go="plan" data-day="${day}" aria-label="${md(day)} 星期${WK[d.getDay()]}：${KS.filter(([k]) => n[k]).map(([k]) => `${KIND[k].n} ${n[k]}`).join("、") || "沒排"}">
-      <span class="w">${i === 0 ? "今天" : "週" + WK[d.getDay()]}</span><span class="d">${p2(d.getDate())}</span>
-      <span class="ks">${chips || `<span class="none">${wkend ? "週末" : "沒排"}</span>`}</span></button>`;
-  }
-  $("#wk7").innerHTML = wk + "";
-  if (!$("#wk7key")) $("#wk7").insertAdjacentHTML("afterend", `<div class="wkey7" id="wk7key">${KS.map(([k, ic]) => `<span style="--c:${KIND[k].c}">${IC[ic]}${KIND[k].n}</span>`).join("")}</div>`);
-
-  // 最急的事：警報前 3 個
-  const top = a.out.slice(0, 3);
-  $("#urgent").innerHTML = top.length ? top.map(x => `<div class="alert ${x.lv}${x.r || x.w ? " op" : ""}"${x.r ? ` data-r="${rows.indexOf(x.r)}"` : x.w ? ` data-w="${DD.work.indexOf(x.w)}"` : ' data-go="work"'} role="button" tabindex="0"><span class="bar"></span><div><div class="n"><span class="lv">${x.lv === "bad" ? "CRIT" : "WARN"}</span>${esc(x.n)}</div><div class="s">${x.s}</div></div><span class="go" aria-hidden="true">›</span></div>`).join("")
-    + (a.out.length > 3 ? `<button type="button" class="ovmore" data-go="today" style="margin-top:8px">還有 ${a.out.length - 3} 個 ›</button>` : "")
-    : empty("ALL CLEAR", "全部照進度走，沒有急的事。", true);
 }
 
 /* ---------- 交辦給 CEO：登入的人（網址版）打一句話 → Supabase → Tae 的 Mac 每分鐘收進 CEO 收件匣 ---------- */
@@ -1534,10 +1443,14 @@ const TABS = {all:"總覽", today:"今天", plan:"排程", prog:"進度", work:"
 function showTab(t, push) {
   if (!TABS[t]) t = "all";
   document.querySelectorAll(".tab").forEach(b => { const on = b.dataset.tab === t; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  document.querySelectorAll(t === "all" ? "[data-all]" : "[data-home]").forEach(sl => {
+    const k = sl.dataset.all || sl.dataset.home, from = document.querySelector(`[data-${t === "all" ? "home" : "all"}="${k}"]`);
+    while (from && from.firstChild) sl.appendChild(from.firstChild);
+  });
   document.querySelectorAll(".tabp").forEach(p => p.hidden = p.id !== "p-" + t);
   try { localStorage.setItem("tif-tab2", t); } catch (e) {}
   if (push) history.replaceState(null, "", location.pathname + location.search + "#" + TABS[t]);
-  if (t === "prog") reactor();   // 反應爐在看得到的時候才跑動畫
+  if (t === "prog" || t === "all") reactor();   // 反應爐在看得到的時候才跑動畫
 }
 function initTabs() {
   document.querySelectorAll(".tab .ti").forEach(i => i.innerHTML = IC[i.dataset.ic] || "");
@@ -1594,7 +1507,7 @@ function renderAll(data) {
     ready:r.ready || [], who:r.who || [], dirs:r.dirs || [], files:r.files || [], hist:r.hist || [], notes:r.notes || r.note || ""}));
   const t = iso(tpe(new Date()));
   if (t !== TODAY) { if (focus === TODAY) focus = t; TODAY = t; }   // 開著過午夜也會換天
-  todayTop(); renderAgenda(); const a = alerts(); reactor(); timeline(); lines(); goal(); work(); feed(); overview(a, todayTop.n); sys(a); bootLog();
+  todayTop(); renderAgenda(); const a = alerts(); reactor(); timeline(); lines(); goal(); work(); feed(); sys(a); bootLog();
   booted = true;
   refreshDr();
 }
@@ -1715,8 +1628,6 @@ function bg() {
   const pick = e => {
     if (e.target.closest("[data-close]")) return closeDr();
     const st = e.target.closest("[data-step]"); if (st && DR) { DR.step = st.dataset.step; return refreshDr(); }
-    const g = e.target.closest("[data-go]");
-    if (g && !g.matches("[data-r],[data-w]")) { showTab(g.dataset.go, true); if (g.dataset.day) setFocus(g.dataset.day); scrollTo({top: $(".tabs").offsetTop - 4, behavior: STILL ? "auto" : "smooth"}); return; }
     const a = e.target.closest("[data-r],[data-w]"); if (!a || e.target.closest("input")) return;
     if (a.dataset.r != null) { const r = rows[+a.dataset.r]; if (r) openDr("r", rowKey(r)); }
     else { const w = DD.work[+a.dataset.w]; if (w) openDr("w", w.id); }
@@ -1724,7 +1635,7 @@ function bg() {
   document.addEventListener("click", pick);
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") return closeDr();
-    if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-r],[role="button"][data-w],[role="button"][data-go]')) { e.preventDefault(); pick(e); }
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-r],[role="button"][data-w]')) { e.preventDefault(); pick(e); }
   });
   initTabs();
   renderAll(D);
