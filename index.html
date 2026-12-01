@@ -658,6 +658,30 @@ body.dr-on{overflow:hidden}
 .tcs i.nx{border-color:var(--warn);color:var(--warn);background:rgba(255,181,74,.14)}
 .tcm{font-size:var(--fs-s);color:var(--mute);line-height:1.4}
 .tcm.miss{color:var(--warn)}.tcm.late{color:var(--bad)}.tcm.ok{color:var(--ok)}
+.nx-wrap{max-width:760px;margin:22px auto 8px}
+.nx-h{font-size:22px;margin:0 0 14px;color:var(--ice-2);letter-spacing:.06em}
+.nx-top{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;width:100%;padding:22px 22px 20px;border:1px solid var(--ice);background:rgba(98,230,255,.07);position:relative}
+.nx-top.bad{border-color:var(--bad);background:rgba(255,79,99,.08)}
+.nx-top:hover,.nx-top:focus-visible{background:rgba(98,230,255,.13)}.nx-top.bad:hover{background:rgba(255,79,99,.14)}
+.nx-top:focus-visible,.nx-i:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.nx-v{font-size:26px;line-height:1.3;color:var(--text)}
+.nx-name{font-size:17px;line-height:1.5;color:var(--text)}
+.nx-top small,.nx-i small{font-size:var(--fs-b);color:var(--mute);line-height:1.5}
+.nx-go{align-self:flex-end;font-size:15px;color:var(--ice);border:1px solid var(--ice);padding:8px 16px;min-height:20px}
+.nx-top.bad .nx-go{color:var(--bad);border-color:var(--bad)}
+.nx-g{align-self:flex-start;font-size:var(--fs-s);padding:2px 9px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.nx-g.bad{border-color:rgba(255,79,99,.6);color:var(--bad)}.nx-g.now{border-color:var(--ice);color:var(--ice)}
+.nx-g.wait,.nx-g.soon{border-color:rgba(255,181,74,.55);color:var(--warn)}
+.nx-h2{font-size:15px;color:var(--mute);margin:26px 0 8px;font-weight:600;display:flex;gap:8px;align-items:center}.nx-h2 b{font-family:var(--f-data);color:var(--text)}
+.nx-list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.nx-i{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:flex-start;padding:13px 6px;border-bottom:1px solid var(--line);min-height:56px}
+.nx-i:hover{background:rgba(98,230,255,.06)}
+.nx-n{flex:0 0 26px;height:26px;display:grid;place-items:center;border:1px solid var(--line-hi);font-family:var(--f-data);font-size:13px;color:var(--mute)}
+.nx-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nx-t b{font-size:15px;color:var(--text)}.nx-t span{font-size:var(--fs-b);color:var(--text);opacity:.85}
+.nx-more{margin-top:10px}.nx-more summary{cursor:pointer;color:var(--mute);padding:10px 4px;min-height:24px}
+.nx-foot{color:var(--faint);font-size:var(--fs-s);margin:22px 0 0;line-height:1.6}
+@media (max-width:640px){.nx-wrap{margin-top:14px}.nx-h{font-size:19px}.nx-v{font-size:22px}.nx-top{padding:18px 16px}.nx-i .nx-g{display:none}}
 .tsum{display:flex;gap:6px;flex-wrap:wrap}
 .tsum span{font-size:var(--fs-s);padding:1px 8px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .tsum b{font-family:var(--f-data);color:var(--text);margin-right:3px}
@@ -806,12 +830,21 @@ body.dr-on{overflow:hidden}
 
   <!-- 頁籤（2026-12-01 Tae：分類，不要全部擠一頁）：今天／排程／進度／交辦 -->
   <nav class="tabs" role="tablist" aria-label="看板分類">
+    <button type="button" role="tab" class="tab" data-tab="next" id="t-next" aria-controls="p-next"><span class="ti" data-ic="check"></span>先做這個<b id="tb-next"></b></button>
     <button type="button" role="tab" class="tab" data-tab="all" id="t-all" aria-controls="p-all"><span class="ti" data-ic="grid"></span>總覽</button>
     <button type="button" role="tab" class="tab" data-tab="today" id="t-today" aria-controls="p-today"><span class="ti" data-ic="cal"></span>今天<b id="tb-today"></b></button>
     <button type="button" role="tab" class="tab" data-tab="plan" id="t-plan" aria-controls="p-plan"><span class="ti" data-ic="list"></span>排程</button>
     <button type="button" role="tab" class="tab" data-tab="prog" id="t-prog" aria-controls="p-prog"><span class="ti" data-ic="play"></span>進度</button>
     <button type="button" role="tab" class="tab" data-tab="work" id="t-work" aria-controls="p-work"><span class="ti" data-ic="user"></span>交辦<b id="tb-work"></b></button>
   </nav>
+
+  <!-- 先做這個（2026-12-01 Tae：介面太複雜，看不出要先做哪件）：只排要人動手的事，照先後 1、2、3；其他頁籤不動 -->
+  <div class="tabp" id="p-next" role="tabpanel" aria-labelledby="t-next" hidden>
+    <section class="nx-wrap" aria-labelledby="nx-h">
+      <h2 id="nx-h" class="nx-h">現在先做這件</h2>
+      <div id="nx"></div>
+    </section>
+  </div>
 
   <!-- 總覽（2026-12-01 Tae）：原本的一頁式，全部攤開；面板只有一份，切頁籤時搬過來搬回去 -->
   <div class="tabp" id="p-all" role="tabpanel" aria-labelledby="t-all">
@@ -1438,6 +1471,52 @@ function drawWork(w) {
     ${delBox("work", w.id, w.full || w.what, "工作追蹤那一行標成「取消」，交辦追蹤、CEO 巡檢都不會再追；紀錄還留著。")}`;
 }
 
+/* ---------- 先做這個：要人動手的事照先後排；第一件放大，其他一行一件，6 件以後收起來 ----------
+   先後：今天要發／拍／測的（還救得回來）→ 過期的 → 卡住的交辦 → 等你們決定的交辦 → 3 天內要發、還缺東西的 */
+const HANDS = new Set(["實測", "拍好", "ManyChat", "發了"]);   // 要 Tae 或 Steven 自己動手的步驟；其他交給 CEO 派
+function nextUp() {
+  const out = [], seen = new Set();
+  const add = (key, o) => { if (seen.has(key)) return; seen.add(key); out.push(o); };
+  const stepsOf = r => [...missing(r), "發了"].filter(x => x !== "發了" || !posted(r));
+  const say = (r, why, lv) => {
+    const miss = isVid(r) || isCar(r) ? stepsOf(r) : r.type === "實測" ? ["實測"] : [];
+    const first = miss[0];
+    const verb = !first ? "打開看一下" : first === "發了" ? "發文" : first === "實測" ? "照任務頁實測、寫結論" : first === "拍好" ? "拍這支"
+      : first === "ManyChat" ? "設定 ManyChat" : `交給 CEO 做「${STEPNAME[first] || first}」`;
+    return {r, verb, name:clean(r.name), why, lv, who: !first || HANDS.has(first) ? "你" : "CEO"};
+  };
+  const st = w => w.status || "";
+  const live = rows.filter(r => !posted(r));   // 今天的：先發文（有時間點），再拍、再測
+  live.filter(r => (isVid(r) || isCar(r)) && r.date === TODAY).forEach(r => add(r, say(r, missing(r).length ? `今天發，還缺 ${missing(r).map(x => STEPNAME[x]).join("、")}` : "今天發，東西都好了", "now")));
+  live.filter(r => isVid(r) && r.shoot === TODAY && !r.ready.includes("拍好")).forEach(r => add(r, {...say(r, "今天拍攝", "now"), verb:"拍這支", who:"你"}));
+  live.filter(r => r.type === "實測" && r.date === TODAY && !testDone(r)).forEach(r => add(r, say(r, "今天實測", "now")));
+  for (const r of rows) {
+    if (posted(r)) continue;
+    if ((isVid(r) || isCar(r)) && r.date && diff(r.date, TODAY) < 0) add(r, say(r, `發文日 ${md(r.date)} 過了還沒發：發掉，或改日期`, "bad"));
+    else if (isVid(r) && r.shoot && diff(r.shoot, TODAY) < 0 && !r.ready.includes("拍好")) add(r, {...say(r, `拍攝日 ${md(r.shoot)} 過了還沒拍：拍掉，或重排拍攝日`, "bad"), verb:"拍這支", who:"你"});
+    else if (r.type === "實測" && r.date && diff(r.date, TODAY) < 0 && !testDone(r)) add(r, say(r, `${md(r.date)} 的實測還沒結論`, "bad"));
+  }
+  DD.work.filter(w => st(w).includes("卡住")).forEach(w => add(w, {w, verb:"看卡在哪、決定怎麼辦", name:w.what, why:`交辦 ${w.id} 卡住・${w.to}`, lv:"bad", who:"你"}));
+  DD.work.filter(w => st(w).includes("等你們")).forEach(w => add(w, {w, verb:"做決定", name:w.what, why:`交辦 ${w.id} 在等你們${w.due && w.due !== "未定" ? `・截止 ${w.due}` : ""}`, lv:"wait", who:"你"}));
+  for (const r of rows.filter(r => (isVid(r) || isCar(r)) && !posted(r) && r.date).sort((a, b) => a.date < b.date ? -1 : 1)) {
+    const left = diff(r.date, TODAY);
+    if (left > 0 && left <= 3 && missing(r).length) add(r, say(r, `${left} 天後發（${md(r.date)}），還缺 ${missing(r).map(x => STEPNAME[x]).join("、")}`, "soon"));
+  }
+  const tb = $("#tb-next"); tb.textContent = out.length || ""; tb.className = out.some(o => o.lv === "bad") ? "bad" : out.length ? "warn" : "";
+  if (!out.length) { $("#nx").innerHTML = empty("ALL CLEAR", "現在沒有要你動手的事。", true); return; }
+  const at = o => o.r ? `data-r="${rows.indexOf(o.r)}"` : `data-w="${DD.work.indexOf(o.w)}"`;
+  const tag = {bad:"過期", now:"今天", wait:"等你決定", soon:"快到了"};
+  const [top, ...rest] = out;
+  const line = (o, i) => `<button type="button" class="nx-i ${o.lv}" ${at(o)}><span class="nx-n">${i + 2}</span><span class="nx-t"><b>${esc(o.verb)}</b><span>${esc(o.name)}</span><small>${esc(o.why)}</small></span><span class="nx-g ${o.lv}">${tag[o.lv]}</span></button>`;
+  $("#nx").innerHTML = `<button type="button" class="nx-top ${top.lv}" ${at(top)}>
+      <span class="nx-g ${top.lv}">${tag[top.lv]}・${top.who === "你" ? "要你動手" : "按了交給 CEO"}</span>
+      <b class="nx-v">${esc(top.verb)}</b><span class="nx-name">${esc(top.name)}</span><small>${esc(top.why)}</small>
+      <span class="nx-go">打開 ›</span></button>
+    ${rest.length ? `<h3 class="nx-h2">接著做<b>${rest.length}</b></h3><div class="nx-list">${rest.slice(0, 5).map(line).join("")}</div>` : ""}
+    ${rest.length > 5 ? `<details class="nx-more"><summary>還有 ${rest.length - 5} 件，不急</summary><div class="nx-list">${rest.slice(5).map((o, i) => line(o, i + 5)).join("")}</div></details>` : ""}
+    <p class="nx-foot">其他東西（月曆、進度、全部交辦）在上面的頁籤。做完一件，打開它按「做完了」，這裡就換下一件。</p>`;
+}
+
 /* ---------- 最上面：今天要做的事（圖示卡）：今天還沒做的排最前面，再來過期的、做完的；點一張打開詳細 ---------- */
 const KINDIC = {test:"flask", shoot:"cam", edit:"cut", video:"play", car:"layers", other:"note"};
 function todayTop() {
@@ -1595,16 +1674,16 @@ document.addEventListener("click", e => {
 });
 
 /* ---------- 頁籤：記住上次看的那頁（網址後面 #今天 這種也可以直接開那頁） ---------- */
-const TABS = {all:"總覽", today:"今天", plan:"排程", prog:"進度", work:"交辦"};
+const TABS = {next:"先做這個", all:"總覽", today:"今天", plan:"排程", prog:"進度", work:"交辦"};
 function showTab(t, push) {
-  if (!TABS[t]) t = "all";
+  if (!TABS[t]) t = "next";
   document.querySelectorAll(".tab").forEach(b => { const on = b.dataset.tab === t; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
-  document.querySelectorAll(t === "all" ? "[data-all]" : "[data-home]").forEach(sl => {
+  if (t !== "next") document.querySelectorAll(t === "all" ? "[data-all]" : "[data-home]").forEach(sl => {
     const k = sl.dataset.all || sl.dataset.home, from = document.querySelector(`[data-${t === "all" ? "home" : "all"}="${k}"]`);
     while (from && from.firstChild) sl.appendChild(from.firstChild);
   });
   document.querySelectorAll(".tabp").forEach(p => p.hidden = p.id !== "p-" + t);
-  try { localStorage.setItem("tif-tab2", t); } catch (e) {}
+  try { localStorage.setItem("tif-tab3", t); } catch (e) {}
   if (push) history.replaceState(null, "", location.pathname + location.search + "#" + TABS[t]);
   if (t === "prog" || t === "all") reactor();   // 反應爐在看得到的時候才跑動畫
 }
@@ -1618,8 +1697,8 @@ function initTabs() {
     const n = bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length]; n.focus(); showTab(n.dataset.tab, true);
   });
   const fromHash = Object.keys(TABS).find(k => decodeURIComponent(location.hash.slice(1)) === TABS[k]);
-  let saved = ""; try { saved = localStorage.getItem("tif-tab2") || ""; } catch (e) {}
-  showTab(fromHash || saved || "all");
+  let saved = ""; try { saved = localStorage.getItem("tif-tab3") || ""; } catch (e) {}   // 換新鑰匙：大家打開先看到「先做這個」
+  showTab(fromHash || saved || "next");
 }
 
 /* ---------- 頂部 ---------- */
@@ -1670,7 +1749,7 @@ function renderAll(data) {
   });
   const t = iso(tpe(new Date()));
   if (t !== TODAY) { if (focus === TODAY) focus = t; TODAY = t; }   // 開著過午夜也會換天
-  todayTop(); renderAgenda(); const a = alerts(); reactor(); timeline(); lines(); goal(); work(); feed(); sys(a); bootLog();
+  todayTop(); nextUp(); renderAgenda(); const a = alerts(); reactor(); timeline(); lines(); goal(); work(); feed(); sys(a); bootLog();
   booted = true;
   refreshDr();
 }
