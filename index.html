@@ -27,7 +27,7 @@
   var KEY = "tif-board-login", me = null;
   try { me = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   try { localStorage.removeItem("tif-board-k"); } catch (e) {}   // 舊的個人連結不用了
-  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  if (/[#&]k=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);   // 舊的密碼連結：拿掉；#排程 這種頁籤留著
   window.TIF_LOGIN = me && me.a && me.p ? me : null;
   function gate(msg, loading) {
     var g = document.getElementById("gate");
@@ -649,6 +649,41 @@ body.dr-on{overflow:hidden}
   .tc{flex-basis:76%;min-height:168px}
 }
 
+/* ---------- 頁籤 ---------- */
+.tabs{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+  background:linear-gradient(180deg,rgba(2,7,12,.96),rgba(2,7,12,.88));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding-top:6px}
+.tab{all:unset;box-sizing:border-box;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;position:relative;
+  font-size:var(--fs-h);letter-spacing:.12em;color:var(--mute);border:1px solid transparent;border-bottom:0;transition:color .2s,background .2s}
+.tab .ti{display:grid}.tab .ti svg{width:17px;height:17px}
+.tab b{font-family:var(--f-data);font-size:var(--fs-t);font-weight:600;line-height:17px;min-width:18px;padding:0 5px;text-align:center;border:1px solid var(--line-hi);color:var(--text);letter-spacing:0}
+.tab b:empty{display:none}
+.tab b.bad{border-color:var(--bad);color:var(--bad);background:rgba(255,79,99,.12)}
+.tab b.warn{border-color:var(--warn);color:var(--warn)}
+.tab:hover{color:var(--text);background:rgba(98,230,255,.04)}
+.tab:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
+.tab[aria-selected="true"]{color:var(--ice);border-color:var(--line-hi);background:var(--panel);margin-bottom:-1px;padding-bottom:1px}
+.tab[aria-selected="true"]::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:2px;background:var(--ice);box-shadow:0 0 10px var(--ice-glow)}
+.tabp{margin-top:16px;display:flex;flex-direction:column;gap:18px}
+.tabp[hidden]{display:none}
+.tabp>.top{margin-top:0}
+.tabp:not([hidden]){animation:tabin .35s var(--ease)}
+@keyframes tabin{from{opacity:0;transform:translateY(6px)}}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.g2.l{grid-template-columns:400px minmax(0,1fr)}
+.g2.r{grid-template-columns:minmax(0,1fr) 380px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 22px;align-items:start}
+.wgrid .gl{margin-top:4px}
+@media (max-width:1180px){
+  .g2.l,.g2.r{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .g2{grid-template-columns:minmax(0,1fr)}
+  .tabs{margin:12px -16px 0;padding:6px 8px 0;gap:2px}
+  .tab{flex:1;justify-content:center;padding:0 6px;gap:5px;font-size:var(--fs-b);letter-spacing:.06em}
+  .tab .ti{display:none}
+  .tab b{padding:0 4px;min-width:16px}
+}
+
 /* ---------- 窄螢幕 ---------- */
 @media (max-width:1180px){
   .grid{grid-template-columns:minmax(0,1fr) 320px}
@@ -722,41 +757,47 @@ body.dr-on{overflow:hidden}
   </header>
   <div class="rail" aria-hidden="true"><span id="boot"></span><span class="ruler"></span><span class="co">TPE 25.03N 121.56E</span></div>
 
-  <div class="top">
-    <section class="panel" id="today-top" data-code="NOW·00">
-      <div class="ph"><h2>今天要做的事</h2><div class="tsum" id="tsum"></div></div>
-      <div class="tdc" id="tdcards"></div>
-    </section>
-    <section class="panel" data-code="CMD·00">
-      <div class="ph"><h2>交辦給 CEO</h2><span class="code">CEO·INBOX</span></div>
-      <div id="askbox"></div>
-    </section>
-  </div>
+  <!-- 頁籤（2026-12-01 Tae：分類，不要全部擠一頁）：今天／排程／進度／交辦 -->
+  <nav class="tabs" role="tablist" aria-label="看板分類">
+    <button type="button" role="tab" class="tab" data-tab="today" id="t-today" aria-controls="p-today"><span class="ti" data-ic="cal"></span>今天<b id="tb-today"></b></button>
+    <button type="button" role="tab" class="tab" data-tab="plan" id="t-plan" aria-controls="p-plan"><span class="ti" data-ic="list"></span>排程</button>
+    <button type="button" role="tab" class="tab" data-tab="prog" id="t-prog" aria-controls="p-prog"><span class="ti" data-ic="play"></span>進度</button>
+    <button type="button" role="tab" class="tab" data-tab="work" id="t-work" aria-controls="p-work"><span class="ti" data-ic="user"></span>交辦<b id="tb-work"></b></button>
+  </nav>
 
-  <div class="grid">
-    <div class="col">
-      <section class="panel" id="today-panel" data-code="OPS·A1">
-        <div class="ph"><h2>今天要做</h2><span class="code">AGENDA</span></div>
-        <div id="agenda"></div>
+  <div class="tabp" id="p-today" role="tabpanel" aria-labelledby="t-today">
+    <div class="top">
+      <section class="panel" id="today-top" data-code="NOW·00">
+        <div class="ph"><h2>今天要做的事</h2><div class="tsum" id="tsum"></div></div>
+        <div class="tdc" id="tdcards"></div>
       </section>
+      <section class="panel" data-code="CMD·00">
+        <div class="ph"><h2>交辦給 CEO</h2><span class="code">CEO·INBOX</span></div>
+        <div id="askbox"></div>
+      </section>
+    </div>
+    <div class="g2">
       <section class="panel" id="alert-panel" data-code="SYS·A2">
         <div class="ph"><h2>警報</h2><span id="alert-count"></span></div>
         <div id="alerts"></div>
       </section>
-    </div>
-
-    <div class="col mid">
-      <section class="panel" data-code="CORE·B1">
-        <div class="ph"><h2>影片生產線</h2><span class="code">PIPELINE CORE</span></div>
-        <div class="core">
-          <div class="reactor" id="reactor"></div>
-          <div class="legend" id="legend"></div>
-        </div>
+      <section class="panel" data-code="LOG·C3">
+        <div class="ph"><h2>剛剛做完</h2><span class="code">LIVE LOG</span></div>
+        <div class="feed" id="feed"></div>
       </section>
-      <section class="panel" data-code="T−14·B2">
-        <div class="ph"><h2>兩週排程</h2><span class="hint">點一天看那天要做什麼</span></div>
-        <div class="tl-wrap"><div class="tl" id="timeline"></div></div>
-        <div class="wkey" style="margin:12px 0 0" id="tlkey"></div>
+    </div>
+  </div>
+
+  <div class="tabp" id="p-plan" role="tabpanel" aria-labelledby="t-plan" hidden>
+    <section class="panel" data-code="T−14·B2">
+      <div class="ph"><h2>兩週排程</h2><span class="hint">點一天看那天要做什麼</span></div>
+      <div class="tl-wrap"><div class="tl" id="timeline"></div></div>
+      <div class="wkey" style="margin:12px 0 0" id="tlkey"></div>
+    </section>
+    <div class="g2 l">
+      <section class="panel" id="today-panel" data-code="OPS·A1">
+        <div class="ph"><h2>這天要做</h2><span class="code">AGENDA</span></div>
+        <div id="agenda"></div>
       </section>
       <section class="panel" data-code="LINE·B3">
         <div class="ph"><h2>每支影片做到哪</h2><span class="hint">照發文日排</span></div>
@@ -764,22 +805,30 @@ body.dr-on{overflow:hidden}
         <div class="stkey" id="stkey"></div>
       </section>
     </div>
+  </div>
 
-    <div class="col">
+  <div class="tabp" id="p-prog" role="tabpanel" aria-labelledby="t-prog" hidden>
+    <div class="g2 r">
+      <section class="panel" data-code="CORE·B1">
+        <div class="ph"><h2>影片生產線</h2><span class="code">PIPELINE CORE</span></div>
+        <div class="core">
+          <div class="reactor" id="reactor"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </section>
       <section class="panel" data-code="PH·01">
         <div class="ph"><h2>12 月目標</h2><span class="code">PHASE 01</span></div>
         <div class="goal" id="goal"></div>
         <p class="note" id="goal-note"></p>
       </section>
-      <section class="panel" data-code="CEO·C2">
-        <div class="ph"><h2>交辦追蹤</h2><span class="code">00-CEO</span></div>
-        <div id="work"></div>
-      </section>
-      <section class="panel" data-code="LOG·C3">
-        <div class="ph"><h2>剛剛做完</h2><span class="code">LIVE LOG</span></div>
-        <div class="feed" id="feed"></div>
-      </section>
     </div>
+  </div>
+
+  <div class="tabp" id="p-work" role="tabpanel" aria-labelledby="t-work" hidden>
+    <section class="panel" data-code="CEO·C2">
+      <div class="ph"><h2>交辦追蹤</h2><span class="code">00-CEO</span></div>
+      <div id="work"></div>
+    </section>
   </div>
 
   <footer><span id="gen"></span><span>資料來源：Notion 發文排程・00-CEO/工作追蹤.md・_交接/回報</span></footer>
@@ -1093,12 +1142,10 @@ function work() {
   if (!W.length) { $("#work").innerHTML = empty("NO TASKS", "工作追蹤上沒有進行中的交辦。", true); return; }
   const item = w => `<div class="witem op" data-w="${W.indexOf(w)}" role="button" tabindex="0"><span class="id">${esc(w.id)}</span>${esc(w.what)}<span class="s">${esc(w.to)}・截止 ${esc(w.due)}</span><span class="go" aria-hidden="true">›</span></div>`;
   const of = k => W.filter(w => bucket(w) === k);
-  let html = `<div class="wkey">${key}</div><div class="wbar">${bar}</div>
-    <div class="gl">等你們決定<b>${cnt["等你們"]}</b></div>${of("等你們").map(item).join("") || empty("NONE", "沒有在等你們決定的交辦。", true)}`;
-  if (cnt["卡住"]) html += `<div class="gl" style="margin-top:14px">卡住<b>${cnt["卡住"]}</b></div>${of("卡住").map(item).join("")}`;
-  for (const k of ["進行中", "實測完", "其他"]) if (cnt[k])
-    html += `<details class="wsub"><summary><span class="gl">${k}<b>${cnt[k]}</b></span></summary>${of(k).map(item).join("")}</details>`;
-  $("#work").innerHTML = html;
+  const col = (k, none) => `<div><div class="gl">${k === "等你們" ? "等你們決定" : k}<b>${cnt[k]}</b></div>${of(k).map(item).join("") || (none ? empty("NONE", none, true) : "")}</div>`;
+  $("#work").innerHTML = `<div class="wkey">${key}</div><div class="wbar">${bar}</div>
+    <div class="wgrid">${col("等你們", "沒有在等你們決定的交辦。")}${cnt["卡住"] ? col("卡住") : ""}${["進行中", "實測完", "其他"].filter(k => cnt[k]).map(k => col(k)).join("")}</div>`;
+  const tb = $("#tb-work"); tb.textContent = cnt["等你們"] || ""; tb.className = cnt["卡住"] ? "bad" : cnt["等你們"] ? "warn" : "";
 }
 
 /* ---------- 動態 ---------- */
@@ -1309,6 +1356,7 @@ function todayTop() {
   };
   const html = items.map(card).join("");
   const nLate = items.filter(i => i.late).length, nToday = items.length - nLate, nMiss = items.filter(i => i.todo).length;
+  const tb = $("#tb-today"); tb.textContent = nMiss + nLate || ""; tb.className = nLate ? "bad" : nMiss ? "warn" : "";
   $("#tsum").innerHTML = `<span><b>${nToday}</b>件今天</span>${nMiss ? `<span class="miss"><b>${nMiss}</b>件還沒好</span>` : ""}${nLate ? `<span class="late"><b>${nLate}</b>件過期</span>` : ""}`;
   $("#tdcards").innerHTML = items.length ? html : empty("ALL CLEAR", `今天月曆上沒有排東西${[0,6].includes(parse(TODAY).getDay()) ? "，週末只發文" : ""}。`, true);
 }
@@ -1351,6 +1399,30 @@ function askBox() {
   $("#askt").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) f.requestSubmit(); });
 }
 
+/* ---------- 頁籤：記住上次看的那頁（網址後面 #今天 這種也可以直接開那頁） ---------- */
+const TABS = {today:"今天", plan:"排程", prog:"進度", work:"交辦"};
+function showTab(t, push) {
+  if (!TABS[t]) t = "today";
+  document.querySelectorAll(".tab").forEach(b => { const on = b.dataset.tab === t; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  document.querySelectorAll(".tabp").forEach(p => p.hidden = p.id !== "p-" + t);
+  try { localStorage.setItem("tif-tab", t); } catch (e) {}
+  if (push) history.replaceState(null, "", location.pathname + location.search + "#" + TABS[t]);
+  if (t === "prog") reactor();   // 反應爐在看得到的時候才跑動畫
+}
+function initTabs() {
+  document.querySelectorAll(".tab .ti").forEach(i => i.innerHTML = IC[i.dataset.ic] || "");
+  const nav = $(".tabs");
+  nav.addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) showTab(b.dataset.tab, true); });
+  nav.addEventListener("keydown", e => {
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const bs = [...nav.querySelectorAll(".tab")], i = bs.indexOf(document.activeElement);
+    const n = bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length]; n.focus(); showTab(n.dataset.tab, true);
+  });
+  const fromHash = Object.keys(TABS).find(k => decodeURIComponent(location.hash.slice(1)) === TABS[k]);
+  let saved = ""; try { saved = localStorage.getItem("tif-tab") || ""; } catch (e) {}
+  showTab(fromHash || saved || "today");
+}
+
 /* ---------- 頂部 ---------- */
 function clock() {
   const n = tpe(new Date());
@@ -1381,7 +1453,7 @@ function setFocus(day) {
   const tp = $("#today-panel"); tp.classList.remove("relock"); void tp.offsetWidth; tp.classList.add("relock");
   setTimeout(() => tp.classList.remove("relock"), 850);
   decode($("#daybig"), 420, GLYPH_N);
-  if (innerWidth < 1180) tp.scrollIntoView({behavior: STILL ? "auto" : "smooth", block:"start"});
+  if (innerWidth < 1180 && !$("#p-plan").hidden) tp.scrollIntoView({behavior: STILL ? "auto" : "smooth", block:"start"});
 }
 
 /* ---------- 用一份資料畫整頁：第一次載入呼叫一次，之後拿到新資料再呼叫（只重畫內容，不重綁事件、不重播開機） ---------- */
@@ -1522,6 +1594,7 @@ function bg() {
     if (e.key === "Escape") return closeDr();
     if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-r],[role="button"][data-w]')) { e.preventDefault(); pick(e); }
   });
+  initTabs();
   renderAll(D);
   askBox();
   frames(); bg();
