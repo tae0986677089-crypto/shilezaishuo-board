@@ -590,6 +590,65 @@ body.dr-on{overflow:hidden}
 }
 @keyframes drup{from{transform:translateY(60px);opacity:0}}
 
+/* ---------- 最上面：今天要做的事（圖示卡）＋交辦給 CEO（2026-12-01 Tae：一打開先看到今天、看到就能交辦） ---------- */
+.top{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;margin-top:14px;align-items:stretch}
+.top .panel{display:flex;flex-direction:column}
+.tdc{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:thin;scrollbar-color:var(--line-hi) transparent;flex:1}
+.tc{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 214px;scroll-snap-align:start;display:flex;flex-direction:column;gap:9px;padding:12px 12px 11px;
+  border:1px solid var(--line);background:rgba(4,15,23,.72);position:relative;min-height:176px;transition:border-color .2s,background .2s,transform .2s}
+.tc::before{content:"";position:absolute;left:-1px;top:-1px;width:9px;height:9px;border-left:2px solid var(--c);border-top:2px solid var(--c)}
+.tc:hover{border-color:var(--line-hi);background:rgba(14,44,62,.7);transform:translateY(-2px)}
+.tc:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.tc.late{border-color:rgba(255,79,99,.65);background:linear-gradient(180deg,rgba(255,79,99,.13),rgba(4,15,23,.72) 70%)}
+.tc.done{opacity:.58}
+.tch{display:flex;align-items:center;gap:10px}
+.tci{width:42px;height:42px;flex:none;display:grid;place-items:center;border:1px solid var(--c);color:var(--c);background:rgba(2,7,12,.5);box-shadow:0 0 14px color-mix(in srgb,var(--c) 28%,transparent)}
+.tci svg{width:22px;height:22px}
+.tc.done .tci{border-color:var(--ok);color:var(--ok)}
+.tck{font-size:var(--fs-t);letter-spacing:.14em;color:var(--c);line-height:1.3}
+.tcd{margin-left:auto;align-self:flex-start;font-family:var(--f-data);font-size:var(--fs-t);line-height:17px;padding:0 6px;border:1px solid var(--line-hi);color:var(--mute);white-space:nowrap;font-weight:600}
+.tcd.late{border-color:var(--bad);color:var(--bad);background:rgba(255,79,99,.12)}
+.tcd.soon{border-color:var(--warn);color:var(--warn)}
+.tcd.ok{border-color:var(--ok);color:var(--ok)}
+.tcn{font-size:var(--fs-b);line-height:1.45;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tcs{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+.tcs i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--faint);background:rgba(2,7,12,.4)}
+.tcs i svg{width:13px;height:13px}
+.tcs i.y{border-color:var(--ok);color:var(--ok);background:rgba(71,240,168,.12)}
+.tcs i.nx{border-color:var(--warn);color:var(--warn);background:rgba(255,181,74,.14)}
+.tcm{font-size:var(--fs-s);color:var(--mute);line-height:1.4}
+.tcm.miss{color:var(--warn)}.tcm.late{color:var(--bad)}.tcm.ok{color:var(--ok)}
+.tsum{display:flex;gap:6px;flex-wrap:wrap}
+.tsum span{font-size:var(--fs-s);padding:1px 8px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tsum b{font-family:var(--f-data);color:var(--text);margin-right:3px}
+.tsum .late{border-color:rgba(255,79,99,.6);color:var(--bad)}.tsum .late b{color:var(--bad)}
+.tsum .miss{border-color:rgba(255,181,74,.55);color:var(--warn)}.tsum .miss b{color:var(--warn)}
+#askf{display:flex;flex-direction:column;gap:8px;flex:1}
+#askt{width:100%;min-height:86px;resize:vertical;font:var(--fs-b)/1.6 var(--f-body);color:var(--text);background:rgba(2,7,12,.6);border:1px solid var(--line-hi);padding:10px 12px}
+#askt:focus{outline:2px solid var(--ice);outline-offset:1px;border-color:var(--ice)}
+#askt::placeholder{color:var(--faint)}
+.askr{display:flex;align-items:center;gap:10px}
+.askr span{font-size:var(--fs-s);color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.askr span svg{width:14px;height:14px;color:var(--ice)}
+.askr button{margin-left:auto;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid var(--ice);background:rgba(98,230,255,.08);color:var(--ice);font:inherit;font-size:var(--fs-b);letter-spacing:.1em;cursor:pointer}
+.askr button svg{width:15px;height:15px}
+.askr button:hover{background:var(--ice-soft)}
+.askr button:disabled{opacity:.5;cursor:default}
+.askmsg{margin:0;font-size:var(--fs-s);min-height:1.2em;color:var(--mute)}
+.askmsg.ok{color:var(--ok)}.askmsg.bad{color:var(--bad)}
+.askl{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.aski{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:start;font-size:var(--fs-s);padding:6px 0;border-top:1px dashed rgba(42,113,137,.35)}
+.aski svg{width:15px;height:15px;margin-top:2px}
+.aski.new svg{color:var(--warn)}.aski.sent svg{color:var(--ok)}
+.aski span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.aski small{font-family:var(--f-data);font-size:var(--fs-t);color:var(--faint);white-space:nowrap;text-align:right}
+.aski small em{display:block;font-style:normal;font-family:var(--f-body);color:var(--mute)}
+@media (max-width:1180px){.top{grid-template-columns:minmax(0,1fr) 320px}}
+@media (max-width:760px){
+  .top{grid-template-columns:minmax(0,1fr)}
+  .tc{flex-basis:76%;min-height:168px}
+}
+
 /* ---------- 窄螢幕 ---------- */
 @media (max-width:1180px){
   .grid{grid-template-columns:minmax(0,1fr) 320px}
@@ -662,6 +721,17 @@ body.dr-on{overflow:hidden}
     <div class="sys"><span class="chip" title="這頁資料是什麼時候抓的"><span class="dot" id="dataDot"></span><span id="dataStatus">資料 --:-- · 快照</span></span><span id="sys"></span></div>
   </header>
   <div class="rail" aria-hidden="true"><span id="boot"></span><span class="ruler"></span><span class="co">TPE 25.03N 121.56E</span></div>
+
+  <div class="top">
+    <section class="panel" id="today-top" data-code="NOW·00">
+      <div class="ph"><h2>今天要做的事</h2><div class="tsum" id="tsum"></div></div>
+      <div class="tdc" id="tdcards"></div>
+    </section>
+    <section class="panel" data-code="CMD·00">
+      <div class="ph"><h2>交辦給 CEO</h2><span class="code">CEO·INBOX</span></div>
+      <div id="askbox"></div>
+    </section>
+  </div>
 
   <div class="grid">
     <div class="col">
@@ -738,6 +808,8 @@ const KIND = {
   car:{c:"var(--violet)",n:"發輪播"}, edit:{c:"#ff8fb1",n:"剪輯"}, other:{c:"var(--mute)",n:"其他"}
 };
 const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SBURL = "https://nbxjsdrkhjiwffdbikoq.supabase.co", SBKEY = "sb_publishable_8-iE_-hMejMIFWOSaSK6FA_dfu-lxCG";   // publishable key 本來就是公開的
+const WEBURL = "https://tae0986677089-crypto.github.io/shilezaishuo-board/";
 
 const tpe = d => new Date(d.toLocaleString("en-US",{timeZone:"Asia/Taipei"}));
 const p2 = x => String(x).padStart(2, "0");
@@ -1200,6 +1272,85 @@ function drawWork(w) {
     ${rel.length ? `<section class="dsec"><h3>相關排程<b>${rel.length}</b></h3>${rel.map(r => `<button type="button" class="dvid" data-r="${rows.indexOf(r)}"><span class="vi" style="color:${KIND[kindOf(r)].c}">${IC[isVid(r) ? "play" : r.type === "實測" ? "flask" : "layers"]}</span><span>${esc(r.name)}<small>${md(r.date)}・${esc(r.type)}</small></span>${goBtn}</button>`).join("")}</section>` : ""}`;
 }
 
+/* ---------- 最上面：今天要做的事（圖示卡）：今天還沒做的排最前面，再來過期的、做完的；點一張打開詳細 ---------- */
+const KINDIC = {test:"flask", shoot:"cam", edit:"cut", video:"play", car:"layers", other:"note"};
+function todayTop() {
+  const seen = new Set(), items = [];
+  const add = (r, o) => { if (!r || seen.has(r)) return; seen.add(r); items.push({r, ...o}); };
+  for (const r of rows) {
+    if (posted(r)) continue;
+    if ((isVid(r) || isCar(r)) && r.date && diff(r.date, TODAY) < 0) add(r, {k:kindOf(r), late:`發文日 ${md(r.date)} 過了還沒發`});
+    else if (isVid(r) && r.shoot && diff(r.shoot, TODAY) < 0 && !r.ready.includes("拍好")) add(r, {k:"shoot", late:`拍攝日 ${md(r.shoot)} 過了，要重排`});
+    else if (r.type === "實測" && r.date && diff(r.date, TODAY) < 0 && !testDone(r)) add(r, {k:"test", late:`${md(r.date)} 的實測還沒結論`});
+  }
+  const g = agenda(TODAY);
+  for (const k of ["test","shoot","edit","video","car","other"]) g[k].forEach(t => add(t.r, {k, done:t.done}));
+  items.sort((a, b) => (a.late ? 1 : a.done ? 2 : 0) - (b.late ? 1 : b.done ? 2 : 0));   // 今天還沒做的 → 過期的 → 做完的
+  const card = it => {
+    const r = it.r, k = it.k, K = KIND[k] || KIND.other, left = r.date ? diff(r.date, TODAY) : 0;
+    const head = r.name.startsWith("拍攝日");
+    const steps = head ? [] : isVid(r) || isCar(r) ? [...needSteps(r), "發了"] : r.type === "實測" ? ["實測"] : [];
+    const has = x => x === "發了" ? posted(r) : x === "實測" && r.type === "實測" ? testDone(r) : r.ready.includes(x);
+    const nx = steps.find(x => !has(x)), miss = steps.filter(x => x !== "發了" && !has(x));
+    let dots = steps.map(x => `<i class="${has(x) ? "y" : x === nx ? "nx" : ""}" title="${STEPNAME[x] || x}${has(x) ? " 好了" : " 還沒"}">${IC[STEPIC[x]] || ""}</i>`).join("");
+    if (head) dots = rows.filter(v => isVid(v) && v.shoot === r.date).map(v => `<i class="${v.ready.includes("拍好") ? "y" : "nx"}" title="${esc(v.name)}">${IC.cam}</i>`).join("");
+    const tag = it.late ? ["過期", "late"] : it.done ? ["好了", "ok"] : k === "test" ? ["今天測", "soon"] : k === "shoot" ? ["今天拍", "soon"]
+      : k === "edit" ? [`T−${left}`, left <= 3 ? "soon" : ""] : left === 0 ? ["今天發", "soon"] : [md(r.date), ""];
+    const msg = it.late ? [it.late, "late"] : it.done ? [k === "test" ? "測完了" : "好了", "ok"]
+      : head ? [`${rows.filter(v => isVid(v) && v.shoot === r.date).length} 支要拍`, ""]
+      : k === "test" ? ["照任務頁測、寫結論", ""] : k === "edit" ? ["拍好了，等剪", "miss"]
+      : miss.length ? [`還缺 ${miss.map(x => STEPNAME[x]).join("、")}`, "miss"] : ["都好了，排程發", "ok"];
+    it.todo = !it.late && !it.done && msg[1] !== "ok";
+    return `<button type="button" class="tc${it.late ? " late" : ""}${it.done ? " done" : ""}" style="--c:${it.late ? "var(--bad)" : K.c}" data-r="${rows.indexOf(r)}" aria-label="看詳細：${esc(r.name)}">
+      <div class="tch"><span class="tci">${IC[it.done ? "check" : KINDIC[k]] || IC.note}</span><span class="tck">${it.late ? "過期・" : ""}${k === "edit" ? "剪輯" : K.n}</span><span class="tcd ${tag[1]}">${tag[0]}</span></div>
+      <div class="tcn">${esc(clean(r.name))}</div>
+      <div class="tcm ${msg[1]}">${esc(msg[0])}</div>
+      ${dots ? `<div class="tcs">${dots}</div>` : ""}</button>`;
+  };
+  const html = items.map(card).join("");
+  const nLate = items.filter(i => i.late).length, nToday = items.length - nLate, nMiss = items.filter(i => i.todo).length;
+  $("#tsum").innerHTML = `<span><b>${nToday}</b>件今天</span>${nMiss ? `<span class="miss"><b>${nMiss}</b>件還沒好</span>` : ""}${nLate ? `<span class="late"><b>${nLate}</b>件過期</span>` : ""}`;
+  $("#tdcards").innerHTML = items.length ? html : empty("ALL CLEAR", `今天月曆上沒有排東西${[0,6].includes(parse(TODAY).getDay()) ? "，週末只發文" : ""}。`, true);
+}
+
+/* ---------- 交辦給 CEO：登入的人（網址版）打一句話 → Supabase → Tae 的 Mac 每分鐘收進 CEO 收件匣 ---------- */
+function askBox() {
+  const el = $("#askbox"), L = window.TIF_LOGIN;
+  if (!L) {
+    el.innerHTML = `<p class="note" style="margin:0 0 12px">交辦要登入才能送，用網址版打開（手機、電腦都可以）。</p><a class="dlink" style="margin-top:0" href="${WEBURL}" target="_blank" rel="noopener">${IC.ext}打開網址版交辦</a>`;
+    return;
+  }
+  el.innerHTML = `<form id="askf"><label for="askt" class="sr" style="position:absolute;left:-9999px">交辦內容</label>
+    <textarea id="askt" maxlength="1000" placeholder="打一句話交給 CEO，例如：12/05 那支縮圖先做"></textarea>
+    <div class="askr"><span>${IC.user}以 ${esc(L.a)} 送出</span><button type="submit">${IC.send}送出</button></div>
+    <p class="askmsg" role="status"></p><div class="askl" id="askl"></div></form>`;
+  const f = $("#askf"), msg = f.querySelector(".askmsg"), btn = f.querySelector("button");
+  const say = (t, c) => { msg.textContent = t; msg.className = "askmsg" + (c ? " " + c : ""); };
+  const rpc = (fn, body) => fetch(`${SBURL}/rest/v1/rpc/${fn}`, {method:"POST", cache:"no-store", headers:{apikey:SBKEY, "Content-Type":"application/json"},
+    body: JSON.stringify({account:L.a, password:L.p, ...body})}).then(r => r.json());
+  let poll = null;
+  const list = rec => {
+    $("#askl").innerHTML = (rec || []).slice(0, 3).map(a => { const d = new Date(a.at), t = tpe(d);
+      return `<div class="aski ${a.status === "sent" ? "sent" : "new"}">${IC[a.status === "sent" ? "check" : "clock"]}<span>${esc(a.text)}</span><small>${md(iso(t))} ${p2(t.getHours())}:${p2(t.getMinutes())}<em>${a.status === "sent" ? "CEO 收到了" : "等電腦收"}</em></small></div>`; }).join("");
+    clearTimeout(poll);
+    if ((rec || []).some(a => a.status !== "sent")) poll = setTimeout(load, 60000);   // 還有沒收的：一分鐘後再看
+  };
+  const load = () => { if (!document.hidden) rpc("board_ask_list", {}).then(d => d && d.ok && list(d.recent)).catch(() => {}); else poll = setTimeout(load, 60000); };
+  load();
+  f.onsubmit = e => {
+    e.preventDefault();
+    const t = $("#askt").value.trim(); if (!t) return;
+    btn.disabled = true; say("送出中…");
+    rpc("board_ask", {ask:t}).then(d => {
+      btn.disabled = false;
+      if (d && d.ok) { $("#askt").value = ""; say("送出了，CEO 幾分鐘內接手，會在群組回覆（要 Tae 的 Mac 開著）。", "ok"); list(d.recent); return; }
+      const e2 = d && d.error;
+      say(e2 === "bad" || e2 === "locked" ? "密碼對不上，請按右下角登出再登入一次。" : e2 === "many" ? "這一小時送太多了，晚點再送。" : e2 === "long" ? "太長了，1000 字以內。" : "沒送出去，再試一次。", "bad");
+    }).catch(() => { btn.disabled = false; say("暫時連不上，再試一次。", "bad"); });
+  };
+  $("#askt").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) f.requestSubmit(); });
+}
+
 /* ---------- 頂部 ---------- */
 function clock() {
   const n = tpe(new Date());
@@ -1241,7 +1392,7 @@ function renderAll(data) {
     ready:r.ready || [], who:r.who || [], dirs:r.dirs || [], files:r.files || [], hist:r.hist || [], notes:r.notes || r.note || ""}));
   const t = iso(tpe(new Date()));
   if (t !== TODAY) { if (focus === TODAY) focus = t; TODAY = t; }   // 開著過午夜也會換天
-  renderAgenda(); const a = alerts(); reactor(); timeline(); lines(); goal(); work(); feed(); sys(a); bootLog();
+  todayTop(); renderAgenda(); const a = alerts(); reactor(); timeline(); lines(); goal(); work(); feed(); sys(a); bootLog();
   booted = true;
   refreshDr();
 }
@@ -1372,6 +1523,7 @@ function bg() {
     if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-r],[role="button"][data-w]')) { e.preventDefault(); pick(e); }
   });
   renderAll(D);
+  askBox();
   frames(); bg();
   setTimeout(() => document.documentElement.classList.remove("boot"), STILL ? 0 : 2600);
 })();
