@@ -467,6 +467,10 @@ body.dr-on{overflow:hidden}
 .dmeta .chip{white-space:normal}
 .dmeta .chip.late{border-color:rgba(255,79,99,.7);color:var(--bad)}
 .dmeta .chip.soon{border-color:rgba(255,181,74,.7);color:var(--warn)}
+.dmark{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.dmark-b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;font:inherit;font-size:var(--fs-b);letter-spacing:.08em;cursor:pointer;background:rgba(71,240,168,.08);border:1px solid var(--ok);color:var(--ok)}
+.dmark-b svg{width:16px;height:16px}.dmark-b:hover{background:rgba(71,240,168,.16)}.dmark-b:disabled{opacity:.5;cursor:default}
+.dmark-m{font-size:var(--fs-t);color:var(--mute)}.dmark-m.bad{color:var(--bad)}
 .ddel{margin-top:30px;padding-top:16px;border-top:1px dashed var(--line)}
 .ddel button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 16px;font:inherit;font-size:var(--fs-b);letter-spacing:.06em;cursor:pointer;background:none;border:1px solid var(--line-hi);color:var(--mute)}
 .ddel button svg{width:15px;height:15px}
@@ -919,7 +923,7 @@ let TODAY = iso(tpe(new Date()));
 let focus = TODAY;
 let lockAnim = false;   // 點時間軸那一下才跑鎖定動畫
 let booted = false;     // 第一次畫完才算開機完成；之後 renderAll 只重畫內容，不重播開機
-const GONE = new Set();   // 刪掉的（排程用 Notion id、交辦用 W 編號）
+const GONE = new Set(), MARKED = [];   // MARKED：這支手機剛按「做完了」的 {ref, step}   // 刪掉的（排程用 Notion id、交辦用 W 編號）
 let DD = {rows:[], work:[], log:[], vsteps:[], csteps:[], goals:{}, generated:""};
 let rows = [];
 
@@ -1309,7 +1313,7 @@ function drawRow(r) {
     const g = GUIDE[nx] || {}, b = block(nx);
     hero = `<div class="hero" style="--hc:var(--warn)"><div class="hi">${IC[STEPIC[nx]] || IC.pin}</div>
       <div><small>現在要做</small><b>${STEPNAME[nx] || nx}</b><p>${esc(g.s || "")}</p><span class="hw">${IC.user}${esc(g.who || "")}</span></div>${cd}
-      ${b ? `<div class="blk ${b[1]}">${IC[b[1] ? "warn" : "clock"]}${esc(b[0])}</div>` : ""}</div>`;
+      ${b ? `<div class="blk ${b[1]}">${IC[b[1] ? "warn" : "clock"]}${esc(b[0])}</div>` : ""}</div>${markBtn(r, nx)}`;
   } else if (steps.length) hero = r.type === "實測"
     ? `<div class="hero ok"><div class="hi">${IC.flask}</div><div><small>DONE</small><b>測完了</b><p>電腦已經接著排拍攝、派腳本主編寫腳本</p></div></div>`
     : `<div class="hero ok"><div class="hi">${IC.check}</div><div><small>READY</small><b>都準備好了</b><p>等發文日排程發出</p></div>${cd}</div>`;
@@ -1324,7 +1328,7 @@ function drawRow(r) {
         <div class="sdh"><i>${IC[STEPIC[cur]] || IC.pin}</i><b>${STEPNAME[cur] || cur}</b><span class="tag ${done ? "y" : cur === nx ? "nx" : ""}">${done ? "好了" : cur === nx ? "現在" : "之後"}</span></div>
         ${done ? (ev ? `<div class="sdr">${IC.folder}<span>${esc(base(ev.p))}<small>${esc(ev.p)}</small></span></div>` : `<div class="sdr">${IC.check}<span>已經回報做完</span></div>`)
           : `${cur === nx ? "" : `<div class="sdr">${IC.user}<span>${esc(g.who || "")}</span></div>`}<div class="sdr">${IC.list}<span>${esc(g.s || "")}<small class="w">${esc(g.what || "")}</small></span></div>
-             ${b && cur !== nx ? `<div class="sdr ${b[1]}">${IC[b[1] ? "warn" : "clock"]}<span>${esc(b[0])}</span></div>` : ""}<div class="sdr">${IC.folder}<span><small>${esc(out(cur))}</small></span></div>`}
+             ${b && cur !== nx ? `<div class="sdr ${b[1]}">${IC[b[1] ? "warn" : "clock"]}<span>${esc(b[0])}</span></div>` : ""}<div class="sdr">${IC.folder}<span><small>${esc(out(cur))}</small></span></div>${cur !== nx ? markBtn(r, cur) : ""}`}
       </div>`;
   }
   const files = r.files.length ? `<div class="ftiles">${r.files.map(f => `<div class="ft" title="${esc(f.p)}"><i>${IC[FILEIC[f.k]] || IC.doc}</i><b>${esc(f.k)}</b><small>${esc(base(f.p))}</small></div>`).join("")}</div>` : "";
@@ -1449,6 +1453,25 @@ function askBox() {
   $("#askt").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) f.requestSubmit(); });
 }
 
+/* ---------- 標做完（2026-12-01 Tae）：詳細頁按「○○做完了」→ Supabase → Tae 的 Mac 每分鐘跑 progress 回報（Notion 打勾、回報紀錄；測完接著排拍攝、派腳本） ---------- */
+function markBtn(r, step) {
+  if (!window.TIF_LOGIN || !r.id || !step) return "";
+  const label = {"實測":"測完了", "拍好":"拍好了", "影片":"剪好了", "發了":"已經發了"}[step] || `${STEPNAME[step] || step}好了`;
+  return `<div class="dmark" data-ref="${esc(r.id)}" data-step="${esc(step)}" data-name="${esc(r.name)}"><button type="button" class="dmark-b">${IC.check}${label}</button><span class="dmark-m" role="status"></span></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".dmark-b"); if (!b) return;
+  const box = b.closest(".dmark"), m = box.querySelector(".dmark-m"), L = window.TIF_LOGIN; if (!L) return;
+  b.disabled = true; m.className = "dmark-m"; m.textContent = "送出中…";
+  fetch(`${SBURL}/rest/v1/rpc/board_mark`, {method:"POST", cache:"no-store", headers:{apikey:SBKEY, "Content-Type":"application/json"},
+    body: JSON.stringify({account:L.a, password:L.p, ref:box.dataset.ref, step:box.dataset.step, name:box.dataset.name})})
+    .then(r => r.json()).then(d => {
+      if (d && d.ok) { MARKED.push({ref:box.dataset.ref, step:box.dataset.step}); renderAll(DD); return; }   // 重畫：這步打勾、換下一步
+      b.disabled = false; m.className = "dmark-m bad";
+      m.textContent = d && (d.error === "bad" || d.error === "locked") ? "密碼對不上，請按右下角登出再登入一次。" : d && d.error === "many" ? "這一小時按太多了，晚點再按。" : "沒送出去，再試一次。";
+    }).catch(() => { b.disabled = false; m.className = "dmark-m bad"; m.textContent = "暫時連不上，再試一次。"; });
+});
+
 /* ---------- 刪除（2026-12-01 Tae）：登入的人在詳細頁最下面按 → Supabase → Tae 的 Mac 每分鐘收：Notion 改「取消」／工作追蹤標「取消」、重產看板 ---------- */
 function delBox(kind, ref, name, what) {
   if (!window.TIF_LOGIN || !ref) return "";
@@ -1541,6 +1564,11 @@ function renderAll(data) {
   DD.work = DD.work.filter(w => !GONE.has(w.id));
   rows = (DD.rows || []).filter(r => !GONE.has(r.id)).map(r => ({...r, name:r.name || "", type:r.type || "", status:r.status || "", date:r.date || "", shoot:r.shoot || "",
     ready:r.ready || [], who:r.who || [], dirs:r.dirs || [], files:r.files || [], hist:r.hist || [], notes:r.notes || r.note || ""}));
+  [...(DD.marking || []), ...MARKED].forEach(m => {   // 電腦還沒重產之前，先照按過的畫
+    const r = rows.find(x => x.id === m.ref); if (!r) return;
+    if (m.step === "發了") r.status = "已發";
+    else [m.step, ...(m.step === "影片" ? ["拍好"] : [])].forEach(k => { if (!r.ready.includes(k)) r.ready = [...r.ready, k]; });
+  });
   const t = iso(tpe(new Date()));
   if (t !== TODAY) { if (focus === TODAY) focus = t; TODAY = t; }   // 開著過午夜也會換天
   todayTop(); renderAgenda(); const a = alerts(); reactor(); timeline(); lines(); goal(); work(); feed(); sys(a); bootLog();
