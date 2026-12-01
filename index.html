@@ -483,6 +483,31 @@ body.dr-on{overflow:hidden}
 .ddel-c p{margin:0 0 12px;font-size:var(--fs-b);color:var(--mute);line-height:1.6}.ddel-c p b{display:block;color:var(--bad);margin-bottom:2px}
 .ddel-c div{display:flex;gap:8px;flex-wrap:wrap}.ddel-m{margin:10px 0 0!important;min-height:1.2em}.ddel-m.bad{color:var(--bad)!important}
 .dsec{margin-top:24px}
+/* ---------- 發文套件（2026-12-01 Tae：發文那幾件套在看板上直接複製） ---------- */
+.kit{display:flex;flex-direction:column;gap:10px}
+.kc{border:1px solid var(--line);background:rgba(4,15,23,.94);min-width:0}
+.kc>header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--line);font-size:var(--fs-s);letter-spacing:.1em;color:var(--mute)}
+.kc>header svg{width:15px;height:15px;flex:none}
+.kc>header span{flex:1;min-width:0}
+.kc>header small{font-size:var(--fs-t);color:var(--warn);letter-spacing:.04em;margin-left:6px}
+.kc pre{margin:0;padding:12px;white-space:pre-wrap;word-break:break-word;font:var(--fs-b)/1.7 system-ui,-apple-system,"PingFang TC",sans-serif;color:var(--text);max-height:340px;overflow:auto}
+.cp{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font:inherit;font-size:var(--fs-s);letter-spacing:.08em;cursor:pointer;background:rgba(98,230,255,.08);border:1px solid var(--line-hi);color:var(--ice);flex:none}
+.cp svg{width:14px;height:14px}.cp:hover{border-color:var(--ice);background:var(--ice-soft)}
+.cp.done{border-color:var(--ok);color:var(--ok)}
+.kw{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.kw b{font-size:17px;color:var(--warn);letter-spacing:.04em}
+.kw a{color:var(--ice);font-size:var(--fs-s);word-break:break-all}
+.kdm{display:flex;flex-direction:column}
+.kdm>div{border-top:1px solid var(--line)}.kdm>div:first-child{border-top:0}
+.kdm h4{display:flex;align-items:center;gap:8px;margin:0;padding:8px 8px 0 12px;font-size:var(--fs-s);font-weight:500;color:var(--ice-2);letter-spacing:.06em}
+.kdm h4 span{flex:1;min-width:0}
+.kdm pre{max-height:none;padding-top:6px}
+.kimgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;padding:10px}
+.kimgs figure{margin:0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kimgs img{width:100%;height:auto;max-height:240px;object-fit:contain;display:block;border:1px solid var(--line);background:#000}
+.kimgs figcaption{font-size:var(--fs-t);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kgot>header{color:var(--ok)}
+.knote{padding:10px 12px;font-size:var(--fs-s);color:var(--mute);line-height:1.6}
 .dsec>h3{margin:0 0 10px;font-size:var(--fs-s);font-weight:500;letter-spacing:.14em;color:var(--mute);display:flex;align-items:center;gap:8px}
 .dsec>h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
 .dsec>h3 b{font-family:var(--f-data);font-size:var(--fs-t);color:var(--text);border:1px solid var(--line-hi);padding:0 5px;line-height:17px;order:2}
@@ -1232,6 +1257,7 @@ const IC = (() => {
     ask:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
     check:'<path d="m5 12 5 5L20 7"/>',
     trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    copy:'<rect x="9" y="9" width="11" height="11" rx="1"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>',
     play:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
     ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -1284,6 +1310,40 @@ function refreshDr() {
   else { const w = DD.work.find(x => x.id === DR.k); w ? drawWork(w) : closeDr(); }
   open.forEach(k => { const d = document.querySelector(`#dr-b details[data-k="${k}"]`); if (d) d.open = true; });
 }
+
+// 發文套件：留言關鍵字、IG 文案、ManyChat 每一格、封包網址、縮圖，和 CEO 從看板接的工作交回來的成品；每段一顆「複製」
+const CPT = [];
+const cpBtn = (t, label = "複製") => `<button type="button" class="cp" data-cp="${CPT.push(t) - 1}">${IC.copy}${label}</button>`;
+function kitBox(r) {
+  CPT.length = 0;   // 一次只開一個詳細頁
+  const k = r.kit; if (!k) return "";
+  const card = (ic, title, body, btn = "", cls = "") => `<div class="kc ${cls}"><header>${IC[ic] || IC.doc}<span>${title}</span>${btn}</header>${body}</div>`;
+  const imgs = xs => xs.length ? `<div class="kimgs">${xs.map(i => `<figure><img src="${i.u}" alt="${esc(i.n)}" loading="lazy"><figcaption>${esc(i.n)}</figcaption></figure>`).join("")}</div>` : "";
+  const parts = [];
+  if (k.kw || k.pkg) parts.push(card("chat", "留言關鍵字・封包網址", `<div class="knote kw">${k.kw ? `<b>「${esc(k.kw)}」</b>${cpBtn(k.kw, "複製關鍵字")}` : ""}${/^https:\/\//.test(k.pkg) ? `<a href="${esc(k.pkg)}" target="_blank" rel="noopener">${esc(k.pkg)}</a>${cpBtn(k.pkg, "複製網址")}` : ""}</div>`));
+  if (k.cap) parts.push(card("text", `IG 文案${k.capsrc ? "<small>從腳本來的，還沒定稿</small>" : ""}`, `<pre>${esc(k.cap)}</pre>`, cpBtn(k.cap)));
+  if (k.dm) {
+    const secs = k.dm.split(/\n(?=━━)/).map(x => x.trim()).filter(Boolean);
+    const body = secs.length > 1 ? `<div class="kdm">${secs.map(x => { const [h, ...b] = x.split("\n"), t = b.join("\n").trim();
+      return `<div><h4><span>${esc(h.replace(/━/g, "").trim())}</span>${t ? cpBtn(t) : ""}</h4>${t ? `<pre>${esc(t)}</pre>` : ""}</div>`; }).join("")}</div>` : `<pre>${esc(k.dm)}</pre>`;
+    parts.push(card("chat", "ManyChat 設定（每一格各自複製）", body, cpBtn(k.dm, "全部複製")));
+  }
+  if (k.imgs.length) parts.push(card("img", "縮圖・封面", imgs(k.imgs) + `<div class="knote">要上傳的原圖在電腦的 ${esc(k.dir || "發文素材庫")}，手機上可以長按圖片存下來看。</div>`));
+  k.got.forEach(g => parts.push(card("check", `CEO 交回來的「${esc(STEPNAME[g.step] || g.step)}」・${esc(g.at)}${g.no ? `・CEO-${esc(g.no)}` : ""}`,
+    g.texts.map(t => `<div class="kdm"><div><h4><span>${esc(t.n)}</span>${cpBtn(t.t)}</h4><pre>${esc(t.t)}</pre></div></div>`).join("") + imgs(g.imgs)
+    + (g.others.length ? `<div class="knote">另外還有：${esc(g.others.join("、"))}</div>` : ""), "", "kgot")));
+  if (k.up) parts.push(`<details class="kc"><summary class="knote">上傳說明（輪播怎麼選、裁切）</summary><pre>${esc(k.up)}</pre></details>`);
+  return parts.length ? `<section class="dsec"><h3>發文套件<b>${parts.length}</b></h3><div class="kit">${parts.join("")}</div></section>` : "";
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".cp"); if (!b) return;
+  const t = CPT[+b.dataset.cp] ?? "", old = b.innerHTML;
+  const ok = () => { b.classList.add("done"); b.innerHTML = `${IC.check}複製好了`; setTimeout(() => { b.classList.remove("done"); b.innerHTML = old; }, 1600); };
+  const fall = () => { const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length); let y = false; try { y = document.execCommand("copy"); } catch (x) {} ta.remove();
+    if (y) ok(); else { b.innerHTML = "長按文字自己複製"; setTimeout(() => b.innerHTML = old, 2200); } };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fall); else fall();
+});
 
 function drawRow(r) {
   const k = kindOf(r), K = KIND[k], left = r.date ? diff(r.date, TODAY) : null, dir = r.dirs[0];
@@ -1345,6 +1405,7 @@ function drawRow(r) {
   $("#dr-code").textContent = `SCHED · ${r.date ? md(r.date) : "--"} · ${r.type || "—"}`;
   $("#dr-b").innerHTML = `<div class="dk" style="--c:${K.c}">${K.n}</div><h2 class="dt" id="dr-t">${esc(r.name)}</h2><div class="mcs">${meta.join("")}</div>
     ${hero}${pipe}
+    ${kitBox(r)}
     ${r.concl ? `<details class="dqd" data-k="concl"><summary><span class="dql">${IC.flask}實測結論<em>看全部</em></span><blockquote class="dq">${esc(r.concl)}</blockquote></summary></details>` : ""}
     ${files ? `<section class="dsec"><h3>已經有的檔案<b>${r.files.length}</b></h3>${files}</section>` : ""}
     <div class="dmores">
@@ -1478,7 +1539,7 @@ function askText(r, step) {
     `・要做的：${todo}（照分工：${g.who}）`,
     `・成品放：${(g.out || "").replace("<資料夾>", dir)}`,
     r.files.length ? `・已經有的：${[...new Set(r.files.map(f => f.k))].join("、")}` : "",
-    `做完照流程回報，看板會自己打勾。（從看板按的）`].filter(Boolean).join("\n").slice(0, 1000);
+    `做完照流程回報，看板會自己打勾。（從看板按的）`].filter(Boolean).join("\n").slice(0, 900) + `\n看板：${r.id}｜${step}`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest(".dmark-b"); if (!b) return;
