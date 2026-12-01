@@ -16,8 +16,11 @@
 #gate button{margin-top:18px;width:100%;min-height:46px;border:1px solid #39c6ff;background:rgba(98,230,255,.08);color:#7fdcff;font:inherit;font-size:15px;letter-spacing:.1em;cursor:pointer}
 #gate button:disabled{opacity:.5;cursor:default}
 #gate .err{color:#ff8a8a;min-height:1.4em;margin:10px 0 0;font-size:13px}
-#logout{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:40;font:12px system-ui,-apple-system,"PingFang TC",sans-serif;color:#86aebd;background:rgba(6,18,28,.85);border:1px solid #173d4f;padding:6px 10px;cursor:pointer;letter-spacing:.06em}
-#logout:hover{color:#62e6ff;border-color:#62e6ff}
+#acct{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:40;display:flex;gap:6px}
+#acct button{font:12px system-ui,-apple-system,"PingFang TC",sans-serif;color:#86aebd;background:rgba(6,18,28,.88);border:1px solid #173d4f;min-height:34px;padding:0 11px;cursor:pointer;letter-spacing:.06em}
+#acct button:hover{color:#62e6ff;border-color:#62e6ff}
+#gate .ok{color:#47f0a8}
+#gate .x{position:absolute;right:8px;top:8px;width:36px;min-height:36px;margin:0;padding:0;border-color:#1d3a4a;background:none;font-size:14px;letter-spacing:0}
 </style>
 <script>
 (function () {
@@ -44,12 +47,48 @@
       location.reload();
     };
   }
+  // 改密碼：舊密碼對了才換（Supabase board_set_password），新密碼直接送 Supabase，不經過任何人的電腦
+  function changePw() {
+    var g = document.createElement("div"); g.id = "gate"; document.body.appendChild(g);
+    g.innerHTML = '<form id="cf"><button type="button" class="x" aria-label="關閉">✕</button><b>改密碼</b><p>帳號 ' + me.a + '・新密碼至少 8 個字</p>' +
+      '<input type="text" name="username" autocomplete="username" value="' + me.a + '" hidden>' +
+      '<label for="co">現在的密碼</label><input id="co" type="password" autocomplete="current-password" required>' +
+      '<label for="cn">新密碼</label><input id="cn" type="password" autocomplete="new-password" minlength="8" required>' +
+      '<label for="cn2">新密碼再輸入一次</label><input id="cn2" type="password" autocomplete="new-password" minlength="8" required>' +
+      '<button type="submit">改密碼</button><p class="err" role="alert"></p></form>';
+    var f = document.getElementById("cf"), err = f.querySelector(".err");
+    f.querySelector(".x").onclick = function () { g.remove(); };
+    document.getElementById("co").focus();
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var o = document.getElementById("co").value, n = document.getElementById("cn").value;
+      err.className = "err";
+      if (n !== document.getElementById("cn2").value) { err.textContent = "兩次新密碼不一樣。"; return; }
+      if (n.length < 8) { err.textContent = "新密碼至少 8 個字。"; return; }
+      var btn = f.querySelector('button[type="submit"]'); btn.disabled = true; err.textContent = "改密碼中…";
+      fetch(window.TIF_SB + "/rest/v1/rpc/board_set_password", {method: "POST", cache: "no-store",
+          headers: {apikey: window.TIF_KEY, "Content-Type": "application/json"},
+          body: JSON.stringify({account: me.a, old_password: o, new_password: n})})
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          btn.disabled = false;
+          if (d && d.ok) {
+            me.p = n; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (x) {}
+            err.className = "err ok"; err.textContent = "改好了，之後用新密碼登入。";
+            setTimeout(function () { g.remove(); }, 1600);
+          } else err.textContent = d && d.error === "locked" ? "試錯太多次，這個帳號鎖 15 分鐘。" : d && d.error === "short" ? "新密碼至少 8 個字。" : "現在的密碼不對。";
+        })
+        .catch(function () { btn.disabled = false; err.textContent = "暫時連不上，再試一次。"; });
+    };
+  }
   window.tifReady = function () {
     var g = document.getElementById("gate"); if (g) g.remove();
-    if (!document.getElementById("logout")) {
-      var b = document.createElement("button"); b.id = "logout"; b.type = "button"; b.textContent = "登出 " + (me ? me.a : "");
-      b.onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
-      document.body.appendChild(b);
+    if (!document.getElementById("acct")) {
+      var box = document.createElement("div"); box.id = "acct";
+      box.innerHTML = '<button type="button" id="cpw">改密碼</button><button type="button" id="lo">登出 ' + (me ? me.a : "") + '</button>';
+      document.body.appendChild(box);
+      document.getElementById("cpw").onclick = changePw;
+      document.getElementById("lo").onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
     }
   };
   window.tifFail = function (why) {
@@ -1343,6 +1382,7 @@ function bg() {
 (async () => {
   const PROJECT = "nbxjsdrkhjiwffdbikoq";
   const SB = "https://" + PROJECT + ".supabase.co", KEY = "sb_publishable_8-iE_-hMejMIFWOSaSK6FA_dfu-lxCG";
+  window.TIF_SB = SB; window.TIF_KEY = KEY;   // 網址版改密碼用
   const READ = "";
   const QUERY = "select data::text as d from public.board_snapshot where id = 'main'";
   let last = D && D.generated;
