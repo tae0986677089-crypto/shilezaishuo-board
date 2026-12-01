@@ -2,51 +2,64 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- 網址版（GitHub Pages）才有：頁面不含資料和密碼；第一次用帶 #k= 的連結打開，密碼存在這支手機的瀏覽器，之後直接開 -->
+<!-- 網址版（GitHub Pages）才有：頁面不含資料和密碼。打開先登入（帳號＋密碼，2026-12-01 Tae），這支手機會記住；
+     同一個帳號連錯 5 次鎖 15 分鐘（Supabase board_login 管）。右下角「登出」清掉這支手機記住的。 -->
 <style>
 #gate{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:16px;background:#05090f}
-#gate .box{width:min(360px,100%);border:1px solid #1d3a4a;background:#08121b;padding:24px 20px;font:14px/1.6 system-ui,-apple-system,"PingFang TC",sans-serif;color:#cfe6f2}
-#gate b{display:block;font-size:16px;margin-bottom:6px;color:#7fdcff;letter-spacing:.04em}
-#gate p{margin:0 0 14px;color:#8fb0c0}
-#gate input{width:100%;box-sizing:border-box;padding:10px 12px;min-height:44px;border:1px solid #2a5064;background:#03070c;color:#e6f6ff;font:14px ui-monospace,monospace}
-#gate button{margin-top:10px;width:100%;min-height:44px;border:1px solid #39c6ff;background:transparent;color:#7fdcff;font:inherit;cursor:pointer}
-#gate .err{color:#ff8a8a;min-height:1.4em;margin:8px 0 0}
+#gate form{width:min(360px,100%);border:1px solid #1d3a4a;background:#08121b;padding:26px 22px;font:14px/1.6 system-ui,-apple-system,"PingFang TC",sans-serif;color:#cfe6f2;position:relative}
+#gate form::before{content:"";position:absolute;left:-1px;top:-1px;width:12px;height:12px;border-left:2px solid #62e6ff;border-top:2px solid #62e6ff}
+#gate b{display:block;font-size:17px;margin-bottom:4px;color:#7fdcff;letter-spacing:.06em}
+#gate p{margin:0 0 16px;color:#8fb0c0;font-size:13px}
+#gate label{display:block;font-size:12px;color:#8fb0c0;letter-spacing:.08em;margin:12px 0 6px}
+#gate input{width:100%;box-sizing:border-box;padding:10px 12px;min-height:46px;border:1px solid #2a5064;background:#03070c;color:#e6f6ff;font:16px system-ui,-apple-system,sans-serif}
+#gate input:focus{outline:2px solid #62e6ff;outline-offset:1px;border-color:#62e6ff}
+#gate button{margin-top:18px;width:100%;min-height:46px;border:1px solid #39c6ff;background:rgba(98,230,255,.08);color:#7fdcff;font:inherit;font-size:15px;letter-spacing:.1em;cursor:pointer}
+#gate button:disabled{opacity:.5;cursor:default}
+#gate .err{color:#ff8a8a;min-height:1.4em;margin:10px 0 0;font-size:13px}
+#logout{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:40;font:12px system-ui,-apple-system,"PingFang TC",sans-serif;color:#86aebd;background:rgba(6,18,28,.85);border:1px solid #173d4f;padding:6px 10px;cursor:pointer;letter-spacing:.06em}
+#logout:hover{color:#62e6ff;border-color:#62e6ff}
 </style>
 <script>
 (function () {
-  var KEY = "tif-board-k", k = "";
-  var m = location.hash.match(/[#&]k=([^&]+)/);
-  if (m) {
-    k = decodeURIComponent(m[1]);
-    try { localStorage.setItem(KEY, k); } catch (e) {}
-    history.replaceState(null, "", location.pathname + location.search);   // 密碼不留在網址列
-  } else {
-    try { k = localStorage.getItem(KEY) || ""; } catch (e) {}
-  }
-  window.TIF_TOKEN = k;
+  var KEY = "tif-board-login", me = null;
+  try { me = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  try { localStorage.removeItem("tif-board-k"); } catch (e) {}   // 舊的個人連結不用了
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  window.TIF_LOGIN = me && me.a && me.p ? me : null;
   function gate(msg, loading) {
     var g = document.getElementById("gate");
     if (!g) { g = document.createElement("div"); g.id = "gate"; document.body.appendChild(g); }
-    g.innerHTML = '<div class="box"><b>試了再說 指揮中心</b>' + (loading
-      ? '<p>讀取最新資料中…</p>'
-      : '<p>這頁要密碼才看得到。用 Tae 給的連結打開一次，這支手機就會記住。</p>' +
-        '<input id="gk" type="password" autocomplete="off" placeholder="或把密碼貼在這裡"><button id="gb" type="button">打開</button>') +
-      '<p class="err">' + (msg || "") + '</p></div>';
-    var b = document.getElementById("gb");
-    if (b) b.onclick = function () {
-      var v = document.getElementById("gk").value.trim();
-      if (!v) return;
-      try { localStorage.setItem(KEY, v); } catch (e) {}
+    if (loading) { g.innerHTML = '<form><b>試了再說 指揮中心</b><p>讀取最新資料中…</p></form>'; return; }
+    g.innerHTML = '<form id="gf" autocomplete="on"><b>試了再說 指揮中心</b><p>登入一次，這支手機就會記住。</p>' +
+      '<label for="ga">帳號</label><input id="ga" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tae 或 steven" required>' +
+      '<label for="gp">密碼</label><input id="gp" name="password" type="password" autocomplete="current-password" required>' +
+      '<button type="submit">登入</button><p class="err" role="alert">' + (msg || "") + '</p></form>';
+    if (me && me.a) document.getElementById("ga").value = me.a;
+    document.getElementById(me && me.a ? "gp" : "ga").focus();
+    document.getElementById("gf").onsubmit = function (e) {
+      e.preventDefault();
+      var a = document.getElementById("ga").value.trim().toLowerCase(), p = document.getElementById("gp").value;
+      if (!a || !p) return;
+      try { localStorage.setItem(KEY, JSON.stringify({a: a, p: p})); } catch (err) {}
       location.reload();
     };
   }
-  window.tifReady = function () { var g = document.getElementById("gate"); if (g) g.remove(); };
-  window.tifFail = function () {
-    try { localStorage.removeItem(KEY); } catch (e) {}
-    gate(k ? "密碼不對，或暫時連不上，再試一次。" : "");
+  window.tifReady = function () {
+    var g = document.getElementById("gate"); if (g) g.remove();
+    if (!document.getElementById("logout")) {
+      var b = document.createElement("button"); b.id = "logout"; b.type = "button"; b.textContent = "登出 " + (me ? me.a : "");
+      b.onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+      document.body.appendChild(b);
+    }
+  };
+  window.tifFail = function (why) {
+    var a = me && me.a;
+    try { localStorage.setItem(KEY, JSON.stringify({a: a || ""})); } catch (e) {}
+    me = {a: a};
+    gate(why === "locked" ? "試錯太多次，這個帳號鎖 15 分鐘，等一下再試。" : why === "bad" ? "帳號或密碼不對，再試一次。" : (a ? "暫時連不上，再試一次。" : ""));
   };
   document.addEventListener("DOMContentLoaded", function () {
-    if (!k) gate(""); else if (document.getElementById("gate") == null) gate("", true);
+    if (!window.TIF_LOGIN) gate(""); else if (!document.getElementById("gate")) gate("", true);
   });
 })();
 </script>
@@ -1330,7 +1343,7 @@ function bg() {
 (async () => {
   const PROJECT = "nbxjsdrkhjiwffdbikoq";
   const SB = "https://" + PROJECT + ".supabase.co", KEY = "sb_publishable_8-iE_-hMejMIFWOSaSK6FA_dfu-lxCG";
-  const READ = (window.TIF_TOKEN || "");
+  const READ = "";
   const QUERY = "select data::text as d from public.board_snapshot where id = 'main'";
   let last = D && D.generated;
   const note = t => { const s = $("#dataStatus"); if (s && t) s.title = t; };
@@ -1341,13 +1354,15 @@ function bg() {
     note("Supabase 最新一份，每 5 分鐘再看一次");
     window.tifReady && window.tifReady();   // 網址版：讀到了才拿掉密碼畫面
   };
-  const direct = () => fetch(SB + "/rest/v1/rpc/get_board", {
-      method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ token: READ }), cache: "no-store" })
-    .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => { show(d); return true; });
-  if (READ) {
-    let ok = false;
-    try { ok = await direct(); } catch (e) {}
-    if (!ok && window.tifFail) return window.tifFail();
+  const LOGIN = window.TIF_LOGIN || null;   // 網址版：登入畫面存的帳號密碼（網址版門.html）
+  const direct = () => fetch(SB + "/rest/v1/rpc/" + (LOGIN ? "board_login" : "get_board"), {
+      method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, cache: "no-store",
+      body: JSON.stringify(LOGIN ? { account: LOGIN.a, password: LOGIN.p } : { token: READ }) })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => d && d.error ? Promise.reject(d.error) : (show(d), true));
+  if (READ || LOGIN) {
+    let ok = false, why = "";
+    try { ok = await direct(); } catch (e) { why = e; }
+    if (!ok && window.tifFail) return window.tifFail(why);
     if (ok) { setInterval(() => { if (!document.hidden) direct().catch(() => note("Supabase 暫時讀不到，先顯示上一份")); }, 5 * 60 * 1000); return; }
   }
   let mcp = null;
