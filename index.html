@@ -380,6 +380,7 @@ footer{margin-top:28px;font-size:12.5px;color:var(--sub)}
   .chero{grid-template-columns:auto 1fr}.chero .stud{width:64px;height:64px;font-size:30px}.chero h1{font-size:20px}
   .day li{grid-template-columns:1fr}.day li .k{justify-self:start}
 }
+.live[data-stale=o]{color:#e8a33d}.live[data-stale=r]{color:var(--red)}.live[data-stale=o] i,.live[data-stale=r] i{background:currentColor;animation:none}
 </style></head><body>
 <div class="bar"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="7" width="26" height="18" rx="3" fill="#fff" stroke="#141414" stroke-width="3"/><circle cx="10" cy="12" r="3" fill="#e3000b" stroke="#141414" stroke-width="2"/><circle cx="20" cy="12" r="3" fill="#005ad2" stroke="#141414" stroke-width="2"/></svg><b>試了再說辦公桌</b>
 <nav class="nav" aria-label="切換"><button id="tDesk" aria-current="page">首頁</button><button id="tTask">交辦</button><button id="tOff">公司內部</button><button id="tCal">行事曆</button><span title="之後做">虛擬辦公室<small class="later">（之後做）</small></span></nav>
@@ -443,7 +444,12 @@ const open={0:null,1:null,2:null};          // 每個頁籤現在展開哪一列
 const done={}, pend={}, writing={};
 for(const [k,v] of Object.entries(SH||{}))if(k.startsWith("ans:"))done[k.slice(4)]=v;
 const share=(k,v)=>L?rpc("board_state_set",{account:L.a,password:L.p,key:k,value:v??null}).catch(()=>{}):Promise.resolve();
-$("gen").textContent="資料 "+D.generated;
+// 資料多新（2026-12-06 Tae 問怎麼知道是最即時的）：電腦每 15 分鐘推一次，超過 30 分鐘變橘、超過 2 小時變紅
+const fresh=()=>{const m=Math.max(0,Math.round((Date.now()-new Date(D.generated.replace(" ","T")+":00+08:00"))/6e4)),g=$("gen"),hm=D.generated.slice(11,16);
+  const ago=m<1?"剛剛":m<60?`${m} 分鐘前`:m<1440?`${Math.floor(m/60)} 小時前`:`${Math.floor(m/1440)} 天前`;
+  g.textContent=`資料 ${hm} 更新・${ago}`+(m>120?"・電腦可能關著，不是最新":m>30?"・晚了，可能不是最新":"");
+  g.parentElement.dataset.stale=m>120?"r":m>30?"o":"";g.parentElement.title="電腦每 15 分鐘把 Notion 和交辦重抓一次推上來；重新整理頁面拿最新的"};
+fresh();setInterval(fresh,60000);
 $("mode").textContent=L?`以 ${L.a} 登入：按答案後 10 秒送出，交給對應部門在背景處理，不開新對話。`:"預覽：可以試按，按了不會真的送出。";
 const route=x=>{const ds=String(x.route||"").match(/\d{2}/g)||[x.dept];return [...new Set(ds.map(d=>NAME[d]||d))].join("＋")};
 const other=()=>me==="Tae"?"Steven":"Tae";
