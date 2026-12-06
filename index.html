@@ -445,11 +445,13 @@ const done={}, pend={}, writing={};
 for(const [k,v] of Object.entries(SH||{}))if(k.startsWith("ans:"))done[k.slice(4)]=v;
 const share=(k,v)=>L?rpc("board_state_set",{account:L.a,password:L.p,key:k,value:v??null}).catch(()=>{}):Promise.resolve();
 // 資料多新（2026-12-06 Tae 問怎麼知道是最即時的）：電腦每 15 分鐘推一次，超過 30 分鐘變橘、超過 2 小時變紅
-const fresh=()=>{const m=Math.max(0,Math.round((Date.now()-new Date(D.generated.replace(" ","T")+":00+08:00"))/6e4)),g=$("gen"),hm=D.generated.slice(11,16);
+// 正式版：電腦每分鐘檢查一次（window.TIF_CHECKED＝最後檢查時間），內容沒變也會更新這個時間
+const fresh=()=>{const at=window.TIF_CHECKED?new Date(window.TIF_CHECKED):new Date(D.generated.replace(" ","T")+":00+08:00");
+  const m=Math.max(0,Math.round((Date.now()-at)/6e4)),g=$("gen"),hm=`${String(at.getHours()).padStart(2,"0")}:${String(at.getMinutes()).padStart(2,"0")}`;
   const ago=m<1?"剛剛":m<60?`${m} 分鐘前`:m<1440?`${Math.floor(m/60)} 小時前`:`${Math.floor(m/1440)} 天前`;
-  g.textContent=`資料 ${hm} 更新・${ago}`+(m>120?"・電腦可能關著，不是最新":m>30?"・晚了，可能不是最新":"");
-  g.parentElement.dataset.stale=m>120?"r":m>30?"o":"";g.parentElement.title="電腦每 15 分鐘把 Notion 和交辦重抓一次推上來；重新整理頁面拿最新的"};
-fresh();setInterval(fresh,60000);
+  g.textContent=`資料 ${hm} 更新・${ago}`+(m>30?"・電腦可能關著，不是最新":m>5?"・晚了，可能不是最新":"");
+  g.parentElement.dataset.stale=m>30?"r":m>5?"o":"";g.parentElement.title="電腦每分鐘把 Notion、交辦、各部門檔案重抓一次，有變才推上來；網頁開著每分鐘自己對一次"};
+window.TIF_FRESH=fresh;fresh();setInterval(fresh,60000);
 $("mode").textContent=L?`以 ${L.a} 登入：按答案後 10 秒送出，交給對應部門在背景處理，不開新對話。`:"預覽：可以試按，按了不會真的送出。";
 const route=x=>{const ds=String(x.route||"").match(/\d{2}/g)||[x.dept];return [...new Set(ds.map(d=>NAME[d]||d))].join("＋")};
 const other=()=>me==="Tae"?"Steven":"Tae";
@@ -816,7 +818,12 @@ if(D0){boot(D0,{});return}
 const LG=window.TIF_LOGIN;if(!LG)return;
 const go=()=>rpc("board_login",{account:LG.a,password:LG.p}).then(d=>{
   if(!d||d.error||!d.home)return window.tifFail&&window.tifFail(d&&d.error||"down");
-  window.tifReady&&window.tifReady();document.getElementById("oldLink").hidden=false;boot(d.home,d.shared||{});
+  window.tifReady&&window.tifReady();document.getElementById("oldLink").hidden=false;window.TIF_CHECKED=d.checked||null;boot(d.home,d.shared||{});
+  // 即時更新（2026-12-07 Tae）：開著的時候每分鐘、切回來的時候問一次版本；資料變了就自己重新整理（正在打字或 10 秒復原中就先等）
+  const gen0=d.home.generated, busy=()=>document.querySelector(".pend")||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"");
+  const check=()=>rpc("board_version",{account:LG.a,password:LG.p}).then(v=>{if(!v||!v.ok)return;window.TIF_CHECKED=v.checked;window.TIF_FRESH&&window.TIF_FRESH();
+    if(v.generated&&v.generated!==gen0){if(busy())return;location.reload()}}).catch(()=>{});
+  setInterval(()=>{if(!document.hidden)check()},60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
 }).catch(()=>window.tifFail&&window.tifFail("down"));
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go();   // 等登入畫面先畫好再讀，讀到才拿掉
 })();
