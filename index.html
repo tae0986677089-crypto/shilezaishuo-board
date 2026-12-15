@@ -434,13 +434,16 @@ footer{margin-top:28px;font-size:12.5px;color:var(--sub)}
 @media(max-width:560px){.rooms{grid-template-columns:1fr}.drw{top:auto;max-height:85vh;width:100vw;border-left:0;border-top:3px solid var(--edge);border-radius:18px 18px 0 0}}
 .nav.has5{grid-template-columns:repeat(5,1fr)}.nav.has6{grid-template-columns:repeat(6,1fr)}
 /* 剪片分頁（工程團隊 12-15，Tae 同意放進看板）：裡面是 交辦.html（同一個網址、同一組登入） */
-#vCut iframe{display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;margin-top:8px}
+.nav button[hidden]{display:none}
+.youbar{display:block;width:100%;text-align:left;margin:8px 0 4px;padding:12px 16px;border:2px solid #141414;border-radius:12px;background:#ffd84a;color:#141414;font:inherit;font-weight:900;cursor:pointer}
+#vTopic iframe,#vCut iframe{display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;margin-top:8px}
 </style></head><body>
 <div class="bar"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="7" width="26" height="18" rx="3" fill="#fff" stroke="#141414" stroke-width="3"/><circle cx="10" cy="12" r="3" fill="#e3000b" stroke="#141414" stroke-width="2"/><circle cx="20" cy="12" r="3" fill="#005ad2" stroke="#141414" stroke-width="2"/></svg><b>試了再說辦公桌</b>
-<nav class="nav has5" aria-label="切換"><button id="tDesk" aria-current="page">首頁</button><button id="tTask">交辦</button><button id="tCut">剪片</button><button id="tOff">公司內部</button><button id="tCal">行事曆</button><button id="tRoom" hidden>辦公室</button><span id="sRoom" title="之後做">虛擬辦公室<small class="later">（之後做）</small></span></nav>
+<nav class="nav has5" aria-label="切換"><button id="tDesk" aria-current="page">首頁</button><button id="tTopic">題目</button><button id="tTask" hidden>交辦</button><button id="tCut">剪片</button><button id="tOff">公司內部</button><button id="tCal">行事曆</button><button id="tRoom" hidden>辦公室</button><span id="sRoom" title="之後做">虛擬辦公室<small class="later">（之後做）</small></span></nav>
 <span class="live"><i></i><span id="gen"></span></span></div>
 <main class="wrap">
 <div id="vDesk">
+<button type="button" class="youbar" id="youBar" hidden></button>
 <div class="top"><h1 id="hi"></h1><div class="avs" aria-label="頭像說明"><span class="av T" aria-hidden="true">T</span>Tae<span class="av S" aria-hidden="true">S</span>Steven<span class="av B" aria-hidden="true">兩</span>兩人都可以</div></div>
 <section class="lamp" id="lamp" aria-label="日更燈"></section>
 <div class="big3" role="tablist" aria-label="三個資料夾">
@@ -472,6 +475,7 @@ footer{margin-top:28px;font-size:12.5px;color:var(--sub)}
 <div class="scrim" id="rScrim" hidden></div>
 <aside class="drw" id="rDrw" role="dialog" aria-modal="true" aria-labelledby="rDT" hidden></aside>
 <div id="vCut" hidden><iframe id="cutF" title="交辦剪片"></iframe></div>
+<div id="vTopic" hidden><iframe id="topF" title="題目"></iframe></div>
 <div id="vCal" hidden>
 <section class="hero chero"><div class="stud" id="cN" style="background:var(--red)">0</div><div><h1 id="cL"></h1><p id="cS"></p>
 <div class="mon" role="group" aria-label="換月份"><button class="b" id="cPrev">‹ 上個月</button><b id="cM"></b><button class="b" id="cNext">下個月 ›</button></div></div></section>
@@ -670,7 +674,15 @@ function up(){const who=upWho||view||"Tae",day=upDay||new Date(Date.now()-new Da
   <p>在共用的 Drive 資料夾裡開這個資料夾，把今天的影片全部丟進去：</p><code>${esc(path)}</code>
   ${url?`<a href="${esc(url)}" target="_blank" rel="noopener">打開 ${who} 的 Drive 資料夾</a>`:`<span class="off" aria-disabled="true">Drive 還沒裝好</span>`}
   <p>電腦同步到以後，會照日期對到月曆那天要拍的片，自動勾「拍好」、派剪輯。</p>`}
+function youBar(){   // 首頁最上面：等你們幾件（題目頁＋剪片頁），點了跳過去
+  const fl=(D.flow&&D.flow.items)||[],cu=(D.cuts&&D.cuts.items)||[];
+  const kinds={};fl.filter(x=>x.state==="you").forEach(x=>{(x.you||[]).forEach(y=>kinds[y.kind]=(kinds[y.kind]||0)+1);if(!(x.you||[]).length)kinds["要你們決定"]=(kinds["要你們決定"]||0)+1});
+  const nc=cu.filter(x=>x.wait).length;if(nc)kinds["看剪片"]=nc;
+  const n=Object.values(kinds).reduce((a,b)=>a+b,0),b=$("youBar");b.hidden=!n;if(!n)return;
+  b.textContent=`等你們 ${n} 件：${Object.entries(kinds).map(([k,v])=>`${k} ${v}`).join("、")} →`;
+  b.onclick=()=>tab(fl.some(x=>x.state==="you")?6:5)}
 function draw(){
+  try{youBar()}catch(e){}
   const qs=myQs(), sl=mySlots(), n0=qs.length+sl.length;
   const ts=topicsSorted();
   const reds=D.depts.filter(d=>d.light==="red").length;
@@ -931,10 +943,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-emp]");if(
   if(e.target.closest("#rDrw [data-cancel]")){roomClose();return}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&roomSel)roomClose()});
 function tab(v){if(v===5&&!$("cutF").src)$("cutF").src=window.TIF_CUT_SRC||"交辦.html";   // 第一次點才載入
-  [["vDesk","tDesk"],["vOff","tOff"],["vCal","tCal"],["vTask","tTask"],["vRoom","tRoom"],["vCut","tCut"]].forEach(([s,b],i)=>{$(s).hidden=i!==v;if(i===v)$(b).setAttribute("aria-current","page");else $(b).removeAttribute("aria-current")});
+  if(v===6&&!$("topF").src)$("topF").src=window.TIF_TOPIC_SRC||"題目.html";   // 題目頁籤（2026-12-15 Tae：要兩位動手的 9 個時刻；舊「交辦」頁籤收掉，素材交辦併進剪片）
+  [["vDesk","tDesk"],["vOff","tOff"],["vCal","tCal"],["vTask","tTask"],["vRoom","tRoom"],["vCut","tCut"],["vTopic","tTopic"]].forEach(([s,b],i)=>{$(s).hidden=i!==v;if(i===v)$(b).setAttribute("aria-current","page");else $(b).removeAttribute("aria-current")});
   document.querySelector("footer").hidden=v!==0;if(v===1)drawOff();if(v===2)drawCal();if(v===3)drawTask();if(v===4)drawRoom();else if(roomSel){roomSel=null;$("rDrw").hidden=true;$("rScrim").hidden=true}}
 if(window.TIF_PREVIEW){$("tRoom").hidden=false;$("sRoom").hidden=true;document.querySelector(".nav").classList.replace("has5","has6");$("tRoom").onclick=()=>tab(4)}
-$("tDesk").onclick=()=>tab(0);$("tOff").onclick=()=>tab(1);$("tCal").onclick=()=>tab(2);$("tTask").onclick=()=>tab(3);$("tCut").onclick=()=>tab(5);
+$("tDesk").onclick=()=>tab(0);$("tOff").onclick=()=>tab(1);$("tCal").onclick=()=>tab(2);$("tTask").onclick=()=>tab(3);$("tCut").onclick=()=>tab(5);$("tTopic").onclick=()=>tab(6);
 pick(0);
 }
 // 預覽：資料直接放在頁面裡。網址版（正式版）：頁面不放資料，登入後才從 Supabase 讀（board_login）

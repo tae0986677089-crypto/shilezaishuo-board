@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>題目｜試了再說</title>
+<!-- 看板「題目」頁籤（工程團隊 12-15，Tae「需要我們人為參與的部分都放到看板上」、照 看板要加什麼.html 那張圖）。
+     資料：Tae 的 Mac 用 工具/題目進度.py 讀 試跑/*/00_狀態.md，跟剪片進度一起推到看板雲端那份（home.flow；home.topics 是看板原本的舊題目，不能撞名）。
+     按鈕送出走看板本來的 board_ask，開頭【題目回覆】，CEO 收了照著改狀態。 -->
+<style>
+:root{--ink:#141414;--mut:#5b6168;--line:#141414;--bg:#fff;--soft:#f3f3f0;--y:#ffd84a;--ok:#14804a;--bad:#c1121f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+header h1{font-size:20px;margin:0;font-weight:900}
+header a{color:var(--ink);font-weight:700;font-size:14px;margin-left:auto}
+header[hidden]{display:none}
+main{max-width:1200px;margin:0 auto;padding:16px 16px 60px}
+.two{display:grid;gap:8px 32px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.col-p{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}}
+.log{margin:10px 0 0;padding:0;list-style:none;font-size:14px;border-top:2px dashed #c9c9c4}
+.log li{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid #e6e6e1}
+.log .d{color:var(--mut)}.log .todo{color:#9aa0a6}.log b{font-weight:900}
+details.how{border:0;padding:0;margin-top:8px}
+.sum{font-size:17px;font-weight:900;margin:0 0 10px}.sum em{font-style:normal;background:var(--y);padding:0 6px;border-radius:4px}
+.flt{margin-bottom:12px}.flt button{min-height:40px;padding:0 14px;border-radius:999px;font-size:14px}.flt button[aria-pressed=true]{background:var(--ink);color:#fff}
+.last{font-size:14px;margin:6px 0 0;color:var(--mut)}.last b{color:var(--ink)}
+.view{margin-top:10px;background:#141414;border-radius:10px;padding:10px}
+.vh{margin:0 0 8px;color:#cfcfcf;font-size:13px}.vh b{color:#fff}
+.shots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.shots figure{margin:0}.shots img{display:block;width:100%;border-radius:4px;background:#333}
+.shots figcaption{color:#cfcfcf;font-size:11px;text-align:center;margin-top:2px}
+@media(max-width:480px){.shots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sheet{display:block;width:100%;border-radius:6px}details.how summary{min-height:36px;font-size:14px}
+h2{font-size:18px;margin:26px 0 10px;font-weight:900}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 0}
+form{border:2px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:16px}
+label,legend{font-weight:900;font-size:15px;display:block;margin-bottom:6px}
+label small,legend small{font-weight:400;color:var(--mut)}
+input[type=text],input[type=date],textarea{width:100%;font:16px/1.4 inherit;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+fieldset{border:0;padding:0;margin:0}
+.ch{display:flex;flex-wrap:wrap;gap:8px}
+.ch label{font-weight:700;margin:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:999px;cursor:pointer}
+.ch input{margin:0;width:18px;height:18px;accent-color:var(--ink)}
+.ch label:has(input:checked){background:var(--y)}
+.ch label.chip{border-radius:12px;padding:6px 12px}
+.chip span{display:grid;line-height:1.25}.chip small{font-weight:400;color:var(--mut);font-size:13px}
+#any{margin-top:8px}
+details{border-top:2px dashed #c9c9c4;padding-top:12px}
+summary{font-weight:900;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details[open] summary{margin-bottom:12px}
+.opt{display:grid;gap:14px}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1}
+button{font:inherit;font-weight:900;min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:#fff;font-size:17px}
+button.sm{min-height:44px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+.msg{margin:0;font-weight:700}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+pre{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px;font-size:13px;margin:8px 0 0}
+.card{border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card h3{margin:0 0 4px;font-size:16px}
+.meta{color:var(--mut);font-size:14px;margin:0}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0 8px;padding:0;list-style:none;font-size:12px;color:var(--mut);text-align:center}
+.steps i{display:block;height:8px;border-radius:4px;background:#ddd;margin-bottom:4px}
+.steps .on i{background:var(--ink)}.steps .now i{background:var(--y);outline:2px solid var(--ink)}.steps .now{color:var(--ink);font-weight:900}
+.now-t{font-weight:900;margin:0}
+.act{margin-top:12px;padding-top:12px;border-top:2px dashed #c9c9c4;display:grid;gap:10px}
+.act .ch button{flex:1}
+.tag{font-size:12px;font-weight:700;border:1.5px solid var(--mut);color:var(--mut);border-radius:6px;padding:0 6px;margin-left:6px}
+.empty{color:var(--mut)}
+.gate{border:2px solid var(--line);border-radius:12px;padding:16px;background:var(--soft)}
+</style>
+<style>
+.card{border:2px solid #dfe3e8}.card.you{border-color:var(--ink);box-shadow:0 0 0 3px var(--y)}
+.card .k{font-size:13px;color:var(--mut);margin:0}
+.steps{grid-template-columns:repeat(9,minmax(0,1fr));font-size:11px}
+.see{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+.see summary{font-weight:900;cursor:pointer;min-height:36px;border:0}
+.see .md h4{margin:10px 0 2px;font-size:15px}.see .md p{margin:4px 0}.see .md ul{margin:4px 0;padding-left:18px}
+.stuck{color:var(--bad);font-weight:700;margin:6px 0 0}
+.wk{border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:var(--soft)}
+</style>
+</head>
+<body>
+<header id="hd"><h1>題目</h1><a href="./">← 回看板</a></header>
+<main>
+<div id="gate" class="gate" hidden><p><b>先登入看板。</b>這頁跟看板用同一組帳號密碼。</p><p><a href="./">到看板登入</a></p></div>
+<section id="app" hidden>
+<p class="hint" id="pv" hidden>預覽版：按鈕不會真的送出。</p>
+<p class="sum" id="sum"></p>
+<div class="ch flt" id="flt" role="group" aria-label="只看"></div>
+<div id="list"><p class="empty">讀取進度中…</p></div>
+</section>
+</main>
+<script>
+{
+let D = /*DATA*/null;   // 預覽版：工具/題目進度.py 預覽 會把資料塞進來
+const SBURL = "https://nbxjsdrkhjiwffdbikoq.supabase.co", SBKEY = "sb_publishable_8-iE_-hMejMIFWOSaSK6FA_dfu-lxCG";
+const QKEY = "tif-topic-queue";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PV = !!D;
+try { if (window.self !== window.top) document.getElementById("hd").hidden = true; } catch (e) {}
+let L = null;
+try { const me = JSON.parse(localStorage.getItem("tif-board-login") || "null"); if (me && me.a && me.p) L = me; } catch (e) {}
+if (PV && !L) L = {a: "tae", p: ""};
+const WHO = {tae: "Tae", steven: "Steven"};
+if (!L) $("#gate").hidden = false; else { $("#app").hidden = false; $("#pv").hidden = !PV; }
+const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || "");
+function view(v) {
+  if (!v) return "";
+  const head = `<p class="vh"><b>${esc(v.label)}</b>　${esc(v.when)}${v.dur ? `・${esc(v.dur)}` : ""}</p>`;
+  if (v.sheet && okImg(v.sheet)) return `<div class="view">${head}<img class="sheet" src="${v.sheet}" alt="導演抓的關鍵畫面"></div>`;
+  const shots = (v.shots || []).filter(s => okImg(s.img));
+  return shots.length ? `<div class="view">${head}<div class="shots">${shots.map(s => `<figure><img src="${s.img}" alt="第 ${esc(s.t)} 的畫面"><figcaption>${esc(s.t)}</figcaption></figure>`).join("")}</div></div>` : "";
+}
+
+/* 簡單把 md 變成看得懂的樣子（先 escape 再加粗體、條列、小標） */
+function md(t) {
+  const out = []; let ul = false;
+  for (const raw of String(t || "").split("\n")) {
+    let l = esc(raw.trim()).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "$1");
+    if (/^-\s/.test(l)) { if (!ul) { out.push("<ul>"); ul = true; } out.push(`<li>${l.replace(/^-\s+/, "")}</li>`); continue; }
+    if (ul) { out.push("</ul>"); ul = false; }
+    if (!l) continue;
+    out.push(/^#{2,4}\s/.test(l) ? `<h4>${l.replace(/^#+\s+/, "")}</h4>` : `<p>${l}</p>`);
+  }
+  if (ul) out.push("</ul>");
+  return `<div class="md">${out.join("")}</div>`;
+}
+const NEEDTXT = ["要改", "改方向", "改句子", "改天拍", "要換", "先不要"];   // 按了要寫原因的
+function card(x) {
+  const steps = (D.steps || []).map((t, i) => `<li class="${i < x.stage ? "on" : i === x.stage ? "now" : ""}"><i></i>${esc(t)}</li>`).join("");
+  const you = (x.you || []).map(y => `<div class="act" data-id="${esc(x.id)}" data-kind="${esc(y.kind)}">
+      <p class="now-t">等你們：${esc(y.kind)}</p>
+      ${y.view ? view(y.view) : ""}
+      ${y.see ? `<details class="see"${(x.you.length === 1 && y.see.length < 700) ? " open" : ""}><summary>${esc(y.seeName)}（點開看）</summary>${md(y.see)}</details>` : ""}
+      <div class="ch">${y.btns.map(b => `<button type="button" data-b="${esc(b)}">${esc(b)}</button>`).join("")}</div>
+      <div data-fixbox hidden><textarea aria-label="寫原因"></textarea><button type="button" data-send>送出</button></div>
+      <p class="msg" role="status"></p></div>`).join("");
+  const stuck = (x.stuck || []).map(c => `<p class="stuck">${c.you ? "要你們決定" : `卡住（${esc(c.who)}）`}：${esc(c.say)}</p>
+      ${c.you ? `<div class="act" data-id="${esc(x.id)}" data-kind="卡住要決定"><div data-fixbox><textarea aria-label="你們的決定"></textarea><button type="button" data-send>送出決定</button></div><p class="msg" role="status"></p></div>` : ""}`).join("");
+  const doing = !(x.you || []).length && (x.doing || []).length ? `<p class="now-t">在做：${x.doing.map(d => esc(d.who + " " + d.say.replace(/^\S+\s/, ""))).join("、")}</p>` : "";
+  return `<article class="card${x.state === "you" ? " you" : ""}" data-card="${esc(x.id)}"><p class="k">${esc(x.type)}｜${esc(x.id.split("_")[0])}</p><h3>${esc(x.title)}</h3>
+    <ul class="steps">${steps}</ul>${doing}${stuck}
+    ${x.last ? `<p class="last">最後動作：<b>${esc(x.last)}</b></p>` : ""}${you}</article>`;
+}
+const GROUPS = [["all", "全部", () => true], ["you", "等你們", x => x.state === "you"], ["stuck", "卡住", x => x.state === "stuck"], ["doing", "在做", x => x.state === "doing"], ["done", "發完", x => x.state === "done"]];
+let FLT = "all";
+function render() {
+  const box = $("#list");
+  if (!D) { box.innerHTML = `<p class="empty">${LOADING ? "讀取進度中…" : "讀不到進度（網路或登入問題），等一下再重新整理。"}</p>`; return; }
+  const all = D.items || [], n = k => all.filter(GROUPS.find(g => g[0] === k)[2]).length;
+  $("#sum").innerHTML = all.length ? `${n("you") ? `<em>${n("you")} 題等你們</em>` : "沒有等你們的"}，${n("stuck")} 題卡住，${n("doing")} 題在做` : "";
+  $("#flt").innerHTML = all.length > 1 ? GROUPS.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${k === FLT}">${t}${k === "all" ? "" : ` ${n(k)}`}</button>`).join("") : "";
+  const rank = x => ({you: 0, stuck: 1, doing: 2, done: 3})[x.state] ?? 2;
+  const items = all.filter(GROUPS.find(g => g[0] === FLT)[2]).sort((a, b) => rank(a) - rank(b));
+  const open = [...box.querySelectorAll("details.see[open]")].map(e => e.closest("[data-card]").dataset.card);
+  box.innerHTML = items.length ? items.map(card).join("") + `<p class="hint">資料時間：${esc(D.generated)}${PV ? "" : "（開著每分鐘自己更新）"}</p>` : `<p class="empty">${all.length ? "這一類現在沒有。" : "現在沒有題目。"}</p>`;
+  open.forEach(id => { const c = box.querySelector(`[data-card="${CSS.escape(id)}"] details.see`); if (c) c.open = true; });
+}
+$("#flt").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { FLT = b.dataset.f; render(); } });
+/* 送一則（正式：board_ask；預覽：排在這台電腦） */
+function send(text) {
+  if (PV) {
+    const now = new Date(), at = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+    let q = []; try { q = JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (e) {}
+    const one = {text, at, who: WHO[L.a] || L.a}; q.push(one); try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) {}
+    (window.TIF_CUT_Q = window.TIF_CUT_Q || []).push(one);   // 存不了 localStorage 時（例：data: 預覽）也拿得到
+    return Promise.resolve({ok: true});
+  }
+  return fetch(`${SBURL}/rest/v1/rpc/board_ask`, {method: "POST", cache: "no-store", headers: {apikey: SBKEY, "Content-Type": "application/json"},
+    body: JSON.stringify({account: L.a, password: L.p, ask: text})}).then(r => r.json());
+}
+const fail = d => d && (d.error === "bad" || d.error === "locked") ? "密碼對不上，回看板登出再登入一次。" : d && d.error === "many" ? "這一小時送太多了，晚點再送。" : "沒送出去，再試一次。";
+
+
+function go(box, say) {
+  const m = box.querySelector(".msg"); box.querySelectorAll("button").forEach(x => x.disabled = true); m.className = "msg"; m.textContent = "送出中…";
+  send(`【題目回覆】${box.dataset.id}\n${box.dataset.kind}：${say}`.slice(0, 900)).then(d => {
+    if (!(d && d.ok)) { box.querySelectorAll("button").forEach(x => x.disabled = false); m.className = "msg bad"; m.textContent = fail(d); return; }
+    m.className = "msg ok"; m.textContent = `送出了：${say}（CEO 收到會照著改）`;
+  }).catch(() => { box.querySelectorAll("button").forEach(x => x.disabled = false); m.className = "msg bad"; m.textContent = "暫時連不上，再試一次。"; });
+}
+$("#list").addEventListener("click", e => {
+  const box = e.target.closest(".act"); if (!box) return;
+  const b = e.target.closest("[data-b]");
+  if (b) {
+    if (NEEDTXT.includes(b.dataset.b)) { box.dataset.pick = b.dataset.b; const fb = box.querySelector("[data-fixbox]"); fb.hidden = false; const ta = fb.querySelector("textarea"); ta.placeholder = b.dataset.b === "改天拍" ? "哪天拍？" : "寫一下要改哪裡、為什麼"; ta.focus(); return; }
+    return go(box, b.dataset.b);
+  }
+  if (e.target.closest("[data-send]")) {
+    const ta = box.querySelector("textarea"), v = ta.value.trim();
+    if (!v) { ta.focus(); return; }
+    go(box, (box.dataset.pick ? box.dataset.pick + "：" : "") + v.replace(/\s*\n\s*/g, "／"));
+  }
+});
+/* 正式版：跟看板首頁同一份雲端資料（board_login 回來的 home.flow）；開著每分鐘讀一次，有變才換；正在打字時不換 */
+let LOADING = !PV, LAST = "";
+if (L) render();
+function load() {
+  return fetch(`${SBURL}/rest/v1/rpc/board_login`, {method: "POST", cache: "no-store", headers: {apikey: SBKEY, "Content-Type": "application/json"},
+      body: JSON.stringify({account: L.a, password: L.p})}).then(r => r.json()).then(d => {
+    const nd = d && d.home ? (d.home.flow || {generated: "", steps: [], items: []}) : null;
+    if (!nd) { if (LOADING) { LOADING = false; render(); } return; }
+    const key = JSON.stringify(nd.items);
+    if (key === LAST && !LOADING) return;
+    if (!LOADING && $("#list").contains(document.activeElement) && document.activeElement !== document.body) return;
+    LOADING = false; LAST = key; D = nd; render();
+  }).catch(() => { if (LOADING) { LOADING = false; render(); } });
+}
+if (L && !PV) {
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+}
+}
+</script>
+</body>
+</html>

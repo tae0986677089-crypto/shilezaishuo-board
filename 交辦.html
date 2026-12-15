@@ -85,8 +85,16 @@ pre{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px;f
 <h2>交辦一支</h2>
 <p class="hint">先把影片丟進 Drive「影片素材庫 / steven素材」，再填下面。送出後 Mac 會自己把影片下載下來開始剪。</p>
 <form id="f" novalidate>
-  <div><label for="src">貼影片的 Google Drive 連結 <small>（在 Drive 按「共用 → 複製連結」貼上。好幾支影片：貼整個資料夾的連結，或一行貼一個）</small></label>
-    <textarea id="src" name="素材" autocomplete="off" inputmode="url" placeholder="https://drive.google.com/…" required></textarea></div>
+  <fieldset><legend>影片在哪</legend><div class="ch">
+    <label><input type="radio" name="素材來源" value="mine" checked><span id="mineT">我的素材資料夾裡最新的</span></label>
+    <label><input type="radio" name="素材來源" value="link">貼連結</label></div>
+    <p class="hint" id="mineH">把今天拍的整個資料夾丟進 Drive「影片素材庫／<span id="mineF">你的</span>素材」，按送出就好，Mac 會抓最新的那個資料夾。</p>
+    <div id="linkBox" hidden><label for="src">貼影片的 Google Drive 連結 <small>（在 Drive 按「共用 → 複製連結」貼上。好幾支：貼整個資料夾的連結，或一行貼一個）</small></label>
+    <textarea id="src" autocomplete="off" inputmode="url" placeholder="https://drive.google.com/…"></textarea></div></fieldset>
+  <fieldset><legend>跟頻道主題有關嗎 <small>（有關的話，導演會照我們的公式剪，先給你挑方向）</small></legend><div class="ch">
+    ${TOPICS}</div></fieldset>
+  <div id="aboutBox" hidden><label for="about">這篇主要在講什麼 <small>（一兩句就好，例：19+1 政府補助怎麼申請、我們被當詐騙的經過）</small></label>
+    <textarea id="about" name="這篇在講什麼"></textarea></div>
   <fieldset><legend>要做成什麼</legend><div class="ch">
     <label><input type="radio" name="做成" value="IG 短影音（直式）" checked>IG 短影音</label>
     <label><input type="radio" name="做成" value="YouTube 長片（橫式）">YouTube 長片</label>
@@ -137,12 +145,15 @@ const PV = !!D;
 try { if (window.self !== window.top) document.getElementById("hd").hidden = true; } catch (e) {}   // 放在看板「剪片」分頁裡時不用自己的標題列
 const KINDS = [["看你們", ""], ["口播分享", "對鏡頭講觀點、心得"], ["教學示範", "一步一步操作給人看"], ["Vlog", "生活、出遊、跟著走"],
   ["訪談對談", "兩個人以上聊"], ["產品品牌片", "介紹產品或品牌"], ["活動紀錄", "活動、說明會現場"], ["AI 動畫短劇", ""]];
+const TOPICS = [["看你們", ""], ["分享篇", "介紹一個工具、資源"], ["教乾貨篇", "教一個做法、步驟"], ["說故事篇", "我們遇到的事、經歷"],
+  ["輪播", "做成輪播圖文"], ["跟主題無關", "生活、出遊、活動"]];
 const STYLES = [["看你們", ""], ["乾淨科技", "清楚、專業"], ["綜藝吸睛", "字大、誇張、熱鬧"], ["雜誌質感", "有設計感、不吵"], ["紀錄片手持", "真實、在現場"],
   ["溫暖生活感", "舒服、有溫度"], ["高級極簡", "安靜、有質感"], ["電影感旅遊", "好看、有節奏"]];
 const chips = (name, list) => list.map(([k, d], i) => `<label class="chip"><input type="radio" name="${name}" value="${i ? esc(k) : ""}"${i ? "" : " checked"}><span><b>${esc(k)}</b>${d ? `<small>${esc(d)}</small>` : ""}</span></label>`).join("");
 document.querySelectorAll(".ch").forEach(el => {
   if (el.innerHTML.includes("${KINDS}")) el.innerHTML = chips("片型", KINDS);
   if (el.innerHTML.includes("${STYLES}")) el.innerHTML = chips("風格", STYLES);
+  if (el.innerHTML.includes("${TOPICS}")) el.innerHTML = chips("篇型", TOPICS);
 });
 let L = null;
 try { const me = JSON.parse(localStorage.getItem("tif-board-login") || "null"); if (me && me.a && me.p) L = me; } catch (e) {}
@@ -155,7 +166,15 @@ if (!L) { $("#gate").hidden = false; }
 else {
   $("#app").hidden = false; $("#pv").hidden = !PV;
   $("#due").defaultValue = TOM;
+  const nm = WHO[L.a] || L.a; $("#mineT").textContent = `${nm} 的素材資料夾裡最新的`; $("#mineF").textContent = nm === "Tae" ? "Tae" : "steven";
 }
+/* 選人帶素材、跟主題有關才問在講什麼（Tae 12-15） */
+function syncForm() {
+  const f = $("#f"), link = f.querySelector('[name="素材來源"]:checked').value === "link", pt = f.querySelector('[name="篇型"]:checked').value;
+  $("#linkBox").hidden = !link; $("#mineH").hidden = link;
+  $("#aboutBox").hidden = !pt || pt === "跟主題無關";
+}
+$("#f").addEventListener("change", syncForm);
 
 /* 送一則（正式：board_ask；預覽：排在這台電腦） */
 function send(text) {
@@ -176,8 +195,12 @@ $("#any").addEventListener("click", () => { $("#how").value = "看你們"; });
 $("#f").addEventListener("submit", e => {
   e.preventDefault();
   const f = new FormData($("#f")), m = $("#m");
-  const need = ["素材", "什麼時候要"].filter(k => !String(f.get(k) || "").trim());
-  if (need.length) { m.className = "msg bad"; m.textContent = "還沒填：" + need.join("、"); $(`[name="${need[0]}"]`).focus(); return; }
+  const link = f.get("素材來源") === "link", pt = f.get("篇型") || "";
+  f.delete("素材來源");
+  f.set("素材", link ? $("#src").value : `${WHO[L.a] || L.a} 的素材資料夾（最新）`);
+  if (!pt || pt === "跟主題無關") f.delete("這篇在講什麼");
+  const need = ["素材", "什麼時候要"].concat(pt && pt !== "跟主題無關" ? ["這篇在講什麼"] : []).filter(k => !String(f.get(k) || "").trim());
+  if (need.length) { m.className = "msg bad"; m.textContent = "還沒填：" + need.join("、"); ({素材: $("#src"), 這篇在講什麼: $("#about"), 什麼時候要: $("#due")})[need[0]].focus(); return; }
   const lines = ["【交辦剪片】"];
   for (const [k, v] of f.entries()) { const s = String(v).trim().replace(/\s*\n\s*/g, "／"); if (s) lines.push(`${k}：${s}`); }
   const text = lines.join("\n").slice(0, 900);
@@ -187,7 +210,7 @@ $("#f").addEventListener("submit", e => {
     if (!(d && d.ok)) { m.className = "msg bad"; m.textContent = fail(d); return; }
     m.className = "msg ok"; m.textContent = PV ? "排好了（這是樣子，沒有真的送出）。" : "送出了。Mac 收到會下載影片、開始剪，進度會出現在下面。";
     $("#sent").hidden = false; $("#sent").textContent = text;
-    $("#f").reset();
+    $("#f").reset(); $("#src").value = ""; syncForm();
   }).catch(() => { b.disabled = false; m.className = "msg bad"; m.textContent = "暫時連不上，再試一次。"; });
 });
 
