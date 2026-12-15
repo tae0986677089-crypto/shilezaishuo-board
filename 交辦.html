@@ -128,7 +128,7 @@ pre{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px;f
 
 <script>
 {
-const D = /*DATA*/null;   // 預覽版：工具/交辦剪片.py 預覽 會把進度塞進來
+let D = /*DATA*/null;   // 預覽版：工具/交辦剪片.py 預覽 會把進度塞進來
 const SBURL = "https://nbxjsdrkhjiwffdbikoq.supabase.co", SBKEY = "sb_publishable_8-iE_-hMejMIFWOSaSK6FA_dfu-lxCG";
 const QKEY = "tif-cut-queue";   // 預覽版送出的排在這裡
 const $ = s => document.querySelector(s);
@@ -232,7 +232,7 @@ const GROUPS = [["all", "全部", () => true], ["you", "等你的", x => !!x.wai
 let FLT = "all";
 function render() {
   const box = $("#list");
-  if (!D) { box.innerHTML = `<p class="empty">進度要等「交辦進度」上線才看得到；現在送出的交辦，CEO 收到會跟你說。</p>`; return; }
+  if (!D) { box.innerHTML = `<p class="empty">${LOADING ? "讀取進度中…" : "讀不到進度（網路或登入問題），等一下再重新整理。"}</p>`; return; }
   const me = WHO[L.a] || L.a, mine = (D.items || []).filter(x => L.a === "tae" || x.who === me);   // 沒寫交辦人的只給 Tae 看
   const n = k => mine.filter(GROUPS.find(g => g[0] === k)[2]).length;
   $("#sum").innerHTML = mine.length ? `${n("doing") + n("you")} 支在剪${n("you") ? `，<em>${n("you")} 支等你</em>` : ""}${n("done") ? `，${n("done")} 支交回了` : ""}` : "";
@@ -242,7 +242,13 @@ function render() {
   box.innerHTML = items.length ? items.map(card).join("") + `<p class="hint">資料時間：${esc(D.generated)}</p>` : `<p class="empty">${mine.length ? "這一類現在沒有。" : "還沒有交辦。"}</p>`;
 }
 $("#flt").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { FLT = b.dataset.f; render(); } });
+/* 正式版：進度跟看板首頁同一份雲端資料（board_login 回來的 home.cuts，Tae 的 Mac 用 工具/交辦剪片.py 推進度 放上去） */
+let LOADING = !PV;
 if (L) render();
+if (L && !PV) fetch(`${SBURL}/rest/v1/rpc/board_login`, {method: "POST", cache: "no-store", headers: {apikey: SBKEY, "Content-Type": "application/json"},
+    body: JSON.stringify({account: L.a, password: L.p})}).then(r => r.json()).then(d => {
+  LOADING = false; D = d && d.home ? (d.home.cuts || {generated: (d.home.generated || ""), items: []}) : null; render();
+}).catch(() => { LOADING = false; render(); });
 
 $("#list").addEventListener("click", e => {
   const box = e.target.closest(".act"); if (!box) return;
