@@ -205,7 +205,8 @@ const STEPS = ["收到", "想剪法", "剪", "我們先看", "你看", "交回"]
 function card(x) {
   const at = x.wait === "選方案" ? 2 : x.step;   // 等你選剪法時亮在「想剪法」
   const dots = STEPS.map((t, i) => `<li class="${x.done || i + 1 < at ? "on" : i + 1 === at ? "now" : ""}"><i></i>${t}</li>`).join("");
-  const title = x.what && x.what !== "看你們" ? x.what : [x.kind, x.make].filter(Boolean).join("・") || "剪一支片";
+  const how = x.what && x.what !== "看你們" ? x.what : [x.kind, x.make].filter(Boolean).join("・");
+  const title = x.name ? x.name + (how ? `｜${how}` : "") : how || "剪一支片";   // 片名＝交辦人放素材的資料夾名
   let act = "";
   if (x.wait === "選方案") {
     act = `<div class="act" data-id="${esc(x.id)}"><p class="now-t">導演想了幾種剪法，請你選一個：</p>
@@ -233,7 +234,7 @@ let FLT = "all";
 function render() {
   const box = $("#list");
   if (!D) { box.innerHTML = `<p class="empty">${LOADING ? "讀取進度中…" : "讀不到進度（網路或登入問題），等一下再重新整理。"}</p>`; return; }
-  const me = WHO[L.a] || L.a, mine = (D.items || []).filter(x => L.a === "tae" || x.who === me);   // 沒寫交辦人的只給 Tae 看
+  const me = WHO[L.a] || L.a, mine = (D.items || []).filter(x => L.a === "tae" || (x.who || "").startsWith(me));   // 「Steven（Tae 轉交）」也算 Steven 的   // 沒寫交辦人的只給 Tae 看
   const n = k => mine.filter(GROUPS.find(g => g[0] === k)[2]).length;
   $("#sum").innerHTML = mine.length ? `${n("doing") + n("you")} 支在剪${n("you") ? `，<em>${n("you")} 支等你</em>` : ""}${n("done") ? `，${n("done")} 支交回了` : ""}` : "";
   $("#flt").innerHTML = mine.length > 1 ? GROUPS.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${k === FLT}">${t}${k === "all" ? "" : ` ${n(k)}`}</button>`).join("") : "";
