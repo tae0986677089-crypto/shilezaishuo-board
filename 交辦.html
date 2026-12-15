@@ -222,7 +222,7 @@ function card(x) {
         <textarea id="fx-${esc(x.id)}"></textarea><button type="button" data-say="成片：要改">送出要改的</button></div>
       <p class="msg" role="status"></p></div>`;
   }
-  return `<article class="card"><h3>${esc(title)}</h3>
+  return `<article class="card" data-card="${esc(x.id)}"><h3>${esc(title)}</h3>
     <p class="meta">${x.src ? `素材：${esc(x.src)}｜` : ""}${x.files > 1 ? `${x.files} 支影片｜` : ""}${x.due ? `${esc(x.due)} 要` : ""}</p>
     <ol class="steps">${dots}</ol>
     <p class="now-t">現在：${x.done ? "交回給你了" : esc(x.stepName)}</p>
@@ -240,16 +240,32 @@ function render() {
   $("#flt").innerHTML = mine.length > 1 ? GROUPS.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${k === FLT}">${t}${k === "all" ? "" : ` ${n(k)}`}</button>`).join("") : "";
   const rank = x => x.wait ? 0 : x.done ? 2 : 1;   // 等你的排最前面、交回的排最後
   const items = mine.filter(GROUPS.find(g => g[0] === FLT)[2]).sort((a, b) => rank(a) - rank(b));
-  box.innerHTML = items.length ? items.map(card).join("") + `<p class="hint">資料時間：${esc(D.generated)}</p>` : `<p class="empty">${mine.length ? "這一類現在沒有。" : "還沒有交辦。"}</p>`;
+  const open = [...box.querySelectorAll("details.how[open]")].map(e => e.closest("[data-card]").dataset.card);   // 自動更新時「看過程」開著的照樣開著
+  box.innerHTML = items.length ? items.map(card).join("") + `<p class="hint">資料時間：${esc(D.generated)}${PV ? "" : "（開著每分鐘自己更新）"}</p>` : `<p class="empty">${mine.length ? "這一類現在沒有。" : "還沒有交辦。"}</p>`;
+  open.forEach(id => { const c = box.querySelector(`[data-card="${CSS.escape(id)}"] details.how`); if (c) c.open = true; });
 }
 $("#flt").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { FLT = b.dataset.f; render(); } });
 /* 正式版：進度跟看板首頁同一份雲端資料（board_login 回來的 home.cuts，Tae 的 Mac 用 工具/交辦剪片.py 推進度 放上去） */
 let LOADING = !PV;
 if (L) render();
-if (L && !PV) fetch(`${SBURL}/rest/v1/rpc/board_login`, {method: "POST", cache: "no-store", headers: {apikey: SBKEY, "Content-Type": "application/json"},
-    body: JSON.stringify({account: L.a, password: L.p})}).then(r => r.json()).then(d => {
-  LOADING = false; D = d && d.home ? (d.home.cuts || {generated: (d.home.generated || ""), items: []}) : null; render();
-}).catch(() => { LOADING = false; render(); });
+/* 開著就每分鐘讀一次（2026-12-15 Tae）：內容變了才重畫；正在卡片裡打字或按按鈕時先不換，下一分鐘再換 */
+let LAST = "";
+function load() {
+  return fetch(`${SBURL}/rest/v1/rpc/board_login`, {method: "POST", cache: "no-store", headers: {apikey: SBKEY, "Content-Type": "application/json"},
+      body: JSON.stringify({account: L.a, password: L.p})}).then(r => r.json()).then(d => {
+    const nd = d && d.home ? (d.home.cuts || {generated: (d.home.generated || ""), items: []}) : null;
+    if (!nd) { if (LOADING) { LOADING = false; render(); } return; }   // 讀不到就留著上一次的
+    const key = JSON.stringify(nd.items);
+    if (key === LAST && !LOADING) return;
+    if (!LOADING && $("#list").contains(document.activeElement) && document.activeElement !== document.body) return;
+    LOADING = false; LAST = key; D = nd; render();
+  }).catch(() => { if (LOADING) { LOADING = false; render(); } });
+}
+if (L && !PV) {
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+}
 
 $("#list").addEventListener("click", e => {
   const box = e.target.closest(".act"); if (!box) return;
