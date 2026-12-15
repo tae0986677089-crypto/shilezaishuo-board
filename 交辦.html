@@ -22,6 +22,22 @@ main{max-width:1200px;margin:0 auto;padding:16px 16px 60px}
 .log li{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid #e6e6e1}
 .log .d{color:var(--mut)}.log .todo{color:#9aa0a6}.log b{font-weight:900}
 details.how{border:0;padding:0;margin-top:8px}
+/* 對話框（Tae 12-15「用 A 可以」）：選跟誰講、點畫面帶秒數、說要改哪裡 */
+.cht{margin-top:12px;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;background:#fff}
+.cht h4{margin:0 0 8px;font-size:15px}
+.cht .rl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.cht .rl button{min-height:40px;border-radius:999px;font-size:14px;padding:0 14px}
+.cht .rl button[aria-pressed=true]{background:var(--ink);color:#fff}
+.cht ol{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;max-height:320px;overflow:auto}
+.cht li{max-width:88%;padding:7px 10px;border-radius:12px;border:2px solid var(--ink);font-size:15px}
+.cht li.me{justify-self:end;background:#ffd84a}.cht li.wait{opacity:.7;border-style:dashed}
+.cht li small{display:block;color:var(--mut);font-size:12px}
+.cht .ts{display:inline-block;background:var(--ink);color:#fff;border-radius:6px;padding:0 6px;font-size:12px;margin-right:4px}
+.cht .qk{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;align-items:center}
+.cht .qk button{min-height:36px;border-radius:999px;font-size:13px;padding:0 12px}
+.cht .tsel{font-size:13px;font-weight:700}
+.cht textarea{min-height:56px}
+.shots figure{cursor:pointer}.shots figure.pick img{outline:3px solid #ffd84a}
 .sum{font-size:17px;font-weight:900;margin:0 0 10px}.sum em{font-style:normal;background:var(--y);padding:0 6px;border-radius:4px}
 .flt{margin-bottom:12px}.flt button{min-height:40px;padding:0 14px;border-radius:999px;font-size:14px}.flt button[aria-pressed=true]{background:var(--ink);color:#fff}
 .last{font-size:14px;margin:6px 0 0;color:var(--mut)}.last b{color:var(--ink)}
@@ -249,9 +265,52 @@ function card(x) {
     <p class="meta">${x.src ? `素材：${esc(x.src)}｜` : ""}${x.files > 1 ? `${x.files} 支影片｜` : ""}${x.due ? `${esc(x.due)} 要` : ""}</p>
     <ol class="steps">${dots}</ol>
     <p class="now-t">現在：${x.done ? "交回給你了" : esc(x.stepName)}</p>
-    ${x.last ? `<p class="last">最後動作：<b>${esc(x.last)}</b></p>` : ""}${view(x.view)}${act}
+    ${x.last ? `<p class="last">最後動作：<b>${esc(x.last)}</b></p>` : ""}${view(x.view)}${act}${chat(x)}
     ${(x.log || []).length ? `<details class="how"><summary>看過程</summary><ol class="log">${x.log.map(l => `<li class="${l.ok ? "" : "todo"}"><span class="d">${esc(l.date || (l.ok ? "" : "還沒"))}</span><span><b>${esc(l.who)}</b>　${esc(l.what)}</span></li>`).join("")}</ol></details>` : ""}</article>`;
 }
+/* ---- 對話框 ---- */
+const CKEY = "tif-chat-sent", CH = {};   // CH[id] = {role, t}
+let CSENT = {}; try { CSENT = JSON.parse(localStorage.getItem(CKEY) || "{}"); } catch (e) {}
+function chat(x) {
+  const roles = x.roles || ["剪輯師", "導演"], me = WHO[L.a] || L.a;
+  const st = CH[x.id] = CH[x.id] || {role: roles[0], t: ""};
+  const all = x.chat || [], mine = all.filter(m => m.to === st.role || m.from === st.role);
+  const got = new Set(all.map(m => m.say));
+  const wait = (CSENT[x.id] || []).filter(m => m.role === st.role && !got.has(m.say.replace(/\s*\n\s*/g, "／").replace(/｜/g, "/")));
+  const n = r => all.filter(m => m.from === r).length;
+  const li = m => { const isMe = !roles.includes(m.from);
+    return `<li class="${isMe ? "me" : ""}"><small>${esc(m.from)}・${esc(m.at.slice(5))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${esc(m.say)}</li>`; };
+  return `<section class="cht" data-id="${esc(x.id)}" aria-label="對話框"><h4>要改哪裡，直接跟他說</h4>
+    <div class="rl" role="group" aria-label="跟誰講">${roles.map(r => `<button type="button" data-role="${esc(r)}" aria-pressed="${r === st.role}">${esc(r)}${n(r) ? `（${n(r)}）` : ""}</button>`).join("")}</div>
+    <ol>${mine.map(li).join("")}${wait.map(m => `<li class="me wait"><small>${esc(me)}・送出了，等收件</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${esc(m.say)}</li>`).join("")}${!mine.length && !wait.length ? `<li><small>${esc(st.role)}</small>有要改的直接說；點上面任一張畫面，就會記「在第幾秒」。</li>` : ""}</ol>
+    <div class="qk">${["字幕", "字卡", "剪掉一段", "音樂", "特效"].map(q => `<button type="button" data-q="${q}">${q}</button>`).join("")}
+      <span class="tsel">${st.t ? `在：${esc(st.t)} <button type="button" data-tclr class="sm" style="min-height:28px;padding:0 8px">✕</button>` : "在：點畫面選秒數"}</span></div>
+    <textarea aria-label="說要改哪裡" placeholder="例：這個字卡太快，留久一點"></textarea>
+    <div class="row" style="margin-top:6px"><button type="button" class="go" data-chat>送給${esc(st.role)}</button></div>
+    <p class="msg" role="status"></p></section>`;
+}
+$("#list").addEventListener("click", e => {
+  const fig = e.target.closest(".shots figure");
+  if (fig) { const c = fig.closest("[data-card]"), id = c.dataset.card; (CH[id] = CH[id] || {role: "剪輯師", t: ""}).t = fig.querySelector("figcaption").textContent.trim();
+    c.querySelectorAll(".shots figure").forEach(f => f.classList.toggle("pick", f === fig)); redrawChat(c); return; }
+  const box = e.target.closest(".cht"); if (!box) return;
+  const id = box.dataset.id, st = CH[id];
+  const r = e.target.closest("[data-role]"); if (r) { st.role = r.dataset.role; redrawChat(box.closest("[data-card]")); return; }
+  if (e.target.closest("[data-tclr]")) { st.t = ""; box.closest("[data-card]").querySelectorAll(".shots figure").forEach(f => f.classList.remove("pick")); redrawChat(box.closest("[data-card]")); return; }
+  const q = e.target.closest("[data-q]"); if (q) { const ta = box.querySelector("textarea"); ta.value = q.dataset.q + "：" + ta.value.replace(/^\S+：/, ""); ta.focus(); return; }
+  if (!e.target.closest("[data-chat]")) return;
+  const ta = box.querySelector("textarea"), say = ta.value.trim(), m = box.querySelector(".msg");
+  if (!say) { ta.focus(); return; }
+  const b = e.target.closest("[data-chat]"); b.disabled = true; m.className = "msg"; m.textContent = "送出中…";
+  send(`【對話】${id}\n給：${st.role}${st.t ? `\n在：${st.t}` : ""}\n說：${say}`.slice(0, 900)).then(d => {
+    b.disabled = false;
+    if (!(d && d.ok)) { m.className = "msg bad"; m.textContent = fail(d); return; }
+    (CSENT[id] = CSENT[id] || []).push({role: st.role, t: st.t, say}); try { localStorage.setItem(CKEY, JSON.stringify(CSENT)); } catch (e) {}
+    ta.value = ""; st.t = ""; redrawChat(box.closest("[data-card]"));
+  }).catch(() => { b.disabled = false; m.className = "msg bad"; m.textContent = "暫時連不上，再試一次。"; });
+});
+function redrawChat(c) { const x = (D.items || []).find(i => i.id === c.dataset.card); if (!x) return; const old = c.querySelector(".cht"), ta = old.querySelector("textarea").value;
+  old.outerHTML = chat(x); const n = c.querySelector(".cht textarea"); n.value = ta; }
 const GROUPS = [["all", "全部", () => true], ["you", "等你的", x => !!x.wait], ["doing", "在做的", x => !x.wait && !x.done], ["done", "交回的", x => x.done]];
 let FLT = "all";
 function render() {
@@ -278,7 +337,7 @@ function load() {
       body: JSON.stringify({account: L.a, password: L.p})}).then(r => r.json()).then(d => {
     const nd = d && d.home ? (d.home.cuts || {generated: (d.home.generated || ""), items: []}) : null;
     if (!nd) { if (LOADING) { LOADING = false; render(); } return; }   // 讀不到就留著上一次的
-    const key = JSON.stringify(nd.items);
+    const key = JSON.stringify(nd.items);   // 含 chat：有人回話也會換
     if (key === LAST && !LOADING) return;
     if (!LOADING && $("#list").contains(document.activeElement) && document.activeElement !== document.body) return;
     LOADING = false; LAST = key; D = nd; render();
