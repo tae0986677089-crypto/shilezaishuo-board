@@ -381,9 +381,63 @@ footer{margin-top:28px;font-size:12.5px;color:var(--sub)}
   .day li{grid-template-columns:1fr}.day li .k{justify-self:start}
 }
 .live[data-stale=o]{color:#e8a33d}.live[data-stale=r]{color:var(--red)}.live[data-stale=o] i,.live[data-stale=r] i{background:currentColor;animation:none}
+
+/* 虛擬辦公室（2026-12-07 Tae 選「先做功能版」）：一個集群一間房、一個部門一排桌子、一個員工一隻小磚人。
+   動作照狀態：工作中＝打字、螢幕亮；排隊中＝桌上有一疊紙；停了＝頭上問號；做完＝打勾；14 天沒派＝睡覺。
+   點人打開右邊的抽屜：在做什麼、學了什麼、交辦。卡通角色畫好再換掉小磚人。只在預覽出現。 */
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;margin-top:16px}
+.room{border:3px solid var(--edge);border-radius:16px;background:var(--card);box-shadow:0 5px 0 var(--edge);overflow:hidden}
+.room>h3{margin:0;padding:8px 14px;font-size:16px;font-weight:900;background:var(--soft);border-bottom:3px solid var(--edge);display:flex;gap:8px;align-items:baseline}
+.room>h3 small{font-size:12.5px;color:var(--sub);font-weight:700}
+.room .floor{padding:10px 12px 14px;background-image:linear-gradient(var(--soft) 2px,transparent 2px),linear-gradient(90deg,var(--soft) 2px,transparent 2px);background-size:28px 28px}
+.isl{margin-top:8px}.isl:first-child{margin-top:0}
+.plate{display:inline-block;font-size:12.5px;font-weight:900;padding:1px 10px;border:2px solid var(--edge);border-radius:6px;background:var(--card);margin-bottom:2px}
+.desk{display:flex;flex-wrap:wrap}
+.emp{position:relative;width:76px;padding:0;border:0;background:none;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center}
+.emp svg{display:block;width:76px;height:80px;overflow:visible}
+.emp .nm{font-size:11.5px;font-weight:900;line-height:1.25;text-align:center;padding:2px 2px 0;max-width:76px;word-break:keep-all;overflow-wrap:anywhere}
+.emp:focus-visible{outline:3px solid var(--blu);outline-offset:0;border-radius:10px}
+.emp[aria-pressed=true] .nm{background:var(--ink);color:var(--bg);border-radius:6px}
+.emp.idle svg .who{filter:grayscale(.85);opacity:.6}
+.emp .tip{position:absolute;bottom:calc(100% - 14px);left:50%;transform:translateX(-50%);width:190px;padding:6px 9px;border:2px solid var(--edge);border-radius:10px;background:var(--card);font-size:12.5px;line-height:1.45;text-align:left;box-shadow:0 3px 0 var(--edge);opacity:0;pointer-events:none;transition:opacity .12s;z-index:5}
+.emp .tip b{display:block;font-size:13px}
+.emp:hover .tip,.emp:focus-visible .tip{opacity:1}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes tap{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes glow{0%,100%{opacity:.35}50%{opacity:.7}}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
+@keyframes dots{0%,100%{opacity:.25}50%{opacity:1}}
+.emp.busy .body{animation:bob 1.1s ease-in-out infinite}
+.emp.busy .hl{animation:tap .35s ease-in-out infinite}.emp.busy .hr{animation:tap .35s ease-in-out .17s infinite}
+.emp.busy .light{animation:glow 1.6s ease-in-out infinite}
+.emp .z{animation:zz 2.4s ease-out infinite}.emp .z2{animation-delay:1.2s}
+.emp .dt{animation:dots 1.2s infinite}.emp .dt:nth-child(3){animation-delay:.2s}.emp .dt:nth-child(4){animation-delay:.4s}
+@media (prefers-reduced-motion:reduce){.emp *{animation:none!important}}
+.rleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--sub);font-weight:700;margin-top:10px}
+.rleg span{display:inline-flex;align-items:center;gap:5px}.rleg i{width:12px;height:12px;border-radius:50%;border:2px solid var(--edge);display:inline-block}
+.drw{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);background:var(--bg);border-left:3px solid var(--edge);box-shadow:-6px 0 0 rgba(0,0,0,.12);z-index:30;overflow-y:auto;padding:16px 18px 40px}
+.drw[hidden]{display:none}
+.drw .hd{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.drw .hd svg{width:76px;height:80px}
+.drw h2{margin:0;font-size:20px}.drw .hd p{margin:0;font-size:13px;color:var(--sub);font-weight:700}
+.drw .x{min-width:44px;min-height:44px;border:2px solid var(--edge);border-radius:10px;background:var(--card);font-size:20px;font-weight:900;cursor:pointer}
+.drw section{margin-top:14px;padding:12px 14px;border:2px solid var(--edge);border-radius:12px;background:var(--card)}
+.drw section>h3{margin:0 0 6px;font-size:14.5px;font-weight:900}
+.drw section p{margin:0 0 4px;font-size:14px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 8px;text-align:center;font-size:11.5px;color:var(--sub);font-weight:700}
+.wk i{display:block;height:18px;border:2px solid var(--edge);border-radius:5px;background:var(--soft);margin-bottom:2px}.wk i.on{background:var(--grn)}
+.lrn{list-style:none;margin:0;padding:0}.lrn li{padding:6px 0;border-top:2px dashed var(--soft);font-size:13.5px;line-height:1.55}.lrn li:first-child{border-top:0}
+.lrn small{display:block;color:var(--sub);font-weight:700}
+.drw .gv{margin:6px 0 0;border:0;padding:0}
+.drw .why{margin:6px 0 0}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:29}.scrim[hidden]{display:none}
+@media(max-width:560px){.rooms{grid-template-columns:1fr}.drw{top:auto;max-height:85vh;width:100vw;border-left:0;border-top:3px solid var(--edge);border-radius:18px 18px 0 0}}
+.nav.has5{grid-template-columns:repeat(5,1fr)}.nav.has6{grid-template-columns:repeat(6,1fr)}
+/* 剪片分頁（工程團隊 12-15，Tae 同意放進看板）：裡面是 交辦.html（同一個網址、同一組登入） */
+#vCut iframe{display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;margin-top:8px}
 </style></head><body>
 <div class="bar"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="7" width="26" height="18" rx="3" fill="#fff" stroke="#141414" stroke-width="3"/><circle cx="10" cy="12" r="3" fill="#e3000b" stroke="#141414" stroke-width="2"/><circle cx="20" cy="12" r="3" fill="#005ad2" stroke="#141414" stroke-width="2"/></svg><b>試了再說辦公桌</b>
-<nav class="nav" aria-label="切換"><button id="tDesk" aria-current="page">首頁</button><button id="tTask">交辦</button><button id="tOff">公司內部</button><button id="tCal">行事曆</button><span title="之後做">虛擬辦公室<small class="later">（之後做）</small></span></nav>
+<nav class="nav has5" aria-label="切換"><button id="tDesk" aria-current="page">首頁</button><button id="tTask">交辦</button><button id="tCut">剪片</button><button id="tOff">公司內部</button><button id="tCal">行事曆</button><button id="tRoom" hidden>辦公室</button><span id="sRoom" title="之後做">虛擬辦公室<small class="later">（之後做）</small></span></nav>
 <span class="live"><i></i><span id="gen"></span></span></div>
 <main class="wrap">
 <div id="vDesk">
@@ -409,6 +463,15 @@ footer{margin-top:28px;font-size:12.5px;color:var(--sub)}
 <div id="clusters"></div>
 <p class="note" style="margin-top:22px">員工狀態從這台電腦的 Claude 紀錄來，每 15 分鐘跟著看板更新。交辦和急件都送 CEO 收件匣，在背景做，不開新對話。</p>
 </div>
+<div id="vRoom" hidden>
+<section class="hero ohero"><div class="stud" id="rBusy" style="background:var(--grn)">0</div><div><h1 id="rL"></h1><p id="rS"></p>
+<div class="rleg" aria-hidden="true"><span><i style="background:var(--grn)"></i>打字中＝工作中</span><span><i style="background:#ff8a00"></i>桌上一疊紙＝排隊中</span><span><i style="background:var(--yel)"></i>問號＝中途停了</span><span><i style="background:var(--blu)"></i>打勾＝做完了</span><span><i style="background:var(--soft)"></i>睡覺＝14 天沒派</span><span><i style="background:var(--red)"></i>桌上有書＝昨晚學了新東西</span></div></div></section>
+<div class="rooms" id="rooms"></div>
+<p class="note" style="margin-top:22px">預覽版：小磚人是先佔位的，卡通角色畫好再換上去。員工狀態從這台電腦的 Claude 紀錄來，學習進度從 00-CEO/學習日報/職務/ 來。交辦送 CEO 收件匣，Mac 一分鐘內收到就開工（Mac 要開著）。</p>
+</div>
+<div class="scrim" id="rScrim" hidden></div>
+<aside class="drw" id="rDrw" role="dialog" aria-modal="true" aria-labelledby="rDT" hidden></aside>
+<div id="vCut" hidden><iframe id="cutF" title="交辦剪片"></iframe></div>
 <div id="vCal" hidden>
 <section class="hero chero"><div class="stud" id="cN" style="background:var(--red)">0</div><div><h1 id="cL"></h1><p id="cS"></p>
 <div class="mon" role="group" aria-label="換月份"><button class="b" id="cPrev">‹ 上個月</button><b id="cM"></b><button class="b" id="cNext">下個月 ›</button></div></div></section>
@@ -751,6 +814,7 @@ function drawOff(){if(!$("vTask").hidden)drawTask();
     ${on?`<div class="body"><p class="fine">${d.wait?`${d.wait} 件等決定・`:""}${d.run?`${d.run} 件進行中・`:""}${d.people.length} 個員工${idle?`，${idle} 個 14 天沒派`:""}</p>
       ${d.people.length?`<ul class="ppl">${d.people.map(p=>person(p,d,false)).join("")}</ul>`:`<p class="empty">這個部門還沒有 agent，Tae 和 Steven 自己測。</p>`}</div>`:""}</li>`}).join("")}</ul></div>`).join("");
   $("clusters").innerHTML=h;
+  if(!$("vRoom").hidden)drawRoom();
 }
 document.addEventListener("click",e=>{
   const r=e.target.closest("[data-dept]");if(r){offOpen=offOpen===r.dataset.dept?null:r.dataset.dept;giveTo=null;drawOff();const el=document.querySelector(`[data-dept="${CSS.escape(r.dataset.dept)}"]`);if(el)el.focus();return}
@@ -808,13 +872,73 @@ document.addEventListener("click",e=>{const ld=e.target.closest("[data-lday]");i
 document.addEventListener("click",e=>{const c=e.target.closest("[data-day]");if(c){calSel=c.dataset.day;drawCal();const el=document.querySelector(`[data-day="${calSel}"]`);if(el)el.focus();return}});
 $("cPrev").onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);drawCal()};
 $("cNext").onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);drawCal()};
-function tab(v){[["vDesk","tDesk"],["vOff","tOff"],["vCal","tCal"],["vTask","tTask"]].forEach(([s,b],i)=>{$(s).hidden=i!==v;if(i===v)$(b).setAttribute("aria-current","page");else $(b).removeAttribute("aria-current")});
-  document.querySelector("footer").hidden=v!==0;if(v===1)drawOff();if(v===2)drawCal();if(v===3)drawTask()}
-$("tDesk").onclick=()=>tab(0);$("tOff").onclick=()=>tab(1);$("tCal").onclick=()=>tab(2);$("tTask").onclick=()=>tab(3);
+/* 虛擬辦公室 */
+const DC={"00":"#141414","01":"#e3000b","03":"#005ad2","05":"#8a5cf6","06":"#ffd502","08":"#00a843","09":"#ff7eb6","11":"#ff8a00","12":"#2bb3c0","13":"#8a5cf6","14":"#ff7eb6","15":"#00a843"};
+let roomSel=null;
+const learnt=p=>!!(p.learn&&(p.learn.week[5]||p.learn.week[6]));
+function bot(p,d,big){const c=DC[d.code]||"#005ad2",st=p.state,lead=p.note==="主管";
+  const eyes=st==="idle"?`<path d="M28 41h8M44 41h8" stroke="#141414" stroke-width="3" stroke-linecap="round"/>`
+    :st==="done"?`<path d="M28 42q4-5 8 0M44 42q4-5 8 0" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"/>`
+    :`<circle cx="32" cy="${st==="busy"?44:41}" r="3.6" fill="#141414"/><circle cx="48" cy="${st==="busy"?44:41}" r="3.6" fill="#141414"/>`;
+  const bub=st==="stuck"?`<circle cx="62" cy="10" r="10" fill="#ffd502" stroke="#141414" stroke-width="2.5"/><text x="62" y="15" text-anchor="middle" font-size="14" font-weight="900" fill="#141414">?</text>`
+    :st==="done"?`<circle cx="62" cy="10" r="10" fill="#005ad2" stroke="#141414" stroke-width="2.5"/><path d="M57 10l3.5 3.5L67 6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+    :st==="busy"?`<g><rect x="50" y="2" width="26" height="15" rx="7.5" fill="#fff" stroke="#141414" stroke-width="2.5"/><circle class="dt" cx="57" cy="9.5" r="2" fill="#141414"/><circle class="dt" cx="63" cy="9.5" r="2" fill="#141414"/><circle class="dt" cx="69" cy="9.5" r="2" fill="#141414"/></g>`
+    :st==="idle"?`<text class="z" x="58" y="18" font-size="12" font-weight="900" fill="var(--sub)">z</text><text class="z z2" x="58" y="18" font-size="12" font-weight="900" fill="var(--sub)">z</text>`:"";
+  const papers=st==="queued"||p.queue?`<g><rect x="58" y="54" width="16" height="10" rx="1.5" fill="#fff" stroke="#141414" stroke-width="2" transform="rotate(-6 66 59)"/><rect x="58" y="51" width="16" height="10" rx="1.5" fill="#fff" stroke="#141414" stroke-width="2"/><circle cx="74" cy="50" r="7" fill="#ff8a00" stroke="#141414" stroke-width="2"/><text x="74" y="53.5" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff">${(st==="queued"?0:1)+(p.queue||0)||1}</text></g>`:"";
+  const book=learnt(p)?`<g><rect x="3" y="54" width="18" height="10" rx="1.5" fill="#e3000b" stroke="#141414" stroke-width="2"/><path d="M12 54v10" stroke="#141414" stroke-width="2"/></g>`:"";
+  return `<svg viewBox="0 0 80 84" aria-hidden="true"${big?' class="big"':""}>
+    <g class="who"><g class="body">
+      ${st==="busy"?`<path class="light" d="M28 52L22 30h36l-6 22z" fill="#ffe680"/>`:""}
+      <rect x="31" y="16" width="18" height="9" rx="3" fill="${lead?"#ffd502":c}" stroke="#141414" stroke-width="3"/>
+      <rect x="18" y="23" width="44" height="40" rx="11" fill="${c}" stroke="#141414" stroke-width="3"/>
+      <rect x="23" y="33" width="34" height="18" rx="7" fill="#fff" stroke="#141414" stroke-width="2.5"/>
+      ${eyes}</g>
+      <rect class="hl" x="20" y="58" width="11" height="7" rx="3.5" fill="${c}" stroke="#141414" stroke-width="2.5"/>
+      <rect class="hr" x="49" y="58" width="11" height="7" rx="3.5" fill="${c}" stroke="#141414" stroke-width="2.5"/></g>
+    <rect x="0" y="63" width="80" height="21" fill="#e9d2a8"/><path d="M0 64.5h80" stroke="#141414" stroke-width="3"/>
+    <rect x="27" y="52" width="26" height="13" rx="2" fill="#b9b6ad" stroke="#141414" stroke-width="2.5"/><circle cx="40" cy="58.5" r="2.3" fill="#fff"/>
+    ${papers}${book}${bub}</svg>`}
+function stLine(p){return p.state==="idle"?ST.idle:p.state==="queued"?`排隊中${p.what?`：${p.what}`:""}`:`${ST[p.state]}${p.bg?"（背景）":""}・${p.state==="busy"&&p.bg?`開工 ${ago(p.mins).replace("前","")}`:ago(p.mins)}${p.what?`：${p.what}`:""}${p.queue?`・後面還排了 ${p.queue} 件`:""}`}
+function drawRoom(){
+  const all=PEOPLE(),busy=all.filter(x=>x.p.state==="busy").length,lr=all.filter(x=>learnt(x.p)).length,st=all.filter(x=>x.p.state==="stuck").length;
+  $("rBusy").textContent=busy;
+  $("rL").textContent=busy?`辦公室裡 ${busy} 個人正在工作`:"辦公室裡現在沒有人在工作";
+  $("rS").textContent=[`${all.length} 個員工`,lr?`昨晚 ${lr} 位學了新東西`:"",st?`${st} 位中途停了`:"","點人看他在做什麼、學了什麼，或直接交辦"].filter(Boolean).join("・");
+  $("rooms").innerHTML=D.office.map(c=>{const n=c.depts.reduce((a,d)=>a+d.people.filter(p=>p.state==="busy").length,0);
+    return `<section class="room" aria-label="${esc(c.name)}"><h3>${esc(c.name)}<small>${n?`${n} 人工作中`:"安靜"}</small></h3><div class="floor">${c.depts.map(d=>`<div class="isl"><span class="plate">${esc(d.code+" "+d.name)}</span>
+      ${d.people.length?`<div class="desk">${d.people.map(p=>{const k=esc(p.key);
+        return `<button class="emp ${p.state}" data-emp="${k}" aria-pressed="${roomSel===p.key}" aria-label="${esc(p.title)}，${esc(ST[p.state])}${learnt(p)?"，昨晚學了新東西":""}">${bot(p,d)}<span class="nm">${esc(p.title)}</span>
+        <span class="tip" aria-hidden="true"><b>${esc(p.title)}${p.note?`・${esc(p.note)}`:""}</b>${esc(stLine(p)).slice(0,70)}${learnt(p)?`<br>📖 昨晚學了：${esc(p.learn.items[0].what.slice(0,30))}…`:""}</span></button>`}).join("")}</div>`:`<p class="fine" style="margin:4px 0 0">還沒有員工，Tae 和 Steven 自己測。</p>`}</div>`).join("")}</div></section>`}).join("");
+  drawDrw();
+}
+function drawDrw(){const dr=$("rDrw"),sc=$("rScrim");
+  const hit=roomSel&&PEOPLE().find(x=>x.p.key===roomSel);
+  if(!hit){dr.hidden=true;sc.hidden=true;return}
+  const {p,d}=hit,g=gp[p.key]||{},L0=p.learn,W="日一二三四五六";
+  const wk=L0?L0.week.map((on,i)=>{const t=new Date();t.setDate(t.getDate()-(6-i));return `<span><i class="${on?"on":""}"></i>${i===6?"今天":W[t.getDay()]}</span>`}).join(""):"";
+  dr.innerHTML=`<div class="hd">${bot(p,d,true)}<div><h2 id="rDT">${esc(p.title)}</h2><p>${esc(d.code+" "+d.name)}${p.note?`・${esc(p.note)}`:""}</p></div><button class="x" data-rclose aria-label="關起來">×</button></div>
+    <section><h3>現在</h3><p>${esc(stLine(p))}</p>${p.at?`<p class="fine">最後動作 ${esc(p.at)}</p>`:""}${p.state==="stuck"?stopBox(p,d):""}</section>
+    <section><h3>學習進度</h3>${L0?`<p>總共學了 ${L0.n} 則・最近 7 天學了 ${L0.week.filter(Boolean).length} 天</p><div class="wk" aria-label="最近 7 天">${wk}</div>
+      ${L0.items.length?`<ul class="lrn">${L0.items.map(x=>`<li><small>${md(x.date)}</small>${esc(x.what)}</li>`).join("")}</ul>`:`<p class="fine">還沒學到第一則，今晚 22:30 開始。</p>`}`
+      :`<p class="fine">還沒排每天學習。現在每晚 22:30 學的是 12 個主線職務，其他部門週二、週五各學一輪。</p>`}</section>
+    <section><h3>交辦給${esc(p.title)}</h3>${g.done?`<p class="okk">✓ ${esc(g.done)}</p><button class="b" data-ragain>再交辦一件</button>`:`${g.err?`<p style="color:var(--red)">${esc(g.err)}</p>`:""}${giveForm(p,false).replace("data-cancel","data-rclose")}`}</section>`;
+  const was=dr.hidden;dr.hidden=false;sc.hidden=false;if(was){const i=dr.querySelector("[name=t]")||dr.querySelector(".x");if(i)i.focus()}
+}
+function roomClose(){const k=roomSel;roomSel=null;drawRoom();const b=k&&document.querySelector(`[data-emp="${CSS.escape(k)}"]`);if(b)b.focus()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-emp]");if(b){roomSel=b.dataset.emp;drawRoom();return}
+  if(e.target.closest("[data-rclose]")||e.target.id==="rScrim"){roomClose();return}
+  if(e.target.closest("[data-ragain]")){delete gp[roomSel];drawDrw();const i=$("rDrw").querySelector("[name=t]");if(i)i.focus();return}
+  if(e.target.closest("#rDrw [data-cancel]")){roomClose();return}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&roomSel)roomClose()});
+function tab(v){if(v===5&&!$("cutF").src)$("cutF").src=window.TIF_CUT_SRC||"交辦.html";   // 第一次點才載入
+  [["vDesk","tDesk"],["vOff","tOff"],["vCal","tCal"],["vTask","tTask"],["vRoom","tRoom"],["vCut","tCut"]].forEach(([s,b],i)=>{$(s).hidden=i!==v;if(i===v)$(b).setAttribute("aria-current","page");else $(b).removeAttribute("aria-current")});
+  document.querySelector("footer").hidden=v!==0;if(v===1)drawOff();if(v===2)drawCal();if(v===3)drawTask();if(v===4)drawRoom();else if(roomSel){roomSel=null;$("rDrw").hidden=true;$("rScrim").hidden=true}}
+if(window.TIF_PREVIEW){$("tRoom").hidden=false;$("sRoom").hidden=true;document.querySelector(".nav").classList.replace("has5","has6");$("tRoom").onclick=()=>tab(4)}
+$("tDesk").onclick=()=>tab(0);$("tOff").onclick=()=>tab(1);$("tCal").onclick=()=>tab(2);$("tTask").onclick=()=>tab(3);$("tCut").onclick=()=>tab(5);
 pick(0);
 }
 // 預覽：資料直接放在頁面裡。網址版（正式版）：頁面不放資料，登入後才從 Supabase 讀（board_login）
-if(D0){boot(D0,{});return}
+if(D0){window.TIF_PREVIEW=true;boot(D0,{});return}
 const LG=window.TIF_LOGIN;if(!LG)return;
 const go=()=>rpc("board_login",{account:LG.a,password:LG.p}).then(d=>{
   if(!d||d.error||!d.home)return window.tifFail&&window.tifFail(d&&d.error||"down");

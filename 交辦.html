@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交辦剪片｜試了再說</title>
+<!-- 交辦剪片（工程團隊 12-15，Tae 同意做法）：Steven 把素材丟 Drive 影片素材庫，在這頁填 4 格送出。
+     送出走看板本來的 board_ask（Supabase 不用改），Tae 的 Mac 用 工具/交辦剪片.py 收件開題。
+     登入跟看板首頁共用（localStorage tif-board-login）。進度：預覽版資料放在頁面裡；正式版要 Supabase 一張小表（還沒開，先問 Tae）。 -->
+<style>
+:root{--ink:#141414;--mut:#5b6168;--line:#141414;--bg:#fff;--soft:#f3f3f0;--y:#ffd84a;--ok:#14804a;--bad:#c1121f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+header h1{font-size:20px;margin:0;font-weight:900}
+header a{color:var(--ink);font-weight:700;font-size:14px;margin-left:auto}
+header[hidden]{display:none}
+main{max-width:1200px;margin:0 auto;padding:16px 16px 60px}
+.two{display:grid;gap:8px 32px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.col-p{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}}
+.log{margin:10px 0 0;padding:0;list-style:none;font-size:14px;border-top:2px dashed #c9c9c4}
+.log li{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid #e6e6e1}
+.log .d{color:var(--mut)}.log .todo{color:#9aa0a6}.log b{font-weight:900}
+details.how{border:0;padding:0;margin-top:8px}
+.sum{font-size:17px;font-weight:900;margin:0 0 10px}.sum em{font-style:normal;background:var(--y);padding:0 6px;border-radius:4px}
+.flt{margin-bottom:12px}.flt button{min-height:40px;padding:0 14px;border-radius:999px;font-size:14px}.flt button[aria-pressed=true]{background:var(--ink);color:#fff}
+.last{font-size:14px;margin:6px 0 0;color:var(--mut)}.last b{color:var(--ink)}
+.view{margin-top:10px;background:#141414;border-radius:10px;padding:10px}
+.vh{margin:0 0 8px;color:#cfcfcf;font-size:13px}.vh b{color:#fff}
+.shots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.shots figure{margin:0}.shots img{display:block;width:100%;border-radius:4px;background:#333}
+.shots figcaption{color:#cfcfcf;font-size:11px;text-align:center;margin-top:2px}
+@media(max-width:480px){.shots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sheet{display:block;width:100%;border-radius:6px}details.how summary{min-height:36px;font-size:14px}
+h2{font-size:18px;margin:26px 0 10px;font-weight:900}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 0}
+form{border:2px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:16px}
+label,legend{font-weight:900;font-size:15px;display:block;margin-bottom:6px}
+label small,legend small{font-weight:400;color:var(--mut)}
+input[type=text],input[type=date],textarea{width:100%;font:16px/1.4 inherit;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+fieldset{border:0;padding:0;margin:0}
+.ch{display:flex;flex-wrap:wrap;gap:8px}
+.ch label{font-weight:700;margin:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:999px;cursor:pointer}
+.ch input{margin:0;width:18px;height:18px;accent-color:var(--ink)}
+.ch label:has(input:checked){background:var(--y)}
+.ch label.chip{border-radius:12px;padding:6px 12px}
+.chip span{display:grid;line-height:1.25}.chip small{font-weight:400;color:var(--mut);font-size:13px}
+#any{margin-top:8px}
+details{border-top:2px dashed #c9c9c4;padding-top:12px}
+summary{font-weight:900;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details[open] summary{margin-bottom:12px}
+.opt{display:grid;gap:14px}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1}
+button{font:inherit;font-weight:900;min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:#fff;font-size:17px}
+button.sm{min-height:44px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+.msg{margin:0;font-weight:700}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+pre{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px;font-size:13px;margin:8px 0 0}
+.card{border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card h3{margin:0 0 4px;font-size:16px}
+.meta{color:var(--mut);font-size:14px;margin:0}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0 8px;padding:0;list-style:none;font-size:12px;color:var(--mut);text-align:center}
+.steps i{display:block;height:8px;border-radius:4px;background:#ddd;margin-bottom:4px}
+.steps .on i{background:var(--ink)}.steps .now i{background:var(--y);outline:2px solid var(--ink)}.steps .now{color:var(--ink);font-weight:900}
+.now-t{font-weight:900;margin:0}
+.act{margin-top:12px;padding-top:12px;border-top:2px dashed #c9c9c4;display:grid;gap:10px}
+.act .ch button{flex:1}
+.tag{font-size:12px;font-weight:700;border:1.5px solid var(--mut);color:var(--mut);border-radius:6px;padding:0 6px;margin-left:6px}
+.empty{color:var(--mut)}
+.gate{border:2px solid var(--line);border-radius:12px;padding:16px;background:var(--soft)}
+</style>
+</head>
+<body>
+<header id="hd"><h1>交辦剪片</h1><a href="./">← 回看板</a></header>
+<main>
+<div id="gate" class="gate" hidden><p><b>先登入看板。</b>這頁跟看板用同一組帳號密碼，登入一次就好。</p><p><a href="./">到看板登入</a></p></div>
+
+<section id="app" hidden>
+<p class="hint" id="pv" hidden>預覽版：送出不會連網，只把要送的內容排在這台電腦上，給 Mac 收件程式試。</p>
+<div class="two"><div class="col-f">
+<h2>交辦一支</h2>
+<p class="hint">先把影片丟進 Drive「影片素材庫 / steven素材」，再填下面。送出後 Mac 會自己把影片下載下來開始剪。</p>
+<form id="f" novalidate>
+  <div><label for="src">貼影片的 Google Drive 連結 <small>（在 Drive 按「共用 → 複製連結」貼上。好幾支影片：貼整個資料夾的連結，或一行貼一個）</small></label>
+    <textarea id="src" name="素材" autocomplete="off" inputmode="url" placeholder="https://drive.google.com/…" required></textarea></div>
+  <fieldset><legend>要做成什麼</legend><div class="ch">
+    <label><input type="radio" name="做成" value="IG 短影音（直式）" checked>IG 短影音</label>
+    <label><input type="radio" name="做成" value="YouTube 長片（橫式）">YouTube 長片</label>
+    <label><input type="radio" name="做成" value="兩種都要">兩種都要</label></div></fieldset>
+  <fieldset><legend>是哪一種片 <small>（不確定就選「看你們」）</small></legend><div class="ch">
+    ${KINDS}</div></fieldset>
+  <fieldset><legend>想要什麼風格</legend><div class="ch">
+    ${STYLES}</div></fieldset>
+  <div><label for="how">希望怎麼呈現，大概講一下 <small>（例：講到補助那段，直接放手機畫面、把人蓋掉）</small></label>
+    <textarea id="how" name="想怎麼剪"></textarea><button type="button" class="sm" id="any">看你們</button></div>
+  <div><label for="due">什麼時候要 <small>（預設隔天）</small></label><input type="date" id="due" name="什麼時候要" required></div>
+  <details><summary>還有要交代的（都有預設，可以不打開）</summary><div class="opt">
+    <fieldset><legend>剪幾支</legend><div class="ch">
+      <label><input type="radio" name="剪幾支" value="" checked>1 支</label><label><input type="radio" name="剪幾支" value="可以拆成幾支">可以拆</label></div></fieldset>
+    <div><label for="len">片長上限 <small>（預設 IG 60 秒）</small></label><input type="text" id="len" name="片長上限" autocomplete="off"></div>
+    <fieldset><legend>要不要先看方案再剪</legend><div class="ch">
+      <label><input type="radio" name="先看方案" value="" checked>要，先給我選</label><label><input type="radio" name="先看方案" value="直接剪，剪完再看">直接剪</label></div></fieldset>
+    <div><label for="aud">給誰看、想達到什麼 <small>（預設頻道一般觀眾）</small></label><input type="text" id="aud" name="給誰看" autocomplete="off"></div>
+    <div><label for="use">有要用的畫面、截圖、連結</label><textarea id="use" name="要用的畫面"></textarea></div>
+    <div><label for="cut">講錯、要剪掉的地方</label><textarea id="cut" name="要剪掉的地方"></textarea></div>
+    <fieldset><legend>要不要發</legend><div class="ch">
+      <label><input type="radio" name="要不要發" value="" checked>只剪不發</label><label><input type="radio" name="要不要發" value="剪好要發">剪好要發</label></div></fieldset>
+    <fieldset><legend>配樂、音效可以花點數嗎</legend><div class="ch">
+      <label><input type="radio" name="可以花點數" value="" checked>不花</label><label><input type="radio" name="可以花點數" value="可以，先跟我說幾點">可以，先說幾點</label></div></fieldset>
+  </div></details>
+  <button type="submit" class="go" id="send">送出交辦</button>
+  <p class="msg" id="m" role="status"></p>
+  <pre id="sent" hidden></pre>
+</form>
+</div><div class="col-p">
+<h2>剪輯進度</h2>
+<p class="sum" id="sum"></p>
+<div class="ch flt" id="flt" role="group" aria-label="只看"></div>
+<p class="hint">每支一張卡，等你的排最前面。「最後動作」是電腦上最後一次存檔的時間，看得出我們有沒有在動；按「看過程」看每一步誰做了什麼。</p>
+<div id="list"></div>
+</div></div>
+</section>
+</main>
+
+<script>
+{
+const D = /*DATA*/null;   // 預覽版：工具/交辦剪片.py 預覽 會把進度塞進來
+const SBURL = "https://nbxjsdrkhjiwffdbikoq.supabase.co", SBKEY = "sb_publishable_8-iE_-hMejMIFWOSaSK6FA_dfu-lxCG";
+const QKEY = "tif-cut-queue";   // 預覽版送出的排在這裡
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PV = !!D;
+try { if (window.self !== window.top) document.getElementById("hd").hidden = true; } catch (e) {}   // 放在看板「剪片」分頁裡時不用自己的標題列
+const KINDS = [["看你們", ""], ["口播分享", "對鏡頭講觀點、心得"], ["教學示範", "一步一步操作給人看"], ["Vlog", "生活、出遊、跟著走"],
+  ["訪談對談", "兩個人以上聊"], ["產品品牌片", "介紹產品或品牌"], ["活動紀錄", "活動、說明會現場"], ["AI 動畫短劇", ""]];
+const STYLES = [["看你們", ""], ["乾淨科技", "清楚、專業"], ["綜藝吸睛", "字大、誇張、熱鬧"], ["雜誌質感", "有設計感、不吵"], ["紀錄片手持", "真實、在現場"],
+  ["溫暖生活感", "舒服、有溫度"], ["高級極簡", "安靜、有質感"], ["電影感旅遊", "好看、有節奏"]];
+const chips = (name, list) => list.map(([k, d], i) => `<label class="chip"><input type="radio" name="${name}" value="${i ? esc(k) : ""}"${i ? "" : " checked"}><span><b>${esc(k)}</b>${d ? `<small>${esc(d)}</small>` : ""}</span></label>`).join("");
+document.querySelectorAll(".ch").forEach(el => {
+  if (el.innerHTML.includes("${KINDS}")) el.innerHTML = chips("片型", KINDS);
+  if (el.innerHTML.includes("${STYLES}")) el.innerHTML = chips("風格", STYLES);
+});
+let L = null;
+try { const me = JSON.parse(localStorage.getItem("tif-board-login") || "null"); if (me && me.a && me.p) L = me; } catch (e) {}
+if (PV && !L) L = {a: "steven", p: ""};   // 預覽版不用真的登入
+const WHO = {tae: "Tae", steven: "Steven"};
+const T1 = new Date(); T1.setDate(T1.getDate() + 1);
+const TOM = `${T1.getFullYear()}-${String(T1.getMonth() + 1).padStart(2, "0")}-${String(T1.getDate()).padStart(2, "0")}`;
+
+if (!L) { $("#gate").hidden = false; }
+else {
+  $("#app").hidden = false; $("#pv").hidden = !PV;
+  $("#due").defaultValue = TOM;
+}
+
+/* 送一則（正式：board_ask；預覽：排在這台電腦） */
+function send(text) {
+  if (PV) {
+    const now = new Date(), at = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+    let q = []; try { q = JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (e) {}
+    const one = {text, at, who: WHO[L.a] || L.a}; q.push(one); try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) {}
+    (window.TIF_CUT_Q = window.TIF_CUT_Q || []).push(one);   // 存不了 localStorage 時（例：data: 預覽）也拿得到
+    return Promise.resolve({ok: true});
+  }
+  return fetch(`${SBURL}/rest/v1/rpc/board_ask`, {method: "POST", cache: "no-store", headers: {apikey: SBKEY, "Content-Type": "application/json"},
+    body: JSON.stringify({account: L.a, password: L.p, ask: text})}).then(r => r.json());
+}
+const fail = d => d && (d.error === "bad" || d.error === "locked") ? "密碼對不上，回看板登出再登入一次。" : d && d.error === "many" ? "這一小時送太多了，晚點再送。" : "沒送出去，再試一次。";
+
+$("#any").addEventListener("click", () => { $("#how").value = "看你們"; });
+
+$("#f").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = new FormData($("#f")), m = $("#m");
+  const need = ["素材", "什麼時候要"].filter(k => !String(f.get(k) || "").trim());
+  if (need.length) { m.className = "msg bad"; m.textContent = "還沒填：" + need.join("、"); $(`[name="${need[0]}"]`).focus(); return; }
+  const lines = ["【交辦剪片】"];
+  for (const [k, v] of f.entries()) { const s = String(v).trim().replace(/\s*\n\s*/g, "／"); if (s) lines.push(`${k}：${s}`); }
+  const text = lines.join("\n").slice(0, 900);
+  const b = $("#send"); b.disabled = true; m.className = "msg"; m.textContent = "送出中…";
+  send(text).then(d => {
+    b.disabled = false;
+    if (!(d && d.ok)) { m.className = "msg bad"; m.textContent = fail(d); return; }
+    m.className = "msg ok"; m.textContent = PV ? "排好了（這是樣子，沒有真的送出）。" : "送出了。Mac 收到會下載影片、開始剪，進度會出現在下面。";
+    $("#sent").hidden = false; $("#sent").textContent = text;
+    $("#f").reset();
+  }).catch(() => { b.disabled = false; m.className = "msg bad"; m.textContent = "暫時連不上，再試一次。"; });
+});
+
+/* 我交辦的 */
+/* 剪到哪的畫面：最新一版影片平均抽的小圖（直式片 6 張一排，橫式 3 張一排），沒影片時放導演的關鍵畫面 */
+const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || "");
+function view(v) {
+  if (!v) return "";
+  const head = `<p class="vh"><b>${esc(v.label)}</b>　${esc(v.when)}${v.dur ? `・${esc(v.dur)}` : ""}</p>`;
+  if (v.sheet && okImg(v.sheet)) return `<div class="view">${head}<img class="sheet" src="${v.sheet}" alt="導演抓的關鍵畫面"></div>`;
+  const shots = (v.shots || []).filter(s => okImg(s.img));
+  return shots.length ? `<div class="view">${head}<div class="shots">${shots.map(s => `<figure><img src="${s.img}" alt="第 ${esc(s.t)} 的畫面"><figcaption>${esc(s.t)}</figcaption></figure>`).join("")}</div></div>` : "";
+}
+const STEPS = ["收到", "想剪法", "剪", "我們先看", "你看", "交回"];
+function card(x) {
+  const at = x.wait === "選方案" ? 2 : x.step;   // 等你選剪法時亮在「想剪法」
+  const dots = STEPS.map((t, i) => `<li class="${x.done || i + 1 < at ? "on" : i + 1 === at ? "now" : ""}"><i></i>${t}</li>`).join("");
+  const title = x.what && x.what !== "看你們" ? x.what : [x.kind, x.make].filter(Boolean).join("・") || "剪一支片";
+  let act = "";
+  if (x.wait === "選方案") {
+    act = `<div class="act" data-id="${esc(x.id)}"><p class="now-t">導演想了幾種剪法，請你選一個：</p>
+      ${x.plans.map(p => `<p class="meta"><b>方案 ${esc(p.k)}</b>　${esc(p.t)}</p>`).join("")}
+      <div class="ch">${(x.plans.length ? x.plans : [{k:"A"},{k:"B"}]).map(p => `<button type="button" data-say="選方案：${esc(p.k)}">選 ${esc(p.k)}</button>`).join("")}</div>
+      <p class="msg" role="status"></p></div>`;
+  } else if (x.wait === "看成片" && x.cut) {
+    act = `<div class="act" data-id="${esc(x.id)}"><p class="now-t">${esc(x.cut.head || "剪好了，請看一次")}</p>
+      ${x.cut.how ? `<p class="meta">怎麼剪的：${esc(x.cut.how)}</p>` : ""}
+      <p class="meta">成片：${esc(x.cut.where)}</p>
+      <div class="ch"><button type="button" data-say="成片：可以">可以</button><button type="button" data-fix>要改</button></div>
+      <div hidden data-fixbox><label for="fx-${esc(x.id)}">哪裡要改 <small>（寫第幾秒、哪裡）</small></label>
+        <textarea id="fx-${esc(x.id)}"></textarea><button type="button" data-say="成片：要改">送出要改的</button></div>
+      <p class="msg" role="status"></p></div>`;
+  }
+  return `<article class="card"><h3>${esc(title)}</h3>
+    <p class="meta">${x.src ? `素材：${esc(x.src)}｜` : ""}${x.files > 1 ? `${x.files} 支影片｜` : ""}${x.due ? `${esc(x.due)} 要` : ""}</p>
+    <ol class="steps">${dots}</ol>
+    <p class="now-t">現在：${x.done ? "交回給你了" : esc(x.stepName)}</p>
+    ${x.last ? `<p class="last">最後動作：<b>${esc(x.last)}</b></p>` : ""}${view(x.view)}${act}
+    ${(x.log || []).length ? `<details class="how"><summary>看過程</summary><ol class="log">${x.log.map(l => `<li class="${l.ok ? "" : "todo"}"><span class="d">${esc(l.date || (l.ok ? "" : "還沒"))}</span><span><b>${esc(l.who)}</b>　${esc(l.what)}</span></li>`).join("")}</ol></details>` : ""}</article>`;
+}
+const GROUPS = [["all", "全部", () => true], ["you", "等你的", x => !!x.wait], ["doing", "在做的", x => !x.wait && !x.done], ["done", "交回的", x => x.done]];
+let FLT = "all";
+function render() {
+  const box = $("#list");
+  if (!D) { box.innerHTML = `<p class="empty">進度要等「交辦進度」上線才看得到；現在送出的交辦，CEO 收到會跟你說。</p>`; return; }
+  const me = WHO[L.a] || L.a, mine = (D.items || []).filter(x => L.a === "tae" || x.who === me);   // 沒寫交辦人的只給 Tae 看
+  const n = k => mine.filter(GROUPS.find(g => g[0] === k)[2]).length;
+  $("#sum").innerHTML = mine.length ? `${n("doing") + n("you")} 支在剪${n("you") ? `，<em>${n("you")} 支等你</em>` : ""}${n("done") ? `，${n("done")} 支交回了` : ""}` : "";
+  $("#flt").innerHTML = mine.length > 1 ? GROUPS.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${k === FLT}">${t}${k === "all" ? "" : ` ${n(k)}`}</button>`).join("") : "";
+  const rank = x => x.wait ? 0 : x.done ? 2 : 1;   // 等你的排最前面、交回的排最後
+  const items = mine.filter(GROUPS.find(g => g[0] === FLT)[2]).sort((a, b) => rank(a) - rank(b));
+  box.innerHTML = items.length ? items.map(card).join("") + `<p class="hint">資料時間：${esc(D.generated)}</p>` : `<p class="empty">${mine.length ? "這一類現在沒有。" : "還沒有交辦。"}</p>`;
+}
+$("#flt").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { FLT = b.dataset.f; render(); } });
+if (L) render();
+
+$("#list").addEventListener("click", e => {
+  const box = e.target.closest(".act"); if (!box) return;
+  if (e.target.closest("[data-fix]")) { const fb = box.querySelector("[data-fixbox]"); fb.hidden = false; fb.querySelector("textarea").focus(); return; }
+  const b = e.target.closest("[data-say]"); if (!b) return;
+  let say = b.dataset.say;
+  if (say === "成片：要改") {
+    const v = box.querySelector("textarea").value.trim();
+    if (!v) { box.querySelector("textarea").focus(); return; }
+    say += "：" + v.replace(/\s*\n\s*/g, "／");
+  }
+  const m = box.querySelector(".msg"); b.disabled = true; m.className = "msg"; m.textContent = "送出中…";
+  send(`【交辦剪片回覆】${box.dataset.id}\n${say}`.slice(0, 900)).then(d => {
+    if (!(d && d.ok)) { b.disabled = false; m.className = "msg bad"; m.textContent = fail(d); return; }
+    box.querySelectorAll("button").forEach(x => x.disabled = true);
+    m.className = "msg ok"; m.textContent = `送出了：${say}`;
+  }).catch(() => { b.disabled = false; m.className = "msg bad"; m.textContent = "暫時連不上，再試一次。"; });
+});
+}
+</script>
+</body>
+</html>
