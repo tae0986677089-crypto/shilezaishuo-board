@@ -81,6 +81,24 @@ pre{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px;f
 .see summary{font-weight:900;cursor:pointer;min-height:36px;border:0}
 .see .md h4{margin:10px 0 2px;font-size:15px}.see .md p{margin:4px 0}.see .md ul{margin:4px 0;padding-left:18px}
 .stuck{color:var(--bad);font-weight:700;margin:6px 0 0}
+.more{margin-top:10px;display:grid;gap:6px}.more .see{margin-top:0;background:#fff;border:2px solid #dfe3e8}
+.see summary::after{content:"　▸ 點開";font-weight:700;color:var(--mut);font-size:13px}.see[open] summary::after{content:"　▾"}
+.mode{display:flex;gap:6px;margin:0 0 14px;border-bottom:3px solid var(--ink)}
+.mode button{border-radius:10px 10px 0 0;border-bottom:0;min-height:48px;font-size:16px;flex:1;max-width:260px}
+.mode button[aria-pressed=true]{background:var(--ink);color:#fff}
+.mode .n{display:inline-block;background:var(--y);color:var(--ink);border-radius:999px;padding:0 8px;margin-left:6px;font-size:13px}
+.pk .badge{display:inline-block;font-size:12px;font-weight:900;border-radius:6px;padding:1px 8px;margin-right:6px;background:#eee}
+.pk .badge.ok{background:#d8f0e0}.pk .badge.no{background:#f8d7da}
+.pk .three{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.pk .three li{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;font-size:15px}
+.pk .three b{font-size:13px;color:var(--mut)}
+.pk .ang{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.pk .ang li{border:1.5px solid #dfe3e8;border-radius:8px;padding:6px 10px;font-size:14px}
+.pk .ang .t{font-weight:900}.pk .ang .first{background:var(--y);border-radius:4px;padding:0 6px;font-size:12px;margin-left:6px}
+.pk .who{margin:10px 0 0;font-size:14px;display:grid;gap:4px}
+.pk .who span{font-weight:900}
+.pk .opened a{color:var(--ink);font-weight:900}
+.pk .ch label{min-height:44px}
 .wk{border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:var(--soft)}
 </style>
 </head>
@@ -90,9 +108,13 @@ pre{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:10px;f
 <div id="gate" class="gate" hidden><p><b>先登入看板。</b>這頁跟看板用同一組帳號密碼。</p><p><a href="./">到看板登入</a></p></div>
 <section id="app" hidden>
 <p class="hint" id="pv" hidden>預覽版：按鈕不會真的送出。</p>
+<div class="mode" id="mode" role="group" aria-label="看哪一種"></div>
+<div id="pickBox" hidden></div>
+<div id="flowBox">
 <p class="sum" id="sum"></p>
 <div class="ch flt" id="flt" role="group" aria-label="只看"></div>
 <div id="list"><p class="empty">讀取進度中…</p></div>
+</div>
 </section>
 </main>
 <script>
@@ -137,7 +159,8 @@ function card(x) {
   const you = (x.you || []).map(y => `<div class="act" data-id="${esc(x.id)}" data-kind="${esc(y.kind)}">
       <p class="now-t">等你們：${esc(y.kind)}</p>
       ${y.view ? view(y.view) : ""}
-      ${y.see ? `<details class="see"${(x.you.length === 1 && y.see.length < 700) ? " open" : ""}><summary>${esc(y.seeName)}（點開看）</summary>${md(y.see)}</details>` : ""}
+      ${y.see ? `<details class="see"><summary>${esc(y.seeName)}</summary>${md(y.see)}</details>` : ""}
+      ${(y.more || []).filter(m => m.text).map(m => `<details class="see"><summary>${esc(m.name)}</summary>${md(m.text)}</details>`).join("")}
       <div class="ch">${y.btns.map(b => `<button type="button" data-b="${esc(b)}">${esc(b)}</button>`).join("")}</div>
       <div data-fixbox hidden><textarea aria-label="寫原因"></textarea><button type="button" data-send>送出</button></div>
       <p class="msg" role="status"></p></div>`).join("");
@@ -146,11 +169,101 @@ function card(x) {
   const doing = !(x.you || []).length && (x.doing || []).length ? `<p class="now-t">在做：${x.doing.map(d => esc(d.who + " " + d.say.replace(/^\S+\s/, ""))).join("、")}</p>` : "";
   return `<article class="card${x.state === "you" ? " you" : ""}" data-card="${esc(x.id)}"><p class="k">${esc(x.type)}｜${esc(x.id.split("_")[0])}</p><h3>${esc(x.title)}</h3>
     <ul class="steps">${steps}</ul>${doing}${stuck}
-    ${x.last ? `<p class="last">最後動作：<b>${esc(x.last)}</b></p>` : ""}${you}</article>`;
+    ${x.last ? `<p class="last">最後動作：<b>${esc(x.last)}</b></p>` : ""}${you}
+    <div class="more">
+    ${x.from ? `<details class="see"><summary>這題怎麼來的</summary>${md(x.from)}</details>` : ""}
+    ${x.test ? `<details class="see"><summary>測試結果</summary>${md(x.test)}</details>` : ""}
+    ${x.script ? `<details class="see"><summary>稿</summary>${md(x.script)}</details>` : ""}
+    ${(x.log || []).length ? `<details class="see"><summary>看過程（每一步誰做了什麼）</summary><ol class="log">${x.log.map(l => `<li><span class="d">${esc(l.date)}</span><span><b>${esc(l.who)}</b>　${esc(l.st)}${l.what ? `：${esc(l.what)}` : ""}</span></li>`).join("")}</ol></details>` : ""}
+    </div></article>`;
 }
+/* 選題（Tae 12-15）：這週總表每一則，先決定誰接、再勾拍哪幾種篇型（可以好幾種，一種開一個題目） */
+const PKEY = "tif-pick-sent";
+let MODE = "", SENT = {};
+try { SENT = JSON.parse(localStorage.getItem(PKEY) || "{}"); } catch (e) {}
+const meName = () => WHO[L.a] || L.a, other = () => (L.a === "tae" ? "Steven" : "Tae");
+const TAKE = () => [["我來拍", meName() + " 拍"], ["一起拍", "一起拍"], [`給 ${other()} 拍`, other() + " 拍"], ["這題不要", "不要"]];
+const pickDone = it => !!((it.picks || {})[meName()] || SENT[it.no]);
+function pickCard(it) {
+  const P = (D.picks || {}), types = P.types || ["分享篇", "教乾貨篇", "說故事篇", "輪播"];
+  const mine = (it.picks || {})[meName()], sent = SENT[it.no];
+  const def = new Set((mine && mine.types.length ? mine.types : (it.angles || []).filter(a => a.first).map(a => a.type)));
+  const whoLine = ["Tae", "Steven"].map(n => { const p = (it.picks || {})[n]; const s2 = n === meName() && !p && sent ? sent : null;
+    return `<div>${esc(n)}：<span>${p ? esc(p.take + (p.types.length ? "・" + p.types.join("、") : "")) + (p.say ? `（${esc(p.say)}）` : "") : s2 ? esc(s2) + "（送出了，等 CEO 收）" : "還沒按"}</span></div>`; }).join("");
+  const q = it.quick || "", qc = /過/.test(q) && !/沒過/.test(q) ? "ok" : /沒過/.test(q) ? "no" : "";
+  return `<article class="card pk${pickDone(it) ? "" : " you"}" data-card="${esc(it.no)}" data-pick>
+    <p class="k"><span class="badge">先做第 ${esc(it.order)}</span><span class="badge ${qc}">${esc(q)}</span>${esc(it.short)}｜${esc(it.score)} 分</p>
+    <h3>${esc(it.title)}</h3>
+    <ul class="three">
+      <li><b>對誰有用</b><span>${esc(it.forWho)}</span></li>
+      <li><b>為什麼選</b><span>${esc(it.why)}</span></li>
+      <li><b>我們會測</b><span>${esc(it.test)}</span></li>
+    </ul>
+    ${(it.angles || []).length ? `<ul class="ang">${it.angles.map(a => `<li><span class="t">${esc(a.type)}</span>${a.first ? `<span class="first">先拍</span>` : ""}　${esc(a.title)}<br><small>${esc(a.how)}</small></li>`).join("")}</ul>` : ""}
+    <div class="who">${whoLine}</div>
+    ${(it.opened || []).length ? `<p class="opened">開了：${it.opened.map(o => `<a href="#" data-goid="${esc(o.id)}">${esc(o.type || o.id)}（${esc(o.id.split("_")[0])}）</a>`).join("、")}</p>` : ""}
+    ${(it.quickNote || it.orderWhy) ? `<details class="see"><summary>快測和排序的細節</summary>${md((it.quickNote ? "- 快測：" + it.quickNote + "\n" : "") + (it.orderWhy ? "- 排第 " + it.order + " 的原因：" + it.orderWhy : ""))}</details>` : ""}
+    <div class="act" data-no="${esc(it.no)}">
+      <p class="now-t">${mine || sent ? "要改的話重按" : "這題誰接？"}</p>
+      <div class="ch" role="radiogroup" aria-label="誰接">${TAKE().map(([t, v], i) => `<label><input type="radio" name="tk-${esc(it.no)}" value="${esc(v)}"${mine && mine.take === v ? " checked" : ""}>${esc(t)}</label>`).join("")}</div>
+      <div data-types><p class="hint" style="margin:0 0 6px">要拍哪幾種（可以勾好幾個，一種開一個題目）</p>
+      <div class="ch">${types.map(t => `<label><input type="checkbox" value="${esc(t)}"${def.has(t) ? " checked" : ""}>${esc(t)}</label>`).join("")}</div></div>
+      <textarea aria-label="想說的話（可以不寫）" placeholder="想說的話（可以不寫）"></textarea>
+      <button type="button" class="go" data-pk>送出</button>
+      <p class="msg" role="status"></p></div>
+  </article>`;
+}
+function renderPicks() {
+  const P = D.picks || {}, items = P.items || [], box = $("#pickBox");
+  const open = [...box.querySelectorAll("details.see[open]")].map(e => e.closest("[data-card]").dataset.card);
+  const left = items.filter(i => !pickDone(i)).length;
+  box.innerHTML = items.length ? `<p class="sum">${left ? `<em>${left} 則等你按</em>` : "這週每一則你都按過了"}</p>
+    <p class="hint" style="margin:-4px 0 12px">${esc(P.note || "")}${P.fixed ? "｜" + esc(P.fixed) : ""}｜兩位都按了，CEO 照你們勾的篇型開題（一種一個題目），開了會出現在「在做的題」。</p>
+    ${items.map(pickCard).join("")}` : `<p class="empty">${esc(P.note || "這週還沒有選題總表。")}</p>`;
+  open.forEach(id => { const c = box.querySelector(`[data-card="${CSS.escape(id)}"] details.see`); if (c) c.open = true; });
+}
+function setMode(m) {
+  MODE = m; $("#pickBox").hidden = m !== "pick"; $("#flowBox").hidden = m !== "flow";
+  const left = ((D && D.picks && D.picks.items) || []).filter(i => !pickDone(i)).length, you = ((D && D.items) || []).filter(x => x.state === "you").length;
+  $("#mode").innerHTML = `<button type="button" data-m="pick" aria-pressed="${m === "pick"}">選題${left ? `<span class="n">${left}</span>` : ""}</button><button type="button" data-m="flow" aria-pressed="${m === "flow"}">在做的題${you ? `<span class="n">${you}</span>` : ""}</button>`;
+}
+$("#mode").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (b) setMode(b.dataset.m); });
+window.showPick = () => { setMode("pick"); scrollTo(0, 0); return true; };
+window.showCard = id => {   // 首頁「等你們拍板的事」點了跳過來
+  const inPick = !!$("#pickBox").querySelector(`[data-card="${CSS.escape(id)}"]`);
+  setMode(inPick ? "pick" : "flow");
+  if (!inPick && FLT !== "all") { FLT = "all"; render(); }
+  const c = document.querySelector(`[data-card="${CSS.escape(id)}"]`);
+  if (c) { c.scrollIntoView({block: "start"}); c.style.outline = "4px solid #e3000b"; }
+  return !!c;
+};
+$("#pickBox").addEventListener("click", e => {
+  const g = e.target.closest("[data-goid]"); if (g) { e.preventDefault(); window.showCard(g.dataset.goid); return; }
+  if (!e.target.closest("[data-pk]")) return;
+  const box = e.target.closest(".act"), m = box.querySelector(".msg");
+  const tk = box.querySelector("input[type=radio]:checked");
+  if (!tk) { m.className = "msg bad"; m.textContent = "先選這題誰接。"; return; }
+  const ty = [...box.querySelectorAll("[data-types] input:checked")].map(x => x.value);
+  if (tk.value !== "不要" && !ty.length) { m.className = "msg bad"; m.textContent = "勾至少一種要拍的。"; return; }
+  const say = box.querySelector("textarea").value.trim().replace(/\s*\n\s*/g, "／");
+  const text = `【選題回覆】${box.dataset.no}\n誰接：${tk.value}\n篇型：${tk.value === "不要" ? "" : ty.join("、")}${say ? `\n說：${say}` : ""}`;
+  box.querySelectorAll("button,input,textarea").forEach(x => x.disabled = true); m.className = "msg"; m.textContent = "送出中…";
+  send(text.slice(0, 900)).then(d => {
+    box.querySelectorAll("button,input,textarea").forEach(x => x.disabled = false);
+    if (!(d && d.ok)) { m.className = "msg bad"; m.textContent = fail(d); return; }
+    SENT[box.dataset.no] = tk.value + (tk.value === "不要" ? "" : "・" + ty.join("、")); try { localStorage.setItem(PKEY, JSON.stringify(SENT)); } catch (e) {}
+    const no = box.dataset.no, msg = `送出了：${SENT[no]}。CEO 收件後，對方登入也看得到。`;
+    renderPicks(); setMode(MODE);
+    const nm = $("#pickBox").querySelector(`[data-card="${CSS.escape(no)}"] .msg`); if (nm) { nm.className = "msg ok"; nm.textContent = msg; }
+  }).catch(() => { box.querySelectorAll("button,input,textarea").forEach(x => x.disabled = false); m.className = "msg bad"; m.textContent = "暫時連不上，再試一次。"; });
+});
+$("#pickBox").addEventListener("change", e => {   // 選「這題不要」就把篇型收起來
+  if (e.target.type !== "radio") return; const box = e.target.closest(".act"); box.querySelector("[data-types]").hidden = e.target.value === "不要";
+});
 const GROUPS = [["all", "全部", () => true], ["you", "等你們", x => x.state === "you"], ["stuck", "卡住", x => x.state === "stuck"], ["doing", "在做", x => x.state === "doing"], ["done", "發完", x => x.state === "done"]];
 let FLT = "all";
 function render() {
+  if (D) { renderPicks(); if (!MODE) setMode(((D.picks || {}).items || []).some(i => !pickDone(i)) && !(D.items || []).some(x => x.state === "you") ? "pick" : "flow"); else setMode(MODE); }
   const box = $("#list");
   if (!D) { box.innerHTML = `<p class="empty">${LOADING ? "讀取進度中…" : "讀不到進度（網路或登入問題），等一下再重新整理。"}</p>`; return; }
   const all = D.items || [], n = k => all.filter(GROUPS.find(g => g[0] === k)[2]).length;
@@ -206,9 +319,9 @@ function load() {
       body: JSON.stringify({account: L.a, password: L.p})}).then(r => r.json()).then(d => {
     const nd = d && d.home ? (d.home.flow || {generated: "", steps: [], items: []}) : null;
     if (!nd) { if (LOADING) { LOADING = false; render(); } return; }
-    const key = JSON.stringify(nd.items);
+    const key = JSON.stringify([nd.items, nd.picks]);
     if (key === LAST && !LOADING) return;
-    if (!LOADING && $("#list").contains(document.activeElement) && document.activeElement !== document.body) return;
+    if (!LOADING && ($("#list").contains(document.activeElement) || $("#pickBox").contains(document.activeElement)) && document.activeElement !== document.body) return;
     LOADING = false; LAST = key; D = nd; render();
   }).catch(() => { if (LOADING) { LOADING = false; render(); } });
 }

@@ -435,15 +435,24 @@ footer{margin-top:28px;font-size:12.5px;color:var(--sub)}
 .nav.has5{grid-template-columns:repeat(5,1fr)}.nav.has6{grid-template-columns:repeat(6,1fr)}
 /* 剪片分頁（工程團隊 12-15，Tae 同意放進看板）：裡面是 交辦.html（同一個網址、同一組登入） */
 .nav button[hidden]{display:none}
-.youbar{display:block;width:100%;text-align:left;margin:8px 0 4px;padding:12px 16px;border:2px solid #141414;border-radius:12px;background:#ffd84a;color:#141414;font:inherit;font-weight:900;cursor:pointer}
+/* 手機：標題一行、資料時間自己一行、頁籤一排（Tae 12-15 說手機版跑掉：舊的把資料時間塞在標題旁邊，標題被擠成直的） */
+@media(max-width:640px){.bar b{white-space:nowrap}.bar .live{grid-column:1/-1;grid-row:2;margin:0}.nav{grid-row:3;grid-template-columns:repeat(4,1fr)}}
+.youbox{margin:10px 0 6px;padding:12px 14px;border:3px solid #141414;border-radius:14px;background:#ffd84a;color:#141414}
+.youbox h2{margin:0 0 8px;font-size:19px;font-weight:900}
+.youbox ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.youbox li button{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:10px 12px;border:2px solid #141414;border-radius:10px;background:#fff;color:#141414;font:inherit;cursor:pointer;min-height:48px}
+.youbox li .k{font-weight:900;background:#141414;color:#fff;border-radius:6px;padding:1px 8px;font-size:13px;white-space:nowrap}
+.youbox li .t{font-weight:700;overflow-wrap:anywhere}.youbox li .go{font-weight:900}
+.youbox .now{margin:12px 0 4px;font-size:14px;font-weight:900}
+.youbox .nowl{font-size:14px;margin:0;padding-left:18px;list-style:disc;display:block}.youbox .nowl li{margin:2px 0}
 #vTopic iframe,#vCut iframe{display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;margin-top:8px}
 </style></head><body>
 <div class="bar"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="7" width="26" height="18" rx="3" fill="#fff" stroke="#141414" stroke-width="3"/><circle cx="10" cy="12" r="3" fill="#e3000b" stroke="#141414" stroke-width="2"/><circle cx="20" cy="12" r="3" fill="#005ad2" stroke="#141414" stroke-width="2"/></svg><b>試了再說辦公桌</b>
-<nav class="nav has5" aria-label="切換"><button id="tDesk" aria-current="page">首頁</button><button id="tTopic">題目</button><button id="tTask" hidden>交辦</button><button id="tCut">剪片</button><button id="tOff">公司內部</button><button id="tCal">行事曆</button><button id="tRoom" hidden>辦公室</button><span id="sRoom" title="之後做">虛擬辦公室<small class="later">（之後做）</small></span></nav>
+<nav class="nav has5" aria-label="切換"><button id="tDesk" aria-current="page">首頁</button><button id="tTopic">題目</button><button id="tTask" hidden>交辦</button><button id="tCut">剪片</button><button id="tOff" hidden>公司內部</button><button id="tCal">行事曆</button><button id="tRoom" hidden>辦公室</button><span id="sRoom" title="之後做">虛擬辦公室<small class="later">（之後做）</small></span></nav>
 <span class="live"><i></i><span id="gen"></span></span></div>
 <main class="wrap">
 <div id="vDesk">
-<button type="button" class="youbar" id="youBar" hidden></button>
+<section class="youbox" id="youBox" hidden aria-label="等你們拍板的事"></section>
 <div class="top"><h1 id="hi"></h1><div class="avs" aria-label="頭像說明"><span class="av T" aria-hidden="true">T</span>Tae<span class="av S" aria-hidden="true">S</span>Steven<span class="av B" aria-hidden="true">兩</span>兩人都可以</div></div>
 <section class="lamp" id="lamp" aria-label="日更燈"></section>
 <div class="big3" role="tablist" aria-label="三個資料夾">
@@ -598,7 +607,7 @@ function acc(tab,rows){if(!rows.length)return "";
 
 /* ---- 三個頁籤 ---- */
 function myQs(){return A.q.filter(q=>forMe(q)&&!done[q.key])}
-function mySlots(){return D.topics.flatMap(t=>ANG.filter(([a])=>{const s=slotOf(t,a);return !s.skip&&s.who.includes(me)}).map(([a,n])=>({t,a,n})))}
+function mySlots(){return [];D.topics.flatMap(t=>ANG.filter(([a])=>{const s=slotOf(t,a);return !s.skip&&s.who.includes(me)}).map(([a,n])=>({t,a,n})))}
 function p0(){
   const qs=myQs(), sl=mySlots(), gone=A.q.filter(q=>done[q.key]&&forMe(q));
   let h="";
@@ -607,7 +616,7 @@ function p0(){
       <p class="kick">${av(q.who)} 最急的一件・${esc(q.whyShort||"")}・${esc(whoTxt(q))}</p><h2>${esc(q.q)}</h2>${qBody(q)}</div></article>`;
     const rest=qs.slice(1).map(q=>{const lv=LV[q.lv]||LV.later;return {key:q.key,d:lv[0],c:lv[1],t:q.q,s:esc(q.whyShort||"")+av(q.who),body:()=>qBody(q)}});
     if(rest.length)h+=`<div class="more"><h3>接下來（照急的排，點開回答）</h3>${acc(0,rest)}</div>`;
-  } else h+=`<article class="lead"><div class="wait ok"><b>0</b><small>件</small></div><div><h2>沒有要你回答的事</h2><p>${sl.length?"下面是你接的片。":"可以去「題目和拍法」挑一格來拍。"}</p></div></article>`;
+  } else h+=`<article class="lead"><div class="wait ok"><b>0</b><small>件</small></div><div><h2>沒有要你回答的事</h2><p>${sl.length?"下面是你接的片。":"選題在「題目」頁籤。"}</p></div></article>`;
   if(sl.length)h+=`<div class="more"><h3>你接的片</h3>${acc(0,sl.map(({t,a,n})=>({key:"s/"+t.key+"/"+a,d:n,c:"y",t:t.name,s:tinfo(t).s,body:()=>tBody(t)})))}</div>`;
   if(gone.length)h+=`<div class="more"><h3>剛回答的</h3><ul class="lst">${gone.map(q=>`<li>${esc(q.q)} <span class="done-l">✓ ${esc(done[q.key])}${L?"":"（預覽，沒送出）"}</span></li>`).join("")}</ul></div>`;
   const f=[];
@@ -617,7 +626,18 @@ function p0(){
   if(f.length)h+=`<div class="foot">${f.map(x=>`<span>${x}</span>`).join("")}</div>`;
   return h;
 }
-function p1(){
+const PK=()=>((D.flow&&D.flow.picks&&D.flow.picks.items)||[]);
+const pkLeft=()=>PK().filter(i=>!(i.picks||{})[me]);
+function p1(){   // 選題（Tae 12-15）：舊的「還沒人接的題目」拿掉，換成這週選題總表；按的地方在「題目」頁籤
+  const all=PK(),lf=pkLeft(),P=(D.flow&&D.flow.picks)||{};
+  if(!all.length)return `<p class="empty">${esc(P.note||"這週還沒有選題總表。")}</p>`;
+  return `<article class="lead"><div class="wait${lf.length?"":" ok"}"><b>${lf.length}</b><small>則</small></div><div><h2>${lf.length?`這週選題，你還有 ${lf.length} 則沒按`:"這週選題你都按過了"}</h2>
+    <p>${esc(P.note||"")}。每一則先決定誰接，再勾要拍哪幾種（分享篇、教乾貨篇、說故事篇、輪播，可以好幾種）。</p>
+    <p><button class="b ok" data-pickgo="__pick">到「題目」頁籤選題</button></p></div></article>
+    <div class="more"><h3>這週的題（照先做順序）</h3><ul class="lst">${all.map(i=>{const t=i.picks||{},w=["Tae","Steven"].map(n=>t[n]?`${n}：${esc(t[n].take)}${t[n].types.length?"・"+esc(t[n].types.join("、")):""}`:`${n}：還沒按`).join("｜");
+      return `<li><button class="b" data-pickgo="${esc(i.no)}">${esc(i.short)}</button> ${esc(i.title)}<br><small>${esc(i.quick)}・${w}${(i.opened||[]).length?"・開了 "+i.opened.length+" 題":""}</small></li>`}).join("")}</ul></div>`;
+}
+function p1old(){
   const all=topicsSorted();if(!all.length)return `<p class="empty">現在沒有題目。</p>`;
   const ts=all.filter(x=>!taken(x.t)), tk=all.filter(x=>taken(x.t));
   const sw=L?"":`<p class="pv">預覽用（正式版沒有這個）：用 <button class="b${me==="Tae"?" on":""}" data-as="Tae">Tae</button><button class="b${me==="Steven"?" on":""}" data-as="Steven">Steven</button> 的角度看，試試對方會看到什麼。</p>`;
@@ -674,13 +694,21 @@ function up(){const who=upWho||view||"Tae",day=upDay||new Date(Date.now()-new Da
   <p>在共用的 Drive 資料夾裡開這個資料夾，把今天的影片全部丟進去：</p><code>${esc(path)}</code>
   ${url?`<a href="${esc(url)}" target="_blank" rel="noopener">打開 ${who} 的 Drive 資料夾</a>`:`<span class="off" aria-disabled="true">Drive 還沒裝好</span>`}
   <p>電腦同步到以後，會照日期對到月曆那天要拍的片，自動勾「拍好」、派剪輯。</p>`}
-function youBar(){   // 首頁最上面：等你們幾件（題目頁＋剪片頁），點了跳過去
-  const fl=(D.flow&&D.flow.items)||[],cu=(D.cuts&&D.cuts.items)||[];
-  const kinds={};fl.filter(x=>x.state==="you").forEach(x=>{(x.you||[]).forEach(y=>kinds[y.kind]=(kinds[y.kind]||0)+1);if(!(x.you||[]).length)kinds["要你們決定"]=(kinds["要你們決定"]||0)+1});
-  const nc=cu.filter(x=>x.wait).length;if(nc)kinds["看剪片"]=nc;
-  const n=Object.values(kinds).reduce((a,b)=>a+b,0),b=$("youBar");b.hidden=!n;if(!n)return;
-  b.textContent=`等你們 ${n} 件：${Object.entries(kinds).map(([k,v])=>`${k} ${v}`).join("、")} →`;
-  b.onclick=()=>tab(fl.some(x=>x.state==="you")?6:5)}
+function goTopic(id,t){tab(t);const f=$(t===6?"topF":"cutF");let n=0;const go=()=>{const w=f.contentWindow,d=f.contentDocument;
+  if(t===6&&w&&w.showCard){if(id==="__pick"?w.showPick():w.showCard(id))return}
+  else{const c=d&&d.querySelector(`[data-card="${CSS.escape(id)}"]`);if(c){c.scrollIntoView({block:"start"});c.style.outline="4px solid #e3000b";return}}
+  if(n++<30)setTimeout(go,300)};setTimeout(go,300)}
+function youBar(){   // 首頁最上面：等你們拍板的事，一件一行，點了直接跳到那張卡（Tae 12-15）；下面列現在在做哪幾題，兩位登入都看得到
+  const fl=(D.flow&&D.flow.items)||[],cu=(D.cuts&&D.cuts.items)||[],box=$("youBox");
+  const rows=[];
+  fl.forEach(x=>{(x.you||[]).forEach(y=>rows.push([y.kind,x.title,x.id,6]));(x.stuck||[]).filter(c=>c.you).forEach(c=>rows.push(["要你們決定",x.title,x.id,6]))});
+  cu.filter(x=>x.wait).forEach(x=>rows.push([x.wait==="選方案"?"選剪法":"看成片",x.name||x.id,x.id,5]));
+  try{const lf=pkLeft();if(lf.length)rows.unshift(["選題",`這週選題還有 ${lf.length} 則你沒按（誰接、拍哪幾種）`,"__pick",6])}catch(e){}
+  const steps=(D.flow&&D.flow.steps)||[];
+  const now=fl.filter(x=>x.state!=="done").map(x=>`<li>${esc(x.title)}（${esc(x.type)}，在「${esc(steps[x.stage]||"")}」）</li>`).join("");
+  box.hidden=!rows.length&&!now;if(box.hidden)return;
+  box.innerHTML=(rows.length?`<h2>等你們拍板的事（${rows.length}）</h2><ul>${rows.map(([k,t,id,v])=>`<li><button type="button" data-go="${esc(id)}" data-v="${v}"><span class="k">${esc(k)}</span><span class="t">${esc(t)}</span><span class="go">→</span></button></li>`).join("")}</ul>`:`<h2>現在沒有等你們拍板的事</h2>`)+(now?`<p class="now">現在在做的題</p><ul class="nowl">${now}</ul>`:"");
+  box.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goTopic(b.dataset.go,+b.dataset.v))}
 function draw(){
   try{youBar()}catch(e){}
   const qs=myQs(), sl=mySlots(), n0=qs.length+sl.length;
@@ -691,7 +719,7 @@ function draw(){
   $("hi").textContent=qs.length?`${who0}今天 ${nT} 件・全部 ${qs.length} 件要回答`:`${who0}今天沒有要回答的事`;
   $("k0").innerHTML=`<span class="n${n0?"":" g"}">${n0}</span><b>${view?"你的待處理":"兩人的待處理"}</b><small>${qs.length?"最急："+esc(qs[0].q):sl.length?`你接了 ${sl.length} 支片`:"沒有要你回答的事"}</small>`;
   const opn=ts.filter(x=>!taken(x.t)), tkn=ts.length-opn.length;
-  $("k1").innerHTML=`<span class="n k">${opn.length}</span><b>題目還沒人接</b><small>${opn.length?"最急："+esc(opn[0].t.name):"都有人接了"}${tkn?`・已經有人接 ${tkn} 題`:""}</small>`;
+  const lf=pkLeft();$("k1").innerHTML=`<span class="n k">${lf.length}</span><b>選題</b><small>${PK().length?`這週 ${PK().length} 則，${lf.length?`你還有 ${lf.length} 則沒按`:"你都按過了"}`:"這週還沒有選題總表"}</small>`;
   $("k2").innerHTML=`<span class="n${reds?"":" g"}">${reds}</span><b>各部門卷宗</b><small>${reds?`${reds} 個部門亮紅燈・最紅：${esc(D.depts[0].code+" "+D.depts[0].name)}`:"都正常"}</small>`;
   [p0,p1,p2].forEach((f,i)=>{if(i===tabI)$("p"+i).innerHTML=f()});
 }
@@ -704,6 +732,7 @@ document.addEventListener("click",e=>{
     const el=document.querySelector(`.row[data-row="${CSS.escape(r.dataset.row)}"]`);if(el){el.focus();if(open[t])el.scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"})}return}
   const as=e.target.closest("[data-as]");if(as){me=as.dataset.as;draw();return}
   const tk=e.target.closest("[data-taken]");if(tk){showTaken=!showTaken;draw();return}
+  const pg=e.target.closest("[data-pickgo]");if(pg){goTopic(pg.dataset.pickgo,6);return}
   const g=e.target.closest("[data-goto]");if(g){pick(+g.dataset.goto);scrollTo({top:0,behavior:RM?"auto":"smooth"});return}
   const a=e.target.closest("[data-ans]");if(a){const q=Q(a.dataset.ans);answer(q,q.a[+a.dataset.i]);return}
   const dt=e.target.closest("[data-date]");if(dt){const v=$("dt-"+dt.dataset.date).value;if(v)answer(Q(dt.dataset.date),v);else $("dt-"+dt.dataset.date).focus();return}
