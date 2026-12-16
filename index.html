@@ -355,7 +355,7 @@ function drawToday() {
        <p class="hs">${L.filter(x => x.u === 0).length ? `<span class="pill u0">${L.filter(x => x.u === 0).length} 件馬上處理</span>` : ""}<span class="pill" title="要你們動手（實測、拍）的題，開題到拍完；輪播不算">在做的題 ${LOADN()}／${LOADCAP()}${LOADFULL() ? "，滿了，新選的先進候補" : `，還能開 ${LOADCAP() - LOADN()} 則`}</span></p></div>
      <div class="hp"><b>${done}</b>／${all} 做完</div></div><div class="pg"><i style="width:${all ? Math.round(done / all * 100) : 0}%"></i></div>
      <ol class="todo">${groups || `<li class="empty" style="list-style:none">今天的事都做完了。</li>`}</ol></section>
-   ${pickTodo().length ? "" : pickedList()}
+   ${pickedList()}
    ${company()}
    `;
 }
@@ -477,7 +477,7 @@ function pickedList() {
 }
 function weekCards() {
   const P = D.picks || {};
-  return pickedList() + `<div class="grid2">${pickTodo().map(i => { const other = (i.picks || {})[ME === "Tae" ? "Steven" : "Tae"], vid = (i.angles || []).find(a => a.first) || (i.angles || [])[0];
+  return `<div class="grid2">${pickTodo().map(i => { const other = (i.picks || {})[ME === "Tae" ? "Steven" : "Tae"], vid = (i.angles || []).find(a => a.first) || (i.angles || [])[0];
      return `<div class="card${PICK[i.no] || (i.picks || {})[ME] ? "" : " you"}"><p class="sub" style="margin:0 0 2px">${i.new ? '<b style="color:var(--r)">今天新的</b>' : `${esc((i.day || "").slice(5).replace("-", "/"))} 找的`}・${i.until === "長青" ? "不會過期" : i.left <= 1 ? `<b>${i.left <= 0 ? "今天" : "明天"}過期</b>` : `還能放 ${esc(i.left)} 天`}・建議排第 ${esc(i.order || "-")}</p><h3>${esc(i.short || pno(i.no))}｜${esc(i.title)}</h3>
       ${vid ? `<p style="margin:6px 0 0;font-weight:800">影片會叫：「${esc(vid.title)}」<span class="kind" style="margin-left:4px">${esc(vid.type)}</span></p>` : ""}
       <div class="three"><span><b>給誰</b>${esc(i.forWho)}</span><span><b>他的困擾</b>${esc(i.pain)}</span><span><b>為什麼現在拍</b>${esc(i.why)}</span><span><b>我們會測</b>${esc(i.test)}</span></div>
