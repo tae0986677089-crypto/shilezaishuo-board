@@ -177,7 +177,7 @@ h2 small{font-size:13px;color:var(--mut);font-weight:600}
 .cal .d{background:#fff;border:1.5px solid #d8d8d8;border-radius:8px;min-height:84px;padding:4px;font-size:12px}
 .cal .d.we{background:#faf7ef}.cal .d.today{outline:3px solid var(--y)}
 .cal .d b{font-size:13px}.ev{display:block;border-radius:5px;padding:1px 4px;margin-top:2px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ev.s{background:#dfe9ff}.ev.p{background:#ffe7ef}.ev.o{background:#efe3ff}
+.ev.s{background:#dfe9ff}.ev.p{background:#ffe7ef}.ev.o{background:#efe3ff}.pvb{width:100%;height:100%;min-height:240px;border:0;background:#111;color:#fff;font-size:20px;font-weight:900;cursor:pointer}
 @media(max-width:760px){nav.tabs button{font-size:13px}.office{grid-template-columns:1fr;height:calc(100vh - 150px)}.office.in .rooms{display:none}.office:not(.in) .chat{display:none}.back{display:block}
  .cal .d{min-height:62px;font-size:10px}.ev{font-size:10px}}
 .stp{margin-top:8px}.stp>b{font-size:13px;color:#5b6168}.stp .btns{margin-top:4px}
@@ -433,17 +433,39 @@ const IC = {
  send: '<path d="M21.5 3 10 14.5M21.5 3l-7 18-4.5-6.5L3 10l18.5-7z"/>',
  save: '<path d="M6 3h12v18l-6-4.5L6 21z"/>'};
 const ico = (k, t) => `<span class="i"><svg viewBox="0 0 24 24">${IC[k]}</svg><small>${t}</small></span>`;
+const PVURL = {}, PVLOAD = {};
+async function loadPv(pid, n) {
+  if (PVLOAD[pid] || PVURL[pid]) return;
+  try {
+    const parts = [];
+    for (let i = 0; i < n; i++) {
+      PVLOAD[pid] = `${Math.round(i / n * 100)}%`; draw();
+      const r = await rpc("board_preview_get", {account: LOGIN.a, password: LOGIN.p, pid, n: i});
+      if (!r || !r.ok) throw new Error((r && r.error) || "讀不到");
+      parts.push(r.data);
+    }
+    const bin = atob(parts.join("")), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    PVURL[pid] = URL.createObjectURL(new Blob([u8], {type: "video/mp4"}));
+  } catch (e) { alert("影片讀不到，網路好了再按一次"); }
+  delete PVLOAD[pid]; draw();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (!b) return; const [pid, n] = b.dataset.pv.split("|"); loadPv(pid, +n); });
 function player(vs, id) {
   if (!vs || !vs.length) return `<p class="mut">（成片還沒放進完成品，放了這裡就能直接播）</p>`;
   const k = Math.min(VSEL[id] || 0, vs.length - 1), v = vs[k];
   const drive = /^[\w-]{10,}$/.test(v.id) ? `https://drive.google.com/file/d/${v.id}/preview` : "";
-  const media = v.src ? `<video src="${esc(v.src)}" controls playsinline preload="metadata" data-drive="${esc(drive)}"></video>`
+  // 正式版：縮小版放看板雲端，按了才下載、不用登 Google（Tae 12-16 選 B）；沒有才用 Drive
+  const pv = WEB && v.pv && v.pv.id, got = pv && PVURL[v.pv.id];
+  const media = got ? `<video src="${got}" controls playsinline autoplay data-drive="${esc(drive)}"></video>`
+    : pv ? `<button type="button" class="pvb" data-pv="${esc(v.pv.id)}|${esc(v.pv.n)}">${PVLOAD[v.pv.id] ? `載入中 ${PVLOAD[v.pv.id]}` : "▶ 播放"}</button>`
+    : v.src ? `<video src="${esc(v.src)}" controls playsinline preload="metadata" data-drive="${esc(drive)}"></video>`
     : drive ? `<iframe src="${drive}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="成片"></iframe>` : "";
   return `<div class="phw"><div class="ph"><div class="isl"></div><div class="scr">${media}
      <div class="ig" aria-hidden="true">${ico("heart", "讚")}${ico("cmt", "留言")}${ico("send", "分享")}${ico("save", "儲存")}</div>
      <div class="cap"><b>試了再說</b> ${esc(nm(id))}</div></div></div>
    ${vs.length > 1 ? `<div class="btns" style="justify-content:center">${vs.map((x, j) => `<button class="btn" aria-pressed="${j === k}" data-ver="${esc(id)}|${j}">${esc(x.name.replace(/^.*?(第\d+版)$/, "$1"))}</button>`).join("")}</div>` : ""}
-   <p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(v.name)}・${esc(v.at)}${v.src ? "" : drive ? `｜<a href="https://drive.google.com/file/d/${v.id}/view" target="_blank" rel="noopener">播不出來？在 Drive 開</a>` : ""}</p></div>`;
+   <p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(v.name)}・${esc(v.at)}${v.src || (WEB && v.pv) ? "" : drive ? `｜<a href="https://drive.google.com/file/d/${v.id}/view" target="_blank" rel="noopener">播不出來？在 Drive 開</a>` : ""}</p></div>`;
 }
 document.addEventListener("error", e => { const v = e.target; if (v.tagName === "VIDEO" && v.dataset.drive) v.outerHTML = `<iframe src="${v.dataset.drive}" allow="autoplay; fullscreen" allowfullscreen title="成片"></iframe>`; }, true);
 
