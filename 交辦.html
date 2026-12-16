@@ -22,6 +22,9 @@ main{max-width:1200px;margin:0 auto;padding:16px 16px 60px}
 .log li{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid #e6e6e1}
 .log .d{color:var(--mut)}.log .todo{color:#9aa0a6}.log b{font-weight:900}
 details.how{border:0;padding:0;margin-top:8px}
+.pl{margin:10px 0}.pl iframe{display:block;width:100%;max-width:360px;aspect-ratio:9/16;max-height:70vh;border:2px solid #141414;border-radius:10px;background:#000;margin:6px auto}
+.pl select{width:100%}.pl a{display:block;text-align:center;font-size:13px;font-weight:700;color:#1f5fbf}.pln{margin:0;font-weight:800;font-size:14px}
+
 /* 對話框（Tae 12-15「用 A 可以」）：選跟誰講、點畫面帶秒數、說要改哪裡 */
 .cht{margin-top:12px;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;background:#fff}
 .cht h4{margin:0 0 8px;font-size:15px}
@@ -265,10 +268,22 @@ function card(x) {
     <p class="meta">${x.src ? `素材：${esc(x.src)}｜` : ""}${x.files > 1 ? `${x.files} 支影片｜` : ""}${x.due ? `${esc(x.due)} 要` : ""}</p>
     <ol class="steps">${dots}</ol>
     <p class="now-t">現在：${x.done ? "交回給你了" : esc(x.stepName)}</p>
-    ${x.last ? `<p class="last">最後動作：<b>${esc(x.last)}</b></p>` : ""}${view(x.view)}${act}${chat(x)}
+    ${x.last ? `<p class="last">最後動作：<b>${esc(x.last)}</b></p>` : ""}${player(x.videos, VER[x.id])}${view(x.view)}${act}${x.videos && x.videos.length ? `<p class="last">要改哪裡：到「辦公室」頁籤跟剪輯師說。</p>` : ""}
     ${(x.log || []).length ? `<details class="how"><summary>看過程</summary><ol class="log">${x.log.map(l => `<li class="${l.ok ? "" : "todo"}"><span class="d">${esc(l.date || (l.ok ? "" : "還沒"))}</span><span><b>${esc(l.who)}</b>　${esc(l.what)}</span></li>`).join("")}</ol></details>` : ""}</article>`;
 }
-/* ---- 對話框 ---- */
+function keepPl(root, fn) { const old = {}; root.querySelectorAll(".pl iframe").forEach(f => old[f.src] = f); fn(); root.querySelectorAll(".pl iframe").forEach(f => { const o = old[f.src]; if (o) f.replaceWith(o); }); }   // 資料更新時正在播的片不要重來
+/* 直接播成片（Tae 12-15）：Drive 完成品/<ID>/ 的檔，用 Drive 的播放器；要用有權限的 Google 帳號登入 */
+function player(vs, pick) {
+  if (!vs || !vs.length) return "";
+  const v = vs.find(x => x.id === pick) || vs[0], ok = /^[\w-]{10,}$/.test(v.id);
+  if (!ok) return "";
+  return `<div class="pl">${vs.length > 1 ? `<select data-ver aria-label="看哪一版">${vs.map(x => `<option value="${esc(x.id)}"${x.id === v.id ? " selected" : ""}>${esc(x.name)}（${esc(x.at)}）</option>`).join("")}</select>` : `<p class="pln">${esc(v.name)}（${esc(v.at)}）</p>`}
+    <iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen" allowfullscreen title="成片 ${esc(v.name)}" loading="lazy"></iframe>
+    <a href="https://drive.google.com/file/d/${v.id}/view" target="_blank" rel="noopener">播不出來？在 Drive 開</a></div>`;
+}
+const VER = {};
+$("#list").addEventListener("change", e => { const s = e.target.closest("[data-ver]"); if (!s) return; const c = s.closest("[data-card]"); VER[c.dataset.card] = s.value; const x = (D.items || []).find(i => i.id === c.dataset.card); c.querySelector(".pl").outerHTML = player(x.videos, s.value); });
+/* ---- 對話框（舊：12-15 移到辦公室頁籤）---- */
 const CKEY = "tif-chat-sent", CH = {};   // CH[id] = {role, t}
 let CSENT = {}; try { CSENT = JSON.parse(localStorage.getItem(CKEY) || "{}"); } catch (e) {}
 function chat(x) {
@@ -323,7 +338,7 @@ function render() {
   const rank = x => x.wait ? 0 : x.done ? 2 : 1;   // 等你的排最前面、交回的排最後
   const items = mine.filter(GROUPS.find(g => g[0] === FLT)[2]).sort((a, b) => rank(a) - rank(b));
   const open = [...box.querySelectorAll("details.how[open]")].map(e => e.closest("[data-card]").dataset.card);   // 自動更新時「看過程」開著的照樣開著
-  box.innerHTML = items.length ? items.map(card).join("") + `<p class="hint">資料時間：${esc(D.generated)}${PV ? "" : "（開著每分鐘自己更新）"}</p>` : `<p class="empty">${mine.length ? "這一類現在沒有。" : "還沒有交辦。"}</p>`;
+  keepPl(box, () => {box.innerHTML = items.length ? items.map(card).join("") + `<p class="hint">資料時間：${esc(D.generated)}${PV ? "" : "（開著每分鐘自己更新）"}</p>` : `<p class="empty">${mine.length ? "這一類現在沒有。" : "還沒有交辦。"}</p>`; });
   open.forEach(id => { const c = box.querySelector(`[data-card="${CSS.escape(id)}"] details.how`); if (c) c.open = true; });
 }
 $("#flt").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { FLT = b.dataset.f; render(); } });
