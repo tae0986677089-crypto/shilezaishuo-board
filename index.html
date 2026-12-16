@@ -465,7 +465,15 @@ function urgentSteps(no) {
 }
 function weekCards() {
   const P = D.picks || {};
-  return `<div class="grid2">${(P.items || []).map(i => { const other = (i.picks || {})[ME === "Tae" ? "Steven" : "Tae"], vid = (i.angles || []).find(a => a.first) || (i.angles || [])[0];
+  // 選過的收起來，改列開了哪些題號（Tae 12-16「選過的東西就會消失…讓我們知道開始已經開始動作了」）
+  const done = i => (i.opened || []).length || Object.keys(i.picks || {}).length || PICK[i.no];
+  const gone = (P.items || []).filter(done), todo = (P.items || []).filter(i => !done(i));
+  const sid = id => `T${short(id)}`;
+  const went = gone.length ? `<section class="card" style="margin-bottom:12px"><h3>選過的 ${gone.length} 則：已經送出去做了</h3><ul style="margin:6px 0 0;padding-left:1.2em">${gone.map(i => {
+      const o = i.opened || [], 不 = PICK[i.no] === "不要" || Object.values(i.picks || {}).some(p => p && p.say === "不要");
+      const what = 不 ? "不做" : o.length ? o.map(x => `<b>${esc(sid(x.id))}</b> ${esc(x.type)}${x.wait ? "（候補：在做的題滿 7 則，空出位子就開工）" : "（開題了，CEO 派研究員）"}`).join("、") : "送出了，5 分鐘內開題";
+      return `<li style="margin:4px 0">${esc(i.short || pno(i.no))}｜${esc(i.title)} → ${what}</li>`; }).join("")}</ul><p class="sub" style="margin-top:6px">開了的題號在「案件」看得到走到哪一棒；按錯了在那題的房間跟 CEO 說。</p></section>` : "";
+  return went + `<div class="grid2">${todo.map(i => { const other = (i.picks || {})[ME === "Tae" ? "Steven" : "Tae"], vid = (i.angles || []).find(a => a.first) || (i.angles || [])[0];
      return `<div class="card${PICK[i.no] || (i.picks || {})[ME] ? "" : " you"}"><p class="sub" style="margin:0 0 2px">${i.new ? '<b style="color:var(--r)">今天新的</b>' : `${esc((i.day || "").slice(5).replace("-", "/"))} 找的`}・${i.until === "長青" ? "不會過期" : i.left <= 1 ? `<b>${i.left <= 0 ? "今天" : "明天"}過期</b>` : `還能放 ${esc(i.left)} 天`}・建議排第 ${esc(i.order || "-")}</p><h3>${esc(i.short || pno(i.no))}｜${esc(i.title)}</h3>
       ${vid ? `<p style="margin:6px 0 0;font-weight:800">影片會叫：「${esc(vid.title)}」<span class="kind" style="margin-left:4px">${esc(vid.type)}</span></p>` : ""}
       <div class="three"><span><b>給誰</b>${esc(i.forWho)}</span><span><b>他的困擾</b>${esc(i.pain)}</span><span><b>為什麼現在拍</b>${esc(i.why)}</span><span><b>我們會測</b>${esc(i.test)}</span></div>
