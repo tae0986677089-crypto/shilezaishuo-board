@@ -359,12 +359,21 @@ function daily() {
    ${W.stock ? `<p class="sub" style="margin-top:8px"><b>庫存：</b>${esc(W.stock)}</p>` : ""}</section>`;
 }
 // 首頁最上面：CEO 回你了 N 則，點了進那一間（Tae 12-16）；背景 CEO 正在處理的也列出來
+// 等你回答：各房間最後一則是 CEO（或排程員）問你、你還沒回的（CEO 12-16 轉 Tae：「要問兩位的一律寫進看板房間」）
+function asks() {
+  const ids = [...new Set((D.talk || []).map(m => m.id === "不分題" ? "CEO" : m.id))];
+  return ids.map(k => { const th = thread(k), L = th[th.length - 1]; return L && !L.wait && !fromUs(L) && L.to === ME && /[？?]/.test(L.say || "") ? {k, m: L} : null; }).filter(Boolean);
+}
 function replies() {
-  const U = unread(), by = {};
+  const A = asks(), Q = new Set(A.map(a => a.k));
+  const qa = A.length ? `<section class="card" style="margin:12px 0;border-color:var(--r)"><h3 style="margin:0 0 6px;color:var(--r)">等你回答 ${A.length} 題</h3>
+    <ul style="margin:0;padding-left:1.1em">${A.map(({k, m}) => `<li style="margin:8px 0"><button type="button" class="btn go" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}：去回答</button><br>${esc(m.from)} 問：${esc(m.say)}</li>`).join("")}</ul>
+    <p class="sub" style="margin:6px 0 0">在那題的房間回一句，CEO 1 分鐘內接著做，會先回「收到，開始做…」。</p></section>` : "";
+  const U = unread().filter(m => !Q.has(m.id === "不分題" ? "CEO" : m.id)), by = {};
   U.forEach(m => { const k = m.id === "不分題" ? "CEO" : m.id; (by[k] = by[k] || []).push(m); });
   const ks = Object.keys(by), q = BG.queue.filter(id => !by[id]);
-  if (!ks.length && !q.length) return "";
-  return `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${ks.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">CEO 回你了 ${U.length} 則</h3>
+  if (!ks.length && !q.length) return qa;
+  return qa + `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${ks.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">CEO 回你了 ${U.length} 則</h3>
     <ul style="margin:0;padding-left:1.1em">${ks.map(k => { const L = by[k][by[k].length - 1]; return `<li style="margin:6px 0"><button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${esc(L.say)}</li>`; }).join("")}</ul>` : ""}
     ${q.length ? `<p class="sub" style="margin:8px 0 0">CEO ${BG.running ? "正在處理" : "1 分鐘內開始處理"}：${q.map(id => esc(id === "不分題" ? "CEO" : lab(id))).join("、")}</p>` : ""}</section>`;
 }
@@ -630,7 +639,7 @@ function thread(id) {
 }
 function drawOffice() {
   const ALL = rooms(), R = ALL.filter(r => !ENDED(r.id)), E = ALL.filter(r => ENDED(r.id));
-  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.skip ? "不拍" : r.nu ? `<b style="color:#1f5fbf">CEO 回你了</b>｜${esc(r.last.say)}` : r.asked ? `<b style="color:#1f5fbf">你回了，${BG.queue.includes(r.id) ? "CEO 處理中" : "等 CEO"}</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.nu ? `<span class="dot" style="background:#1f5fbf">${r.nu}</span>` : r.you && !r.asked && !r.skip ? `<span class="dot">${r.you}</span>` : ""}</button>`;
+  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.skip ? "不拍" : (r.last && !fromUs(r.last) && r.last.to === ME && /[？?]/.test(r.last.say || "")) ? `<b style="color:var(--r)">等你回答</b>｜${esc(r.last.say)}` : r.nu ? `<b style="color:#1f5fbf">CEO 回你了</b>｜${esc(r.last.say)}` : r.asked ? `<b style="color:#1f5fbf">你回了，${BG.queue.includes(r.id) ? "CEO 處理中" : "等 CEO"}</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.nu ? `<span class="dot" style="background:#1f5fbf">${r.nu}</span>` : r.you && !r.asked && !r.skip ? `<span class="dot">${r.you}</span>` : ""}</button>`;
   $("#main").innerHTML = `<div class="office${ROOM ? " in" : ""}" id="off"><nav class="rooms" aria-label="案件"><p class="rsum">進行中 <b>${R.length - 1}</b> 案｜放太久 <b style="color:var(--r)">${R.filter(r => stale(r.id)).length}</b> 案｜結束的自動收起來</p><button type="button" class="rm" data-rm="__studio" aria-current="${ROOM === "__studio"}"><span class="av" style="background:#dfe9ff">AI</span><span><b>工作室：現在誰在做</b><small>${jobs().length ? jobs().length + " 件在做" : "大家都在休息"}</small></span></button>${R.map(row).join("")}
    <button type="button" class="rm" data-showend style="grid-template-columns:1fr;color:#5b6168;font-size:13px;font-weight:800">${SHOWEND ? "▾" : "▸"} 已結束 ${E.length} 間（發文了、交回了，自動關掉）</button>${SHOWEND ? E.map(row).join("") || `<p class="mut" style="padding:8px 12px;font-size:13px">還沒有。題目發文後，房間會自動移到這裡。</p>` : ""}</nav>
    <section class="chat" id="chat">${ROOM === "__studio" ? `<div class="ch-h"><button class="back" aria-label="回列表" data-back>‹</button><h3>工作室</h3></div><div class="thread" style="grid-row:2/-1;background:#fff">${studio()}</div>` : ROOM ? room(ROOM) : `<div class="thread" style="grid-row:1/-1;place-content:center;text-align:center"><p class="mut">左邊選一間。<br>新的事找 CEO；某一題要改什麼，就進那一題的房間。</p></div>`}</section></div>
@@ -751,7 +760,7 @@ function drawCal() {
 }
 
 /* ---------- 共用 ---------- */
-function badge() { const n = todo().filter(x => !x.asked).length + unread().length; document.querySelectorAll("nav.tabs button").forEach(b => { b.setAttribute("aria-current", b.dataset.tab === TAB ? "page" : "false"); b.querySelector(".b")?.remove(); });
+function badge() { const Q = new Set(asks().map(a => a.k)); const n = todo().filter(x => !x.asked).length + asks().length + unread().filter(m => !Q.has(m.id === "不分題" ? "CEO" : m.id)).length; document.querySelectorAll("nav.tabs button").forEach(b => { b.setAttribute("aria-current", b.dataset.tab === TAB ? "page" : "false"); b.querySelector(".b")?.remove(); });
   if (n) $('[data-tab="today"]').insertAdjacentHTML("beforeend", `<span class="b">${n}</span>`); }
 function draw() { ({today: drawToday, ask: drawAsk, office: drawOffice, cal: drawCal}[TAB] || drawToday)(); badge(); }
 document.addEventListener("click", e => {
