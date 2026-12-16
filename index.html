@@ -283,6 +283,15 @@ function ask(text) {
 const sent = pr => pr.then(ok => { if (!ok) alert("沒送出去，網路好了再按一次"); });
 const own = o => (String(o || "").match(/^(Tae|Steven)/) || [])[1], mine = o => !own(o) || own(o) === ME;   // 負責的是你、或沒寫／一起 → 出現在你的「今天」（Tae 12-16）
 let ME = WEB ? ({tae: "Tae", steven: "Steven"}[LOGIN.a] || "Tae") : (LS("me") || "Tae"), TAB = location.hash.slice(1) || "today", ROOM = null, ROOMTO = "CEO 分", ROOMT = "";
+// 資料更新重新載入時回到原本那一間（Tae 12-16）
+try { const k = JSON.parse(sessionStorage.getItem("tif-keep") || "null"); if (k) { TAB = k.tab || TAB; ROOM = k.room || null; sessionStorage.removeItem("tif-keep"); setTimeout(() => scrollTo(0, k.y || 0), 0); } } catch (e) {}
+window.tifKeep = () => { try { sessionStorage.setItem("tif-keep", JSON.stringify({tab: TAB, room: ROOM, y: scrollY})); } catch (e) {} };
+// CEO 回你的、你還沒看的（Tae 12-16：「看不到這個回復，也不知道他到底有沒有繼續往下做」）
+const READ = LS("read") || {};
+const fromUs = m => ["Tae", "Steven"].includes(m.from);
+const unread = id => (D.talk || []).filter(m => (id ? (id === "CEO" ? m.id === "不分題" : m.id === id) : true) && !fromUs(m) && m.to === ME && (m.at || "") > (READ[m.id === "不分題" ? "CEO" : m.id] || ""));
+const markRead = id => { const th = thread(id), L = th.filter(m => !m.wait).pop(); if (L && (READ[id] || "") < L.at) { READ[id] = L.at; LS("read", READ); } };
+const BG = D.bg || {queue: [], running: false};
 const SEEN = new Set(LS("seen") || []), DONE = LS("done") || {}, SENT = LS("sent") || [], PICK = LS("pick") || {};
 const seen = k => { SEEN.add(k); LS("seen", [...SEEN]); };
 const nm = id => { const t = D.topics.find(x => x.id === id) || D.cuts.find(x => x.id === id); return t ? (t.title || t.name || id) : id; };
@@ -349,12 +358,22 @@ function daily() {
    ${(W.miss || []).length ? `<p style="margin:10px 0 4px;font-weight:800">3 天內要發、還缺的</p><ul style="margin:0;padding-left:18px">${W.miss.map(m => `<li style="margin:3px 0">${esc(m)}</li>`).join("")}</ul>` : ""}
    ${W.stock ? `<p class="sub" style="margin-top:8px"><b>庫存：</b>${esc(W.stock)}</p>` : ""}</section>`;
 }
+// 首頁最上面：CEO 回你了 N 則，點了進那一間（Tae 12-16）；背景 CEO 正在處理的也列出來
+function replies() {
+  const U = unread(), by = {};
+  U.forEach(m => { const k = m.id === "不分題" ? "CEO" : m.id; (by[k] = by[k] || []).push(m); });
+  const ks = Object.keys(by), q = BG.queue.filter(id => !by[id]);
+  if (!ks.length && !q.length) return "";
+  return `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${ks.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">CEO 回你了 ${U.length} 則</h3>
+    <ul style="margin:0;padding-left:1.1em">${ks.map(k => { const L = by[k][by[k].length - 1]; return `<li style="margin:6px 0"><button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${esc(L.say)}</li>`; }).join("")}</ul>` : ""}
+    ${q.length ? `<p class="sub" style="margin:8px 0 0">CEO ${BG.running ? "正在處理" : "1 分鐘內開始處理"}：${q.map(id => esc(id === "不分題" ? "CEO" : lab(id))).join("、")}</p>` : ""}</section>`;
+}
 function drawToday() {
   const L = todo().map(x => { const [u, why] = urg(x); return {...x, u, why}; }).sort((a, b) => a.u - b.u || ORDER.indexOf(a.g) - ORDER.indexOf(b.g));
   const done = Object.keys(DONE).length, all = L.length + done, d = new Date(), wk = "日一二三四五六"[d.getDay()];
   let i = 0;
   const groups = UL.map(([h, s], u) => { const G = L.filter(x => x.u === u); return G.length ? `<li class="ug u${u}"><b>${h}</b> ${G.length} 件<small>${s}</small></li>${G.map(x => row(x, i++)).join("")}` : ""; }).join("");
-  $("#main").innerHTML = `<button type="button" class="askbar" data-tab="ask">＋ 交辦新的事<small>給 CEO，或直接叫剪輯師剪片</small></button>${daily()}<section class="hero"><div class="hh"><div><p class="hd">${d.getMonth() + 1}/${d.getDate()}（${wk}）${esc(ME)}</p><h2 class="ht">今天要完成 ${L.length} 件</h2>
+  $("#main").innerHTML = `<button type="button" class="askbar" data-tab="ask">＋ 交辦新的事<small>給 CEO，或直接叫剪輯師剪片</small></button>${replies()}${daily()}<section class="hero"><div class="hh"><div><p class="hd">${d.getMonth() + 1}/${d.getDate()}（${wk}）${esc(ME)}</p><h2 class="ht">今天要完成 ${L.length} 件</h2>
        <p class="hs">${L.filter(x => x.u === 0).length ? `<span class="pill u0">${L.filter(x => x.u === 0).length} 件馬上處理</span>` : ""}<span class="pill" title="要你們動手（實測、拍）的題，開題到拍完；輪播不算">在做的題 ${LOADN()}／${LOADCAP()}${LOADFULL() ? "，滿了，新選的先進候補" : `，還能開 ${LOADCAP() - LOADN()} 則`}</span></p></div>
      <div class="hp"><b>${done}</b>／${all} 做完</div></div><div class="pg"><i style="width:${all ? Math.round(done / all * 100) : 0}%"></i></div>
      <ol class="todo">${groups || `<li class="empty" style="list-style:none">今天的事都做完了。</li>`}</ol></section>
@@ -587,7 +606,7 @@ function drawWork() {
 /* ---------- 辦公室：CEO 一間＋一題一間（像 LINE） ---------- */
 const ROLES = ["CEO 分"];   // 12-16：兩位只跟 CEO 說，CEO 分給研究員／寫手／剪輯師／設計師（主線地圖 10 行、工作流程 70–72 行）   // 程式只開這 4 個（交辦剪片.py 對話角色）
 // 做完的房間自動關（Tae 12-15「處理完、走向發文，對話框就關掉」）：主線題發文了（段 ≥ 發文後）、交辦剪片交回了
-const ENDED = id => { const t = D.topics.find(x => x.id === id), c = D.cuts.find(x => x.id === id); return t ? t.stage >= 8 : c ? !!c.done : false; };
+const ENDED = id => { const t = D.topics.find(x => x.id === id), c = D.cuts.find(x => x.id === id); return t ? t.stage >= 8 || !!t.skip : c ? !!c.done : false; };
 let SHOWEND = false;
 // 最後一次有東西動到現在幾天；2 天以上算放太久（發文了、交件了的不算）
 function staleWho(id) { const t = D.topics.find(x => x.id === id), c = D.cuts.find(x => x.id === id);
@@ -598,7 +617,7 @@ function rooms() {
   const ids = [...new Set(D.topics.map(t => t.id).concat(D.cuts.map(c => c.id)))];
   const r = [{id: "CEO", name: "CEO（新的事、不屬於哪一題）", av: "CEO"}].concat(ids.map(id => ({id, name: lab(id), av: short(id)})));
   return r.map(x => { const th = thread(x.id), last = th[th.length - 1], you = x.id === "CEO" ? 0 : todo().filter(t => t.id === x.id).length;
-    return {...x, last, you, asked: !!(last && ["Tae", "Steven"].includes(last.from))}; }).sort((a, b) => (a.id === "CEO" ? -1 : b.id === "CEO" ? 1 : b.you - a.you));
+    return {...x, last, you, asked: !!(last && ["Tae", "Steven"].includes(last.from)), nu: unread(x.id).length, skip: !!(D.topics.find(t => t.id === x.id) || {}).skip}; }).sort((a, b) => (a.id === "CEO" ? -1 : b.id === "CEO" ? 1 : b.you - a.you));
 }
 function thread(id) {
   const real = D.talk.filter(m => id === "CEO" ? m.id === "不分題" || m.to === "CEO" : m.id === id);
@@ -611,17 +630,20 @@ function thread(id) {
 }
 function drawOffice() {
   const ALL = rooms(), R = ALL.filter(r => !ENDED(r.id)), E = ALL.filter(r => ENDED(r.id));
-  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.asked ? `<b style="color:#1f5fbf">你回了，等 CEO</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.you && !r.asked ? `<span class="dot">${r.you}</span>` : ""}</button>`;
+  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.skip ? "不拍" : r.nu ? `<b style="color:#1f5fbf">CEO 回你了</b>｜${esc(r.last.say)}` : r.asked ? `<b style="color:#1f5fbf">你回了，${BG.queue.includes(r.id) ? "CEO 處理中" : "等 CEO"}</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.nu ? `<span class="dot" style="background:#1f5fbf">${r.nu}</span>` : r.you && !r.asked && !r.skip ? `<span class="dot">${r.you}</span>` : ""}</button>`;
   $("#main").innerHTML = `<div class="office${ROOM ? " in" : ""}" id="off"><nav class="rooms" aria-label="案件"><p class="rsum">進行中 <b>${R.length - 1}</b> 案｜放太久 <b style="color:var(--r)">${R.filter(r => stale(r.id)).length}</b> 案｜結束的自動收起來</p><button type="button" class="rm" data-rm="__studio" aria-current="${ROOM === "__studio"}"><span class="av" style="background:#dfe9ff">AI</span><span><b>工作室：現在誰在做</b><small>${jobs().length ? jobs().length + " 件在做" : "大家都在休息"}</small></span></button>${R.map(row).join("")}
    <button type="button" class="rm" data-showend style="grid-template-columns:1fr;color:#5b6168;font-size:13px;font-weight:800">${SHOWEND ? "▾" : "▸"} 已結束 ${E.length} 間（發文了、交回了，自動關掉）</button>${SHOWEND ? E.map(row).join("") || `<p class="mut" style="padding:8px 12px;font-size:13px">還沒有。題目發文後，房間會自動移到這裡。</p>` : ""}</nav>
    <section class="chat" id="chat">${ROOM === "__studio" ? `<div class="ch-h"><button class="back" aria-label="回列表" data-back>‹</button><h3>工作室</h3></div><div class="thread" style="grid-row:2/-1;background:#fff">${studio()}</div>` : ROOM ? room(ROOM) : `<div class="thread" style="grid-row:1/-1;place-content:center;text-align:center"><p class="mut">左邊選一間。<br>新的事找 CEO；某一題要改什麼，就進那一題的房間。</p></div>`}</section></div>
    `;
-  const t = $("#th"); if (t) t.scrollTop = ROOM === "CEO" ? t.scrollHeight : 0;   // 案件從成品開始看
+  const t = $("#th"); if (t) t.scrollTop = ROOM === "CEO" || ROOMNEW ? t.scrollHeight : 0;   // 有 CEO 新回覆就直接捲到對話   // 案件從成品開始看
 }
+let ROOMNEW = false;
 function room(id) {
+  ROOMNEW = unread(id).length > 0; markRead(id);
   const th = thread(id), cut = D.cuts.find(c => c.id === id), top = D.topics.find(t => t.id === id);
   const sys = id === "CEO" ? "在這裡交辦新的事：開一題、改這週排程、問整體進度。某一題要改什麼，請到那一題的房間。"
-    : `這題現在：${top ? (top.you.length ? "等你們" + top.you.map(y => (KIND[y.kind] || [0, y.kind])[1]).join("、") : top.doing.length ? top.doing[0].who + "在做" : "還沒排") : cut ? cut.stepName : ""}。在這裡說要改什麼，點給誰；不點就由 CEO 分給對的人。`;
+    : top && top.skip ? "這題不拍了（兩位決定），步驟都跳過、排程表不排。要再拍，在這裡跟 CEO 說。"
+    : `${BG.queue.includes(id) ? (BG.running ? "CEO 收到了，正在處理。" : "CEO 收到了，1 分鐘內開始處理。") : ""}這題現在：${top ? (top.you.length ? "等你們" + top.you.map(y => (KIND[y.kind] || [0, y.kind])[1]).join("、") : top.doing.length ? top.doing[0].who + "在做" : "還沒排") : cut ? cut.stepName : ""}。在這裡說要改什麼，點給誰；不點就由 CEO 分給對的人。`;
   return `<div class="ch-h"><button class="back" aria-label="回房間列表" data-back>‹</button><span class="av${id === "CEO" ? " ceo" : ""}">${esc(id === "CEO" ? "CEO" : short(id))}</span><div><h3>${esc(id === "CEO" ? "CEO" : nm(id))}</h3><p>${esc(id === "CEO" ? "新的事、不屬於哪一題" : "T" + short(id))}</p></div></div>
    <div class="thread" id="th">${id === "CEO" ? "" : caseBody(id)}<div class="m sys">${esc(sys)}</div>
     ${th.map(m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了，1 分鐘內收件" : (m.at || "").slice(5) + (m.got ? "・收到了，等 CEO 回" : ""))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${esc(m.say)}</div>`; }).join("")}</div>
@@ -729,7 +751,7 @@ function drawCal() {
 }
 
 /* ---------- 共用 ---------- */
-function badge() { const n = todo().filter(x => !x.asked).length; document.querySelectorAll("nav.tabs button").forEach(b => { b.setAttribute("aria-current", b.dataset.tab === TAB ? "page" : "false"); b.querySelector(".b")?.remove(); });
+function badge() { const n = todo().filter(x => !x.asked).length + unread().length; document.querySelectorAll("nav.tabs button").forEach(b => { b.setAttribute("aria-current", b.dataset.tab === TAB ? "page" : "false"); b.querySelector(".b")?.remove(); });
   if (n) $('[data-tab="today"]').insertAdjacentHTML("beforeend", `<span class="b">${n}</span>`); }
 function draw() { ({today: drawToday, ask: drawAsk, office: drawOffice, cal: drawCal}[TAB] || drawToday)(); badge(); }
 document.addEventListener("click", e => {
@@ -801,7 +823,7 @@ else if (window.TIF_LOGIN) {
     if (!d || d.error || !d.home || !d.home.v2) return window.tifFail && window.tifFail(d && d.error || "down");
     window.tifReady && window.tifReady(); start(d.home.v2);
     const gen0 = d.home.v2.generated, busy = () => /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "");
-    const check = () => rpc("board_version", {account: LG.a, password: LG.p}).then(v => { if (v && v.ok && v.generated && v.generated !== d.home.generated && !busy()) location.reload(); }).catch(() => {});
+    const check = () => rpc("board_version", {account: LG.a, password: LG.p}).then(v => { if (v && v.ok && v.generated && v.generated !== gen0 && !busy()) { window.tifKeep && window.tifKeep(); location.reload(); } }).catch(() => {});
     setInterval(() => { if (!document.hidden) check(); }, 60000);
   }).catch(() => window.tifFail && window.tifFail("down"));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
