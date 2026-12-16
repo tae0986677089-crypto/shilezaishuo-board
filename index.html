@@ -103,7 +103,7 @@
   });
 })();
 </script>
-<title>看板測試版｜試了再說</title>
+<title>看板｜試了再說</title>
 <!-- 測試版（Tae 12-15）：5 個頁籤各做一件事。真資料、按鈕不會真的送出。正式看板在 網址版/，沒動。 -->
 <style>
 :root{--ink:#141414;--mut:#5b6168;--y:#ffd84a;--ai:#dfe9ff;--r:#e3000b;--g:#14804a;--bg:#f4f3ee;--line:#dfe1e4}
@@ -265,7 +265,7 @@ h2 small{font-size:13px;color:var(--mut);font-weight:600}
 </style>
 </head>
 <body>
-<div class="top"><div class="in"><h1>試了再說 看板</h1><span class="tag">測試版</span>
+<div class="top"><div class="in"><h1>試了再說 看板</h1>
  <div class="me" role="group" aria-label="我是誰"><button type="button" data-me="Tae" aria-pressed="true">Tae</button><button type="button" data-me="Steven" aria-pressed="false">Steven</button></div></div>
  <nav class="tabs" aria-label="頁籤"><button type="button" data-tab="today">今天</button><button type="button" data-tab="ask">交辦</button><button type="button" data-tab="office">案件</button><button type="button" data-tab="cal">行事曆</button></nav></div>
 <main id="main"></main>
@@ -356,7 +356,7 @@ function drawToday() {
      <div class="hp"><b>${done}</b>／${all} 做完</div></div><div class="pg"><i style="width:${all ? Math.round(done / all * 100) : 0}%"></i></div>
      <ol class="todo">${groups || `<li class="empty" style="list-style:none">今天的事都做完了。</li>`}</ol></section>
    ${company()}
-   <p class="foot">測試版：按了只記在這台，不會真的送出</p>`;
+   `;
 }
 // 總窗口：新的事、臨時的事都丟這裡，CEO 判斷給哪個部門
 let ATT = [];   // 這次要一起送的檔案（測試版只留在這台）
@@ -386,7 +386,7 @@ function micToggle() {
 }
 function addFiles(list) {
   [...list].forEach(f => { const a = {name: f.name || "貼上的圖片", ext: (f.name || "img").split(".").pop().toUpperCase().slice(0, 4), size: f.size};
-    if (f.size > 25e6) { MICMSG = `「${a.name}」超過 25MB，測試版先不收`; return; }
+    if (f.size > 25e6) { MICMSG = `「${a.name}」超過 25MB，先不收`; return; }
     if (/^image\//.test(f.type)) { const rd = new FileReader(); rd.onload = () => { a.img = rd.result; DRAFT = ($("#hqta") || {}).value || DRAFT; draw(); }; rd.readAsDataURL(f); }
     ATT.push(a); });
   DRAFT = ($("#hqta") || {}).value || DRAFT; draw();
@@ -574,7 +574,7 @@ function drawOffice() {
   $("#main").innerHTML = `<div class="office${ROOM ? " in" : ""}" id="off"><nav class="rooms" aria-label="案件"><p class="rsum">進行中 <b>${R.length - 1}</b> 案｜放太久 <b style="color:var(--r)">${R.filter(r => stale(r.id)).length}</b> 案｜結束的自動收起來</p><button type="button" class="rm" data-rm="__studio" aria-current="${ROOM === "__studio"}"><span class="av" style="background:#dfe9ff">AI</span><span><b>工作室：現在誰在做</b><small>${jobs().length ? jobs().length + " 件在做" : "大家都在休息"}</small></span></button>${R.map(row).join("")}
    <button type="button" class="rm" data-showend style="grid-template-columns:1fr;color:#5b6168;font-size:13px;font-weight:800">${SHOWEND ? "▾" : "▸"} 已結束 ${E.length} 間（發文了、交回了，自動關掉）</button>${SHOWEND ? E.map(row).join("") || `<p class="mut" style="padding:8px 12px;font-size:13px">還沒有。題目發文後，房間會自動移到這裡。</p>` : ""}</nav>
    <section class="chat" id="chat">${ROOM === "__studio" ? `<div class="ch-h"><button class="back" aria-label="回列表" data-back>‹</button><h3>工作室</h3></div><div class="thread" style="grid-row:2/-1;background:#fff">${studio()}</div>` : ROOM ? room(ROOM) : `<div class="thread" style="grid-row:1/-1;place-content:center;text-align:center"><p class="mut">左邊選一間。<br>新的事找 CEO；某一題要改什麼，就進那一題的房間。</p></div>`}</section></div>
-   <div class="note" style="margin-top:12px"><b>這個對話框怎麼試：</b>測試版按「送出」只記在這台手機，不會真的送。要真的試，下一步是用一支真的剪片走一遍：你在那題的房間說「0:12 字卡太快」→ 這台 Mac 1 分鐘內叫剪輯師（背景的 Claude）照著改 → 新版出現在同一間、也出現在「今天」。這一步要開「自動接棒」，要兩位同意才開。</div>`;
+   `;
   const t = $("#th"); if (t) t.scrollTop = ROOM === "CEO" ? t.scrollHeight : 0;   // 案件從成品開始看
 }
 function room(id) {
@@ -583,7 +583,7 @@ function room(id) {
     : `這題現在：${top ? (top.you.length ? "等你們" + top.you.map(y => (KIND[y.kind] || [0, y.kind])[1]).join("、") : top.doing.length ? top.doing[0].who + "在做" : "還沒排") : cut ? cut.stepName : ""}。在這裡說要改什麼，點給誰；不點就由 CEO 分給對的人。`;
   return `<div class="ch-h"><button class="back" aria-label="回房間列表" data-back>‹</button><span class="av${id === "CEO" ? " ceo" : ""}">${esc(id === "CEO" ? "CEO" : short(id))}</span><div><h3>${esc(id === "CEO" ? "CEO" : nm(id))}</h3><p>${esc(id === "CEO" ? "新的事、不屬於哪一題" : "T" + short(id))}</p></div></div>
    <div class="thread" id="th">${id === "CEO" ? "" : caseBody(id)}<div class="m sys">${esc(sys)}</div>
-    ${th.map(m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了（測試版不會真的送）" : (m.at || "").slice(5))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${esc(m.say)}</div>`; }).join("")}</div>
+    ${th.map(m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了，等回覆" : (m.at || "").slice(5))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${esc(m.say)}</div>`; }).join("")}</div>
    ${ENDED(id) ? `<div class="comp"><p class="mut" style="margin:0">這間已結束（發文了或交回了），只能看。要再改，到 CEO 那間說。</p></div>` : `<div class="comp">${id === "CEO" ? "" : `<p class="mut" style="margin:0 0 4px;font-size:12px">你說的都先到 CEO：改方向的退研究員改重點，改句子的給寫手。</p><div class="to" style="display:none">給：${ROLES.map(r => `<button type="button" data-to="${r}" aria-pressed="${r === ROOMTO}">${r}</button>`).join("")}</div>`}
     <div class="row">${cut ? `<input id="tt" placeholder="第幾秒" inputmode="numeric" value="${esc(ROOMT)}">` : ""}<textarea id="ta" placeholder="${id === "CEO" ? "例：幫我開一題：Claude skill 商店" : cut ? "例：字卡太快，留久一點" : "例：開頭換成先秀結果"}"></textarea><button class="btn go" data-send>送出</button></div></div>`}`;
 }
@@ -637,7 +637,7 @@ function drawAsk() {
 function cutForm() {
   const L = D.styleLib || {styles: [], types: []};
   const f = (n, h, body, hint) => `<div class="fq"><p class="fh"><span class="fn">${n}</span>${h}${hint ? `<small>${hint}</small>` : ""}</p>${body}</div>`;
-  if (CFOK) return `<section class="hq"><h3>送出了</h3><p>${esc(CFOK)}</p><p class="mut">測試版：只記在這台，不會真的送。正式版：CEO 收、開一個案件，導演先寫 A／B 給你選。</p><div class="btns"><button class="btn go" data-cfnew>再交辦一支</button><button class="btn" data-go="office" data-room="CEO">去案件看</button></div></section>`;
+  if (CFOK) return `<section class="hq"><h3>送出了</h3><p>${esc(CFOK)}</p><p class="mut">CEO 收、開一個案件，導演先寫 A／B 給你選。</p><div class="btns"><button class="btn go" data-cfnew>再交辦一支</button><button class="btn" data-go="office" data-room="CEO">去案件看</button></div></section>`;
   return `<section class="hq cf">
     ${f(1, "哪一種片？", `<div class="ops sty">${opt("type", "讓導演判斷", "讓導演判斷", "看完素材再定")}${L.types.map(x => opt("type", x.name, x.name, x.name === "Vlog" ? "日常、出遊、旅遊都算（旅遊先併在這）" : x.say.slice(0, 34))).join("")}</div>`)}
     ${f(2, "素材在哪？", `<textarea data-cft="src" rows="2" placeholder="貼 Drive 連結，或寫「Steven 素材／12-16 ○○」">${esc(cfv("src"))}</textarea>
