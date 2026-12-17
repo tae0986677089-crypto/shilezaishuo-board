@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- 網址版（GitHub Pages）才有：頁面不含資料和密碼。打開先登入（帳號＋密碼，2026-12-01 Tae），這支手機會記住；
      同一個帳號連錯 5 次鎖 15 分鐘（Supabase board_login 管）。右下角「登出」清掉這支手機記住的。 -->
+<!-- 裝成 App＋通知（Tae 12-17「好 可以」）：手機、iPad 加入主畫面、Mac 加入 Dock；右下角「開通知」，CEO 做好了、等你回答、等總窗口做會跳通知（工具/推播.py 送） -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="試了再說">
+<meta name="theme-color" content="#111111">
 <style>
 #gate{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:16px;background:#05090f}
 #gate form{width:min(360px,100%);border:1px solid #1d3a4a;background:#08121b;padding:26px 22px;font:14px/1.6 system-ui,-apple-system,"PingFang TC",sans-serif;color:#cfe6f2;position:relative}
@@ -90,8 +97,60 @@
       document.body.appendChild(box);
       document.getElementById("cpw").onclick = changePw;
       document.getElementById("lo").onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+      pushSetup(box);
     }
   };
+  // ── 裝成 App＋通知（Tae 12-17）──
+  var PUB = "BJln428kcybcemR0mKFrlVLZm6ukFd6Cf4n2eKcBShBMuM_po-4XY97RwsLIVl30Rn2x5YsFTveE5Z93gKWcxVo";
+  var swReady = ("serviceWorker" in navigator) ? navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }) : null;
+  function u8(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  function b64u(buf) { var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function isApp() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function canPush() { return !!(swReady && window.PushManager && window.Notification); }
+  function saveSub(sub, on) {
+    return fetch(window.TIF_SB + "/rest/v1/rpc/board_push_sub", {method: "POST", cache: "no-store",
+      headers: {apikey: window.TIF_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify({account: me.a, password: me.p, endpoint: sub.endpoint, p256dh: b64u(sub.getKey("p256dh")), auth: b64u(sub.getKey("auth")), ua: navigator.userAgent.slice(0, 200), on: on})})
+      .then(function (r) { return r.json(); });
+  }
+  function popup(title, html) {
+    var g = document.createElement("div"); g.id = "gate"; document.body.appendChild(g);
+    g.innerHTML = '<form><button type="button" class="x" aria-label="關閉">✕</button><b>' + title + '</b><div style="font-size:14px;line-height:1.8">' + html + '</div></form>';
+    g.querySelector(".x").onclick = function () { g.remove(); };
+    g.querySelector("form").onsubmit = function (e) { e.preventDefault(); };
+  }
+  function howInstall() {
+    popup("裝成 App", isIOS()
+      ? "<p>1. 用 <b style='display:inline;font-size:14px'>Safari</b> 打開這頁<br>2. 按下面的「分享」鈕（方框加往上箭頭）<br>3. 選「加入主畫面」→ 新增<br>4. 從主畫面的「試了再說」打開，登入一次<br>5. 右下角按「開通知」→ 允許</p><p>iPhone、iPad 要 iOS 16.4 以上才收得到通知。</p>"
+      : "<p><b style='display:inline;font-size:14px'>Mac Safari</b>：上面選單「檔案」→「加入 Dock」。<br><b style='display:inline;font-size:14px'>Chrome</b>：網址列右邊的「安裝」圖示（或選單 →「投放、儲存及分享」→「安裝網頁應用程式」）。</p><p>裝好從 Dock 打開，右下角按「開通知」→ 允許。</p>");
+  }
+  function pushSetup(box) {
+    if (!isApp()) { var ib = document.createElement("button"); ib.type = "button"; ib.textContent = "裝成 App"; ib.onclick = howInstall; box.insertBefore(ib, box.firstChild); }
+    if (!canPush()) return;   // iPhone 沒加入主畫面時沒有推播，按「裝成 App」看怎麼裝
+    var nb = document.createElement("button"); nb.type = "button"; nb.id = "notif"; nb.textContent = "開通知"; box.insertBefore(nb, box.firstChild);
+    swReady.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub && Notification.permission === "granted") { nb.textContent = "通知已開"; saveSub(sub, true).catch(function () {}); }
+        nb.onclick = function () {
+          reg.pushManager.getSubscription().then(function (cur) {
+            if (cur && Notification.permission === "granted") {
+              if (!confirm("這台的通知要關掉嗎？")) return;
+              return saveSub(cur, false).then(function () { return cur.unsubscribe(); }).then(function () { nb.textContent = "開通知"; });
+            }
+            nb.textContent = "開通知中…";
+            return Notification.requestPermission().then(function (p) {
+              if (p !== "granted") { nb.textContent = "開通知"; popup("通知沒開", "<p>這台沒允許通知。到系統設定的「通知」裡找「試了再說」或瀏覽器，打開允許再按一次。</p>"); return; }
+              return reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8(PUB)}).then(function (s) { return saveSub(s, true); }).then(function (d) {
+                if (d && d.ok) { nb.textContent = "通知已開"; popup("通知開好了", "<p>之後 CEO 回「做好了」、有「等你回答」、有「等總窗口做」，這台會跳通知。「收到」不會吵你。</p>"); }
+                else { nb.textContent = "開通知"; popup("沒開成", "<p>" + (d && d.error === "locked" ? "帳號鎖住了，15 分鐘後再試。" : "登入的密碼不對，登出再登入一次。") + "</p>"); }
+              });
+            });
+          }).catch(function (e) { nb.textContent = "開通知"; popup("沒開成", "<p>暫時連不上推播服務，等一下再按一次。（" + String(e && e.message || e).slice(0, 80) + "）</p>"); });
+        };
+      });
+    }).catch(function () { nb.remove(); });
+  }
   window.tifFail = function (why) {
     var a = me && me.a;
     try { localStorage.setItem(KEY, JSON.stringify({a: a || ""})); } catch (e) {}
