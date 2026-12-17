@@ -185,7 +185,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-ap
 .top h1{margin:0;font-size:18px}.top .tag{background:var(--y);color:var(--ink);border-radius:999px;padding:0 8px;font-size:12px;font-weight:900}
 .top .me{margin-left:auto;display:flex;gap:4px}.top .me button{font:inherit;font-size:13px;font-weight:800;border:2px solid #fff;background:none;color:#fff;border-radius:999px;padding:2px 10px;cursor:pointer}
 .top .me button[aria-pressed=true]{background:#fff;color:var(--ink)}
-nav.tabs{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 10px 8px}
+nav.tabs{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:0 10px 8px}
 nav.tabs button{font:inherit;font-weight:900;font-size:15px;border:0;border-radius:10px;background:#2c2d30;color:#ddd;min-height:42px;cursor:pointer;position:relative}
 nav.tabs button[aria-current=page]{background:var(--y);color:var(--ink)}
 nav.tabs .b{position:absolute;top:3px;right:6px;background:var(--r);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;line-height:17px}
@@ -202,6 +202,10 @@ h2 small{font-size:13px;color:var(--mut);font-weight:600}
 .card.unread::before{content:"未讀";position:absolute;top:-9px;right:10px;background:var(--r);color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:0 7px}
 .card h3{margin:0;font-size:16px;line-height:1.35}
 .card .sub{color:var(--mut);font-size:14px;margin:2px 0 0}
+.ads .al{margin:4px 0;font-size:15px;font-weight:700}.ads .al.red,.ads.hot h3{color:var(--r)}.ads.hot{box-shadow:0 0 0 3px var(--r)}
+.adt{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.adt th,.adt td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:right}.adt th:first-child,.adt td:first-child{text-align:left}
+.fun{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.fun span{flex:1 1 90px;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:6px;text-align:center;font-size:12px}.fun b{display:block;font-size:20px}
+.adf{display:flex;gap:6px;flex-wrap:wrap;align-items:end}.adf label{font-size:13px;font-weight:700}.adf input{width:84px;font-size:16px;padding:6px;border:2px solid var(--ink);border-radius:8px}
 .kind{display:inline-block;font-size:12px;font-weight:900;border-radius:6px;padding:0 6px;margin-right:4px;background:#eee;vertical-align:1px}
 .kind.k1{background:#ffe7ef}.kind.k2{background:#e3f5ea}.kind.k3{background:#dfe9ff}.kind.k4{background:#fff3c4}
 .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -299,6 +303,47 @@ h2 small{font-size:13px;color:var(--mut);font-weight:600}
 .rn{margin-top:12px;border-top:2px dashed #ccc;padding-top:8px;font-size:14px}.rn ul{margin:4px 0;padding-left:18px}.rn details{margin-top:6px}.rn summary{cursor:pointer;font-weight:800}
 @media(max-width:760px){.ht{font-size:23px}.tb{padding-left:4px}.say{font-size:19px}}
 .cs .sec{margin:14px 0 6px;font-size:16px;border-bottom:2px solid var(--ink);padding-bottom:2px}.cs .sec small{font-size:12px;color:var(--mut);font-weight:600}
+.nx{margin:6px 0 0;font-size:15px}.nx b{margin-right:6px}
+.ys{border:3px solid var(--r);border-radius:12px;padding:8px 10px;margin:10px 0;background:#fff}.ys>b{color:var(--r);font-size:15px}.ys p{margin:4px 0 6px;font-size:17px;font-weight:800}
+.bf{margin:6px 0;display:grid;gap:6px}.bf div{background:#fafafa;border:1px solid #ddd;border-radius:8px;padding:6px 10px;font-size:15px;line-height:1.55}.bf b{display:block;font-size:13px;color:#5b6168}
+.pk{display:block;font-size:12px;color:#5b6168;margin-top:2px;line-height:1.4;white-space:normal;overflow:visible}
+.pf{max-width:900px;margin:0 auto}.pf .card{margin:10px 0}.pf h3{margin:0 0 4px}
+/* 成效頁籤：黑金玻璃（Tae 12-18 晚）；只在 .pf2 裡面，不動看板其他頁 */
+.pf2{--pi:#f4efe3;--pm:#9d978a;--pg:#d8b56a;color:var(--pi);margin:0;padding:18px 14px 30px;border-radius:18px;min-height:80vh;position:relative;overflow:hidden;
+ background:#09090b;background-image:radial-gradient(55vmax 45vmax at 100% 0%,rgba(216,181,106,.24),transparent 62%),radial-gradient(50vmax 42vmax at 0% 100%,rgba(216,181,106,.18),transparent 62%),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:auto,auto,48px 48px,48px 48px}
+.pf2 .g{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.018));border:1px solid rgba(255,255,255,.10);border-radius:18px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 12px 32px rgba(0,0,0,.35)}
+.pf2 .pfh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}.pf2 .pfh h2{font-size:22px;margin:0;color:var(--pi)}.pf2 .pfh h2 span{color:var(--pg)}
+.pf2 button{font:inherit;color:var(--pi);cursor:pointer;margin:0;min-height:0;box-shadow:none}
+.pf2 .chips,.pf2 .seg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pf2 .seg{padding:4px;border-radius:999px}
+.pf2 .chips button,.pf2 .seg button,.pf2 .note button,.pf2 .adf2 button{font-size:13px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);border-radius:999px;padding:4px 12px}
+.pf2 .seg button{border-color:transparent;background:none;padding:6px 18px;font-size:14px}
+.pf2 .chips button[aria-pressed=true],.pf2 .seg button[aria-pressed=true]{background:rgba(216,181,106,.16);border-color:rgba(216,181,106,.7);color:#fff3d6}
+.pf2 .sep{width:1px;height:18px;background:rgba(255,255,255,.15);margin:0 4px}
+.pf2 .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.pf2 .cards.six{grid-template-columns:repeat(6,1fr);margin-top:12px}
+.pf2 .kc{text-align:left;padding:14px;position:relative;overflow:hidden;display:block;width:100%}
+.pf2 .kc::before{content:"";position:absolute;left:14px;right:14px;top:0;height:2px;background:var(--c);opacity:0;border-radius:2px}
+.pf2 .kc[aria-pressed=true]{border-color:color-mix(in srgb,var(--c) 70%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent),0 10px 30px color-mix(in srgb,var(--c) 18%,transparent)}.pf2 .kc[aria-pressed=true]::before{opacity:1}
+.pf2 .kc[disabled]{cursor:default}.pf2 .kc small{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--pm)}.pf2 .kc small i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pf2 .kc b{display:block;font-size:27px;line-height:1.3;font-variant-numeric:tabular-nums;margin-top:2px}.pf2 .kc em{font-style:normal;font-size:12px;color:var(--pm)}.pf2 .up{color:#8fd6b5}.pf2 .dn{color:#f29a9a}
+.pf2 .box{padding:14px 16px;margin-top:12px}.pf2 .box h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--pi)}
+.pf2 svg{width:100%;height:auto;display:block}.pf2 .ax{font-size:12px;fill:var(--pm)}.pf2 .gd{stroke:rgba(255,255,255,.07)}
+.pf2 .lg{font-size:12px;color:var(--pm);display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 0}.pf2 .lg i{display:inline-block;width:18px;border-top:2px solid;vertical-align:middle;margin-right:4px}
+#pftip{position:fixed;pointer-events:none;background:rgba(20,20,22,.92);border:1px solid rgba(216,181,106,.45);color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;display:none;z-index:99}
+.pf2 .tw{overflow-x:auto}.pf2 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;background:none}
+.pf2 th,.pf2 td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:right;white-space:nowrap;color:var(--pi);background:none}
+.pf2 th{color:var(--pm);font-weight:500;cursor:pointer;user-select:none}.pf2 th:first-child,.pf2 td:first-child{text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.pf2 th.on{color:var(--pg)}.pf2 th.on::after{content:" ▼"}.pf2 th.on.asc::after{content:" ▲"}.pf2 tbody tr:hover td{background:rgba(255,255,255,.035)}.pf2 td a{color:#e9d6a8;text-decoration:none}.pf2 tr.y td{opacity:.45}
+.pf2 .cell{display:flex;align-items:center;gap:6px;justify-content:flex-end}.pf2 .cell i{height:5px;border-radius:3px;background:rgba(216,181,106,.45);display:inline-block}
+.pf2 .st{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid}.pf2 .st.on{color:#8fd6b5;border-color:#8fd6b566}.pf2 .st.off{color:var(--pm);border-color:#ffffff33}.pf2 .st.bad{color:#f29a9a;border-color:#f29a9a66}
+.pf2 details{font-size:13px;color:var(--pm)}.pf2 summary{cursor:pointer;color:var(--pi)}.pf2 details a{color:#e9d6a8}
+.pf2 .note{font-size:13px;color:#e9d6a8;padding:10px 14px;border-radius:12px;border:1px dashed rgba(216,181,106,.5);background:rgba(216,181,106,.07);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.pf2 .fun2{display:grid;gap:8px}.pf2 .fr{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center;font-size:13px}
+.pf2 .fr .bar{height:12px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}.pf2 .fr .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#b8923e,#e6c983)}.pf2 .fr b{text-align:right}
+.pf2 .adf2{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.pf2 .adf2 label{font-size:12px;color:var(--pm);display:grid;gap:2px}
+.pf2 .adf2 input{width:72px;font:inherit;color:var(--pi);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 8px}
+.pf2 .two{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+@media(max-width:760px){.pf2 .cards,.pf2 .cards.six{grid-template-columns:repeat(2,1fr)}.pf2 .kc b{font-size:22px}.pf2 .two{grid-template-columns:1fr}.pf2 th:first-child,.pf2 td:first-child{max-width:130px}.pf2 .fr{grid-template-columns:84px 1fr 60px}}
+.gp{margin:4px 0;padding-left:1.1em;font-size:14px}.gp li{margin:3px 0}
 .post{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;margin:8px 0}.ph2{display:flex;align-items:center;justify-content:space-between;gap:6px}.pt{white-space:pre-wrap;font-size:14px;margin-top:4px}
 .doc{background:#fff;border:1.5px solid #cfd3d8;border-radius:10px;margin:6px 0}.doc summary{cursor:pointer;padding:9px 10px;display:flex;align-items:center;gap:8px;list-style:none}
 .doc summary::-webkit-details-marker{display:none}.doc[open] summary{border-bottom:1.5px solid #e3e3e3}.doc summary small{margin-left:auto;color:var(--mut)}
@@ -342,7 +387,7 @@ h2 small{font-size:13px;color:var(--mut);font-weight:600}
 <body>
 <div class="top"><div class="in"><h1>試了再說 看板</h1>
  <div class="me" role="group" aria-label="我是誰"><button type="button" data-me="Tae" aria-pressed="true">Tae</button><button type="button" data-me="Steven" aria-pressed="false">Steven</button></div></div>
- <nav class="tabs" aria-label="頁籤"><button type="button" data-tab="today">今天</button><button type="button" data-tab="ask">交辦</button><button type="button" data-tab="office">案件</button><button type="button" data-tab="cal">行事曆</button></nav></div>
+ <nav class="tabs" aria-label="頁籤"><button type="button" data-tab="today">今天</button><button type="button" data-tab="ask">交辦</button><button type="button" data-tab="office">案件</button><button type="button" data-tab="cal">行事曆</button><button type="button" data-tab="perf">成效</button></nav></div>
 <main id="main"></main>
 <script>
 // 通知點開、看板本來就開著：背景程式傳網址過來就換 #（iPhone 不一定支援換頁，Tae 12-17 點了沒跳）。放最前面：還在登入、讀資料時傳來也接得到（研發主管 12-17）
@@ -365,8 +410,8 @@ let ME = WEB ? ({tae: "Tae", steven: "Steven"}[LOGIN.a] || "Tae") : (LS("me") ||
 try { const k = JSON.parse(sessionStorage.getItem("tif-keep") || "null"); if (k) { TAB = k.tab || TAB; ROOM = k.room || null; sessionStorage.removeItem("tif-keep"); setTimeout(() => scrollTo(0, k.y || 0), 0); } } catch (e) {}
 // 通知點開帶 #room=<題> → 直接開那一間（Tae 12-17）
 const fromHash = () => { let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { return false; }
-  if (h.startsWith("room=")) { const r = h.slice(5); TAB = "office"; ROOM = r && (r === "CEO" || (D.topics || []).some(x => x.id === r) || (D.cuts || []).some(x => x.id === r)) ? r : "CEO"; return true; } if (/^(today|ask|office|cal)$/.test(h)) { TAB = h; return true; } return false; };
-if (!fromHash() && !/^(today|ask|office|cal)$/.test(TAB)) TAB = "today";
+  if (h === "room=投廣" || h === "perf") { TAB = "perf"; ROOM = null; return true; } if (h.startsWith("room=")) { const r = h.slice(5); TAB = "office"; ROOM = r && (r === "CEO" || (r === "投廣" && D.ads) || (D.topics || []).some(x => x.id === r) || (D.cuts || []).some(x => x.id === r)) ? r : "CEO"; return true; } if (/^(today|ask|office|cal)$/.test(h)) { TAB = h; return true; } return false; };
+if (!fromHash() && !/^(today|ask|office|cal|perf)$/.test(TAB)) TAB = "today";
 // 從通知點進來（#room=）：那間最後一則是問你的，捲到那則、回答框準備好（Tae 12-17）
 const toAsk = () => { if (TAB !== "office" || !ROOM) return; const th = $("#th"), ta = $("#ta"); if (th) th.scrollTop = th.scrollHeight; if (ta && asks().some(a => a.k === ROOM)) ta.placeholder = "直接回答上面那一題"; };   // 不自動點進去：會讓背景更新以為在打字而暫停（研發主管 12-17）；iPhone 本來也不跳鍵盤
 addEventListener("hashchange", () => { if (fromHash()) { draw(); scrollTo(0, 0); toAsk(); } });
@@ -387,7 +432,7 @@ const lab = id => /^T\d{4}_/.test(id) ? `T${short(id)}｜${nm(id)}` : nm(id);
 const pno = no => String(no || "").replace(/^\d{4}-\d{2}-\d{2}-/, "");
 
 /* ---------- 今天：所有要你們動手的，照「選、看、確認、拍、等回」排 ---------- */
-const KIND = {"確認重點單": ["看", "確認重點"], "看稿": ["看", "看稿"], "看成片＋設計": ["看", "看片＋封面"], "這週確定": ["確認", "這週拍哪幾支"], "按通過就發": ["確認", "發文前按通過"], "勾週報": ["確認", "勾週報"], "拍": ["拍", "拍"], "一起測": ["拍", "一起實測"], "選題": ["選", "選題"]};
+const KIND = {"確認重點單": ["看", "確認重點"], "看稿": ["看", "看稿"], "看成片＋設計": ["看", "看片＋封面"], "這週確定": ["確認", "這週拍哪幾支"], "按通過就發": ["確認", "發文前按通過"], "勾週報": ["確認", "勾週報"], "拍": ["拍", "拍"], "一起測": ["拍", "一起實測"], "選題": ["選", "選題"], "實測判讀": ["看", "判實測結果"]};
 // 12-16 Tae：要兩位動手的題同時最多 7 則，滿了按的進候補（題材判斷標準第七節；程式 工具/流程.py 開題擋）
 const LOADN = () => ((D.load || {}).ids || []).length, LOADCAP = () => (D.load || {}).cap || 7, LOADFULL = () => LOADN() >= LOADCAP();
 function todo() {
@@ -397,7 +442,7 @@ function todo() {
   { const n = new Date(), td = `${n.getMonth() + 1}/${n.getDate()}`;
     ((D.schedule || {}).other || []).forEach((o, i) => { if (o.date === td && mine(o.who)) out.push({g: "做", key: "o-" + i + o.date, title: `${o.what}`, sub: `其他事項｜${o.who}${o.note ? "｜" + o.note : ""}`, other: 1, go: "office", room: "CEO"}); }); }
   D.topics.forEach(t => (mine(t.owner) ? t.you || [] : []).forEach(y => { const k = KIND[y.kind] || ["看", y.kind];
-    out.push({g: k[0], key: t.id + "-" + y.row, id: t.id, title: `${k[1]}：${lab(t.id)}`, sub: y.say, see: y.see, seeName: y.seeName, more: y.more, read: y.read, kind: y.kind}); }));
+    out.push({g: k[0], key: t.id + "-" + y.row, id: t.id, title: `${k[1]}：${lab(t.id)}`, sub: y.say, see: y.see, seeName: y.seeName, more: y.more, read: y.read, kind: y.kind, open: y.open}); }));
   D.cuts.forEach(c => { if (c.wait && mine(c.who)) out.push({g: "看", key: c.id + "-" + c.step, id: c.id, title: `${c.wait === "看成片" ? "看片" : c.wait}：${c.name || c.id}`, sub: `交辦剪片｜${c.stepName}`, cut: c}); });
   const left = P.filter(i => !Object.keys(i.picks || {}).length && !PICK[i.no]), uleft = U.filter(u => !PICK["U" + D.urgent.date + u.no]);
   if (uleft.length) out.push({g: "選", key: "urgent", title: `急件：${uleft.length} 則要按`, sub: `時事、資安，有期限（${D.urgent.date}）`, pick: "U"});
@@ -497,7 +542,7 @@ function drawToday() {
   const done = Object.keys(DONE).length, all = L.length + done, d = new Date(), wk = "日一二三四五六"[d.getDay()];
   let i = 0;
   const groups = UL.map(([h, s], u) => { const G = L.filter(x => x.u === u); return G.length ? `<li class="ug u${u}"><b>${h}</b> ${G.length} 件<small>${s}</small></li>${G.map(x => row(x, i++)).join("")}` : ""; }).join("");
-  $("#main").innerHTML = `<button type="button" class="askbar" data-tab="ask">＋ 交辦新的事<small>給 CEO，或直接叫剪輯師剪片</small></button>${replies()}${daily()}<section class="hero"><div class="hh"><div><p class="hd">${d.getMonth() + 1}/${d.getDate()}（${wk}）${esc(ME)}</p><h2 class="ht">今天要完成 ${L.length} 件</h2>
+  $("#main").innerHTML = `<button type="button" class="askbar" data-tab="ask">＋ 交辦新的事<small>給 CEO，或直接叫剪輯師剪片</small></button>${ADSHOT() ? adsTop() : ""}${replies()}${D.ads && !ADSHOT() ? adsTop() : ""}${daily()}<section class="hero"><div class="hh"><div><p class="hd">${d.getMonth() + 1}/${d.getDate()}（${wk}）${esc(ME)}</p><h2 class="ht">今天要完成 ${L.length} 件</h2>
        <p class="hs">${L.filter(x => x.u === 0).length ? `<span class="pill u0">${L.filter(x => x.u === 0).length} 件馬上處理</span>` : ""}<span class="pill" title="要你們動手（實測、拍）的題，開題到拍完；輪播不算">在做的題 ${LOADN()}／${LOADCAP()}${LOADFULL() ? "，滿了，新選的先進候補" : `，還能開 ${LOADCAP() - LOADN()} 則`}</span></p></div>
      <div class="hp"><b>${done}</b>／${all} 做完</div></div><div class="pg"><i style="width:${all ? Math.round(done / all * 100) : 0}%"></i></div>
      <ol class="todo">${groups || `<li class="empty" style="list-style:none">今天的事都做完了。</li>`}</ol></section>
@@ -558,9 +603,9 @@ function company() {
 function row(x, i) {
   const open = OPEN.has(x.key), act = x.kind === "拍" ? "拍好了" : x.kind === "一起測" ? "測好了" : x.kind === "按通過就發" ? "通過，排程發" : x.kind === "勾週報" ? "勾好了" : "說好";
   const btns = x.go ? `<button class="btn go" data-go="${x.go}" data-room="${esc(x.room || "")}">去看</button>`
-    : x.pick ? "" : `<button class="btn go" data-done="${esc(x.key)}">${act}</button>${x.id ? `<button class="btn" data-room="${esc(x.id)}" data-go="office">要改，到這題說</button>` : ""}`;
+    : x.pick ? "" : x.kind === "實測判讀" ? `<button class="btn go" data-room="${esc(x.id)}" data-go="office">到這題寫你的判斷</button>` : `<button class="btn go" data-done="${esc(x.key)}">${act}</button>${x.id ? `<button class="btn" data-room="${esc(x.id)}" data-go="office">要改，到這題說</button>` : ""}`;
   const body = x.pick === "W" ? weekCards() : x.pick === "U" ? urgentCards()
-    : (x.cut ? player(x.cut.videos, x.cut.id) : "") + (x.read ? readView(x.read, x.more) : x.see ? `<div class="see"><b>${esc(x.seeName || "")}</b>\n${esc(x.see)}</div>` : "");
+    : openFiles(x.id, x.open) + (x.cut ? player(x.cut.videos, x.cut.id) : "") + (x.read ? readView(x.read, x.more) : x.see ? `<div class="see"><b>${esc(x.seeName || "")}</b>\n${esc(x.see)}</div>` : "");
   return `<li class="tr${open ? " open" : ""}${SEEN.has(x.key) ? "" : " unread"}"><button type="button" class="th" data-open="${esc(x.key)}" aria-expanded="${open}">
     <span class="no">${i + 1}</span><span class="kind ${GN[x.g][1]}">${GN[x.g][0]}</span><span class="tt"><b>${esc(x.title)}</b>${x.why ? `<em class="why u${x.u}">${esc(x.why)}</em>` : ""}<small>${esc(x.sub || "")}</small></span><span class="ar">${open ? "▴" : "▾"}</span></button>
     ${open ? `<div class="tb">${body}${btns ? `<div class="btns">${btns}</div>` : ""}${btns && !x.go && !x.pick ? `<p class="mut" style="font-size:12px;margin:4px 0 0">按了會送到 CEO；${x.kind === "拍" ? "CEO 查到素材上傳了，才標可以剪。" : "CEO 改狀態，下一棒才開工。"}</p>` : ""}</div>` : ""}</li>`;
@@ -741,7 +786,7 @@ function rooms() {
   const ids = [...new Set(D.topics.map(t => t.id).concat(D.cuts.map(c => c.id)))];
   const r = [{id: "CEO", name: "CEO（新的事、不屬於哪一題）", av: "CEO"}].concat(ids.map(id => ({id, name: lab(id), av: short(id)})));
   return r.map(x => { const th = thread(x.id), last = th[th.length - 1], you = x.id === "CEO" ? 0 : todo().filter(t => t.id === x.id).length;
-    return {...x, last, you, asked: !!(last && ["Tae", "Steven"].includes(last.from)), nu: unread(x.id).length, skip: !!(D.topics.find(t => t.id === x.id) || {}).skip}; }).sort((a, b) => (a.id === "CEO" ? -1 : b.id === "CEO" ? 1 : b.you - a.you));
+    return {...x, last, you, asked: !!(last && ["Tae", "Steven"].includes(last.from)), nu: unread(x.id).length, skip: !!(D.topics.find(t => t.id === x.id) || {}).skip, tp: x.id === "CEO" ? null : D.topics.find(t => t.id === x.id)}; }).sort((a, b) => (a.id === "CEO" ? -1 : b.id === "CEO" ? 1 : b.you - a.you));
 }
 function thread(id) {
   const real = D.talk.filter(m => id === "CEO" ? m.id === "不分題" || m.to === "CEO" : m.id === id);
@@ -752,9 +797,34 @@ function thread(id) {
   if (L && !L.wait && ["Tae", "Steven"].includes(L.from)) L.got = 1;   // 最後一則是你們講的、已收進來 → 標「收到了，等 CEO 回」
   return all;
 }
+/* ---------- 19+1 投廣（Tae 12-17）：第一眼三行在「今天」，A／B、漏斗、Steven 每晚填 3 個數字在「投廣」那間；只有數字 ---------- */
+const NT = n => n == null ? "—" : "NT$" + Math.round(n).toLocaleString();
+const ADSHOT = () => !!D.ads && ((D.ads.decide || []).length > 0 || (Date.now() - new Date(String(D.ads.updated).replace(" ", "T") + ":00+08:00")) / 36e5 > 5);
+function adsTop() { const A = D.ads; if (!A) return ""; const dec = A.decide || [], old = (Date.now() - new Date(String(A.updated).replace(" ", "T") + ":00+08:00")) / 36e5;
+  return `<section class="card ads${dec.length || old > 5 ? " hot" : ""}"><h3>19+1 投廣 <small class="sub">${esc(A.updated)} 更新</small></h3>${old > 5 ? `<p class="al red">已經 ${Math.floor(old)} 小時沒抓到新數字（應該每 2 小時一次），下面是舊的；工程團隊要看</p>` : ""}
+    <p class="al">今天花 ${NT(A.spend_today)}｜累計 ${NT(A.spend_total)}｜上限剩 ${NT(A.left)}${A.days_left != null ? `，約 ${A.days_left.toFixed(1)} 天用完` : ""}</p>
+    <p class="al">一則補助 ${A.cost != null ? NT(A.cost) : "—（等 Steven 填補助數）"}｜門檻 ${NT(A.threshold)}</p>
+    <p class="al${dec.length ? " red" : ""}">${dec.length ? "要決定：" + dec.map(esc).join("；") : "沒有要決定的"}</p>
+    <button type="button" class="btn" data-tab="perf" data-pfp="ad">看全部廣告、填今天的數字（成效頁）</button></section>`; }
+function adsBody() { const A = D.ads, S = A.sets || {}, L = A.leads || LS("ads") || {}, N = Object.keys(S);
+  const r = (lab, f) => `<tr><td>${lab}</td>${N.map(n => `<td>${f(S[n])}</td>`).join("")}</tr>`, n0 = v => v == null ? "—" : Math.round(v).toLocaleString();
+  const ask = N.reduce((a, n) => a + (S[n].ask_comments || 0), 0), lv = k => L.subsidy != null ? L[{補助: "subsidy", 聯絡: "contacted", 簽約: "signed"}[k]] : L[k];
+  return `<div>${adsTop().replace(/<button[^]*?<\/button>/, "")}
+    <h4>A／B 各自</h4><table class="adt"><tr><th></th>${N.map(n => `<th>${esc(n)}</th>`).join("")}</tr>
+     ${r("花費", x => NT(x.spend))}${r("曝光", x => n0(x.impressions))}${r("觸及", x => n0(x.reach))}${r("頻次", x => x.frequency ? x.frequency.toFixed(1) : "—")}
+     ${r("留言", x => n0(x.comments))}${r("前 3 秒播放", x => n0(x.video3s))}${r("含「補助」留言（自動數）", x => n0(x.ask_comments))}${r("一則補助（自動數，參考）", x => NT(x.cost_ask))}${r("狀態", x => esc(x.status))}</table>
+    <h4>漏斗</h4><div class="fun"><span>補助留言（自動數）<b>${n0(ask)}</b></span><span>補助（Steven）<b>${n0(lv("補助"))}</b></span><span>已聯絡<b>${n0(lv("聯絡"))}</b></span><span>簽約／${A.target}<b>${n0(lv("簽約"))}</b></span></div>
+    <h4>Steven 每晚填（到今天為止共幾個，只填數字）</h4><div class="adf">${[["s", "補助"], ["c", "聯絡"], ["g", "簽約"]].map(([k, l]) => `<label>${l === "聯絡" ? "已聯絡" : l}<br><input id="ads-${k}" inputmode="numeric" pattern="[0-9]*" value="${esc(lv(l) ?? "")}"></label>`).join("")}<button type="button" class="btn go" data-adsave>存</button></div>
+    <p class="mut" style="font-size:12px">${esc(A.note || "")}${L.day ? `｜上次填：${esc(L.day)}` : ""}</p></div>`; }
+// 左邊列表一行（診斷 12-17）：在哪一段＋等你做什麼／誰在做／卡在哪；不放 CEO 的回話
+function tline(t) {
+  const y = t.you[0], g = VL5[st9to5(t.stage)] || "";
+  return `<span class="sub">〔${esc(g)}〕</span>` + (y ? `<b style="color:var(--r)">等你：${esc((KIND[y.kind] || [0, y.kind])[1])}</b>${t.peek ? "" : "｜" + esc(y.say)}`
+    : t.stuck.length ? `<b>卡住</b>｜${esc(t.stuck[0].say)}` : esc(t.next || "")) + (t.peek ? `<span class="pk">點進去：${esc(t.peek)}</span>` : "");
+}
 function drawOffice() {
   const ALL = rooms(), R = ALL.filter(r => !ENDED(r.id)), E = ALL.filter(r => ENDED(r.id));
-  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.skip ? "不拍" : (r.last && !fromUs(r.last) && r.last.to === ME && kind(r.last) === "問你") ? `<b style="color:var(--r)">等你回答</b>｜${esc(part(r.last.say).key)}` : r.nu ? `<b style="color:#1f5fbf">做好了</b>｜${esc(part(r.last.say).key)}` : r.asked ? `<b style="color:#1f5fbf">你回了，${BG.queue.includes(r.id) ? "CEO 處理中" : "等 CEO"}</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.nu ? `<span class="dot" style="background:#1f5fbf">${r.nu}</span>` : r.you && !r.asked && !r.skip ? `<span class="dot">${r.you}</span>` : ""}</button>`;
+  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.skip ? "不拍" : r.tp && !r.asked ? tline(r.tp) : (r.last && !fromUs(r.last) && r.last.to === ME && kind(r.last) === "問你") ? `<b style="color:var(--r)">等你回答</b>｜${esc(part(r.last.say).key)}` : r.nu ? `<b style="color:#1f5fbf">做好了</b>｜${esc(part(r.last.say).key)}` : r.asked ? `<b style="color:#1f5fbf">你回了，${BG.queue.includes(r.id) ? "CEO 處理中" : "等 CEO"}</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.nu ? `<span class="dot" style="background:#1f5fbf">${r.nu}</span>` : r.you && !r.asked && !r.skip ? `<span class="dot">${r.you}</span>` : ""}</button>`;
   $("#main").innerHTML = `<div class="office${ROOM ? " in" : ""}" id="off"><nav class="rooms" aria-label="案件"><p class="rsum">進行中 <b>${R.length - 1}</b> 案｜放太久 <b style="color:var(--r)">${R.filter(r => stale(r.id)).length}</b> 案｜結束的自動收起來</p><button type="button" class="rm" data-rm="__studio" aria-current="${ROOM === "__studio"}"><span class="av" style="background:#dfe9ff">AI</span><span><b>工作室：現在誰在做</b><small>${jobs().length ? jobs().length + " 件在做" : "大家都在休息"}</small></span></button>${R.map(row).join("")}
    <button type="button" class="rm" data-showend style="grid-template-columns:1fr;color:#5b6168;font-size:13px;font-weight:800">${SHOWEND ? "▾" : "▸"} 已結束 ${E.length} 間（發文了、交回了，自動關掉）</button>${SHOWEND ? E.map(row).join("") || `<p class="mut" style="padding:8px 12px;font-size:13px">還沒有。題目發文後，房間會自動移到這裡。</p>` : ""}</nav>
    <section class="chat" id="chat">${ROOM === "__studio" ? `<div class="ch-h"><button class="back" aria-label="回列表" data-back>‹</button><h3>工作室</h3></div><div class="thread" style="grid-row:2/-1;background:#fff">${studio()}</div>` : ROOM ? room(ROOM) : `<div class="thread" style="grid-row:1/-1;place-content:center;text-align:center"><p class="mut">左邊選一間。<br>新的事找 CEO；某一題要改什麼，就進那一題的房間。</p></div>`}</section></div>
@@ -769,7 +839,7 @@ function room(id) {
     : top && top.skip ? "這題不拍了（兩位決定），步驟都跳過、排程表不排。要再拍，在這裡跟 CEO 說。"
     : `${BG.queue.includes(id) ? (BG.running ? "CEO 收到了，正在處理。" : "CEO 收到了，1 分鐘內開始處理。") : ""}這題現在：${top ? (top.you.length ? "等你們" + top.you.map(y => (KIND[y.kind] || [0, y.kind])[1]).join("、") : top.doing.length ? top.doing[0].who + "在做" : "還沒排") : cut ? cut.stepName : ""}。在這裡說要改什麼，點給誰；不點就由 CEO 分給對的人。`;
   return `<div class="ch-h"><button class="back" aria-label="回房間列表" data-back>‹</button><span class="av${id === "CEO" ? " ceo" : ""}">${esc(id === "CEO" ? "CEO" : short(id))}</span><div><h3>${esc(id === "CEO" ? "CEO" : nm(id))}</h3><p>${esc(id === "CEO" ? "新的事、不屬於哪一題" : "T" + short(id))}</p></div></div>
-   <div class="thread" id="th">${id === "CEO" ? hqWait() : caseBody(id) + hqWait(id)}<div class="m sys">${esc(sys)}</div>
+   <div class="thread" id="th">${id === "CEO" ? hqWait() : caseBody(id) + (top && top.you.length ? "" : hqWait(id))}<div class="m sys">${esc(sys)}</div>
     ${th.map(m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了，1 分鐘內收件" : (m.at || "").slice(5) + (m.got ? "・收到了，等 CEO 回" : ""))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${(() => { const me2 = ["Tae", "Steven"].includes(m.from) || m.wait, P = me2 ? {tag: "", key: m.say, more: ""} : part(m.say), L2 = x => id === "CEO" ? esc(x) : linkFiles(id, esc(x));
       return `${P.tag ? `<b class="tg">${esc(P.tag)}</b> ` : ""}${L2(P.key)}${P.more ? `<details class="more"><summary>細節</summary>${L2(P.more)}</details>` : ""}`; })()}</div>`; }).join("")}</div>
    ${ENDED(id) ? `<div class="comp"><p class="mut" style="margin:0">這間已結束（發文了或交回了），只能看。要再改，到 CEO 那間說。</p></div>` : `<div class="comp">${id === "CEO" ? "" : `<p class="mut" style="margin:0 0 4px;font-size:12px">你說的都先到 CEO：改方向的退研究員改重點，改句子的給寫手。</p><div class="to" style="display:none">給：${ROLES.map(r => `<button type="button" data-to="${r}" aria-pressed="${r === ROOMTO}">${r}</button>`).join("")}</div>`}
@@ -785,13 +855,36 @@ function caseBody(id) {
   const vs = c ? c.videos : null, v = vs && vs.length ? vs[Math.min(VSEL[id] || 0, vs.length - 1)] : null;
   const dl = v ? `<div class="btns" style="justify-content:center">${/^[\w-]{10,}$/.test(v.id || "") ? `<a class="btn go" href="https://drive.google.com/file/d/${esc(v.id)}/view" target="_blank" rel="noopener">到 Drive 下載</a>` : `<span class="mut" style="font-size:13px">還沒放 Drive：CEO 預審放行後，放到 影片素材庫/完成品/</span>`}</div><p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0">這裡看的是縮小版；下載的是 Drive 完成品資料夾裡的原檔（CEO.md 第 31 行）</p>` : "";
   const post = Object.entries(K.post || {});
-  return `<div class="cs">${bar(stage, t ? VL5 : CL)}
-    <h4 class="sec">成品</h4>${v ? player(vs, id) + dl : `<p class="mut">還沒有成片。${t ? "拍完、剪好會出現在這裡，可以直接播、下載。" : ""}</p>`}
-    ${post.length ? post.map(([k, txt]) => `<div class="post"><div class="ph2"><b>發文文案（${esc(k)}）</b><button class="btn" data-copy="${esc(id)}|${esc(k)}">複製</button></div><div class="pt">${esc(txt)}</div></div>`).join("") : ""}
-    <h4 class="sec">每一關做了什麼 <small>${K.docs.length} 份，點開看</small></h4>
-    ${K.docs.map((d, i) => `<details class="doc"${i === K.docs.length - 1 ? " open" : ""}><summary><span class="dn">${i + 1}</span><b>${esc(d.stage)}</b><small>${esc(d.at)}</small></summary>${d.read ? `<div style="padding:0 8px 8px">${readView(d.read)}</div>` : `<div class="md">${md(d.md)}</div>`}</details>`).join("") || `<p class="mut">還沒有。</p>`}
-    ${filesBox(id)}
-    <h4 class="sec">對話 <small>在這裡說要改什麼</small></h4></div>`;
+  // 案件頁 4 塊（CEO 診斷 12-17）：①進度＋下一步 ②等你們的 ③成果 ④缺什麼；過程收到最下面
+  const gaps = t ? (t.gaps || []).concat(t.skip ? ["這題不拍了（兩位決定）"] : []) : [];
+  return `<div class="cs">${bar(stage, t ? VL5 : CL)}${t && t.next ? `<p class="nx"><b>下一步</b>${t.you.length ? `你們${esc(t.you.map(y => (KIND[y.kind] || [0, y.kind])[1]).join("、"))}（下面紅框）` : esc(t.next)}</p>` : ""}
+    ${t ? t.you.map(y => youBox(t, y)).join("") : ""}
+    <h4 class="sec">成果</h4>${v ? player(vs, id) + dl : ""}
+    ${post.map(([k, txt]) => `<div class="post"><div class="ph2"><b>發文文案（${esc(k)}）</b><button class="btn" data-copy="${esc(id)}|${esc(k)}">複製</button></div><div class="pt">${esc(txt)}</div></div>`).join("")}
+    ${filesBox(id, [["交件", "交出來的", true], ["圖", "圖", false]]) || (v || post.length ? "" : `<p class="mut">還沒有做出來的東西。</p>`)}
+    ${gaps.length ? `<h4 class="sec">缺什麼、卡在哪</h4><ul class="gp">${gaps.map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
+    <details class="doc"><summary><b>過程（點開看）</b><small>每一關做了什麼 ${K.docs.length} 份、工作檔、派工單</small></summary><div style="padding:0 8px 8px">
+    ${K.docs.map((d, i) => `<details class="doc"><summary><span class="dn">${i + 1}</span><b>${esc(d.stage)}</b><small>${esc(d.at)}</small></summary>${d.read ? `<div style="padding:0 8px 8px">${readView(d.read)}</div>` : `<div class="md">${md(d.md)}</div>`}</details>`).join("") || `<p class="mut">還沒有。</p>`}
+    ${filesBox(id, [["工作檔", "工作檔、示意頁", false], ["過程", "派工單、審查", false]])}</div></details>
+    <h4 class="sec">有話要說 <small>在這裡說要改什麼</small></h4></div>`;
+}
+// 等你們的（紅框）：一句話＋要看的東西直接打開＋按鈕；跟「今天」那張同一份（題號＋列號），按了兩邊一起收
+function youBox(t, y) {
+  const key = t.id + "-" + y.row, k = KIND[y.kind] || ["看", y.kind], done = DONE[key];
+  const btn = done ? `<p class="mut" style="margin:4px 0 0">你按過了，等 CEO 改狀態（約 1 分鐘後這格消失）。</p>`
+    : y.kind === "實測判讀" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">看完把你的判斷寫在最下面「有話要說」。</p>`
+    : `<div class="btns"><button class="btn go" data-cdone="${esc(t.id)}|${esc(y.kind)}|${esc(key)}">${y.kind === "拍" ? "拍好了" : y.kind === "按通過就發" ? "通過，排程發" : "說好"}</button></div>`;
+  return `<div class="ys"><b>等你們：${esc(k[1])}${y.since ? `<small class="sub">・${esc(y.since.slice(5, 10))} 起</small>` : ""}</b><p>${esc(y.say)}</p>
+    ${y.brief ? brief(y.brief) : ""}${openFiles(t.id, y.open)}${y.brief ? "" : y.read ? readView(y.read, y.more) : y.see ? `<div class="see"><b>${esc(y.seeName || "")}</b>\n${esc(y.see)}</div>` : ""}${btn}</div>`;
+}
+// 紅框裡的四行（Tae 12-18：先看結論、怎麼做重點、做出來的）：實測紀錄上層原句，原文在「過程」
+function brief(b) {
+  if (b.缺) return `<p class="mut" style="font-size:13px">${esc(b.缺)}</p>`;
+  return `<div class="bf">${[["結論", b.結論], ["怎麼做（重點）", b.怎麼做], ["做出來的", b.做出來的]].filter(x => x[1]).map(([k, v]) => `<div><b>${k}</b>${esc(v)}</div>`).join("")}</div>`;
+}
+function openFiles(id, ps) {
+  if (!id || !ps || !ps.length) return "";
+  return `<ul style="margin:4px 0;padding-left:0;list-style:none">${ps.map(p => fileItem(id, (FILES[id] || []).find(e => e.p === p) || {p, k: /\.html$/.test(p) ? "html" : /\.(png|jpe?g)$/.test(p) ? "img" : "md", at: ""}, true)).join("")}</ul>`;
 }
 /* ---------- 這題全部的檔（Tae 12-17：「完成的內容放在哪裡，我看不到」）：md 點了在這裡展開，html 開整頁，圖直接看 ---------- */
 let FILES = D.files || {};
@@ -828,15 +921,16 @@ async function fopen(id, p) {
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-fopen]"); if (!b) return; e.preventDefault(); const i = b.dataset.fopen.indexOf("|"); fopen(b.dataset.fopen.slice(0, i), b.dataset.fopen.slice(i + 1)); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-fimgs]"); if (!b) return; const [id, g] = b.dataset.fimgs.split("|"); (FILES[id] || []).filter(x => x.k === "img" && x.g === g).forEach(x => { if (!FIMG[id + "|" + x.p]) fopen(id, x.p); }); });
-function filesBox(id) {
+const FICON = {md: "📄", html: "🌐", img: "🖼"};
+function fileItem(id, e, big) { const k = id + "|" + e.p; return `<li style="margin:4px 0"><button type="button" class="btn${big ? " go" : ""}" data-fopen="${esc(k)}">${FICON[e.k] || "📄"} ${big ? "打開 " : ""}${esc(fname(e.p))}${FLOAD[k] ? "（讀取中）" : ""}</button> <small class="sub">${esc(e.p.includes("/") ? e.p.slice(0, e.p.lastIndexOf("/") + 1) : "")}${esc(e.at)}${WEB && !e.pv ? "・放上看板中" : ""}</small>
+    ${FTXT[k] != null ? `<div class="md card" style="max-height:60vh;overflow:auto;margin-top:6px">${md(FTXT[k])}</div>` : ""}${FIMG[k] ? `<div><img src="${FIMG[k]}" alt="" style="max-width:100%;border-radius:8px;margin-top:6px"></div>` : ""}</li>`; }
+function filesBox(id, gs) {
   const L = FILES[id] || []; if (!L.length) return "";
-  const icon = {md: "📄", html: "🌐", img: "🖼"};
-  const one = e => { const k = id + "|" + e.p; return `<li style="margin:4px 0"><button type="button" class="btn" data-fopen="${esc(k)}">${icon[e.k]} ${esc(fname(e.p))}${FLOAD[k] ? "（讀取中）" : ""}</button> <small class="sub">${esc(e.p.includes("/") ? e.p.slice(0, e.p.lastIndexOf("/") + 1) : "")}${esc(e.at)}${WEB && !e.pv ? "・放上看板中" : ""}</small>
-    ${FTXT[k] != null ? `<div class="md card" style="max-height:60vh;overflow:auto;margin-top:6px">${md(FTXT[k])}</div>` : ""}${FIMG[k] ? `<div><img src="${FIMG[k]}" alt="" style="max-width:100%;border-radius:8px;margin-top:6px"></div>` : ""}</li>`; };
+  const one = e => fileItem(id, e);
   const grp = (g, h, open) => { const G = L.filter(e => e.g === g); if (!G.length) return "";
     const imgs = g === "圖" ? `<button type="button" class="btn go" data-fimgs="${esc(id)}|圖" style="margin:4px 0">全部圖打開看（${G.length} 張）</button>` : "";
     return `<details class="doc"${open ? " open" : ""}><summary><b>${h}</b><small>${G.length} 份</small></summary><div style="padding:0 8px 8px">${imgs}<ul style="margin:0;padding-left:1.1em;list-style:none">${G.map(one).join("")}</ul></div></details>`; };
-  return `<h4 class="sec">這題全部的檔 <small>${L.length} 份；網頁點了開整頁</small></h4>${grp("交件", "交出來的", true)}${grp("工作檔", "工作檔、示意頁", true)}${grp("圖", "圖", false)}${grp("過程", "派工單、審查（過程）", false)}`;
+  return gs.map(([g, h, o]) => grp(g, h, o)).join("");
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-docopen]"); if (!b) return; const d = document.querySelectorAll("#th .cs > details.doc")[+b.dataset.docopen]; if (d) { d.open = true; d.scrollIntoView({behavior: "smooth", block: "start"}); } });
 // 房間對話裡講到的檔名變成按鈕（Tae 12-17：回報要寫放哪，點了就看得到）
@@ -913,6 +1007,122 @@ function calEvents() {
     add(x.date, {k: k[1], t: `${k[0]} ${x.title.replace(/^(影片|輪播)｜/, (m, a) => a === "輪播" ? "輪播 " : "")}`, full: `${k[0]}｜${x.title}｜${x.status || ""}`, old: 1}); });
   return ev;
 }
+/* ---------- 成效（Tae 12-18 晚：像 GA4、GSC 只放數據，判斷兩位自己來；黑金玻璃風。做法：_交接/12-研發/2026-12-18/案件頁重做和成效頁籤/做法.md 最後兩節） ---------- */
+const PF = {p: "ig", r: 28, sel: "reach", f: "", day: "7", u: "n", sort: "pub", asc: false, asel: "spend", cmp: "", asort: "spend", aasc: false, demo: false};
+const PFM = [{k: "followers", n: "粉絲", c: "#b8923e"}, {k: "reach", n: "觸及", c: "#4a8ff0"}, {k: "views", n: "觀看", c: "#2fa98c"}, {k: "total_interactions", n: "互動", c: "#d9607e"}, {k: "profile_views", n: "主頁瀏覽", c: "#8f72ee"}];
+const PFAM = [{k: "spend", n: "花費", u: "$", c: "#b8923e"}, {k: "impressions", n: "曝光", c: "#4a8ff0"}, {k: "reach", n: "觸及", c: "#2fa98c"}, {k: "comments", n: "留言", c: "#d9607e"}];
+const pfAdd = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const pfDd = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const pfN = v => v == null ? "—" : Math.round(v).toLocaleString(), pfMd = d => String(d || "").slice(5, 10).replace("-", "/");
+let PFX = null;   // 算好的日子（P 換了才重算）
+function pfPrep(P) {
+  if (PFX && PFX.P === P) return PFX;
+  const fk = Object.keys(P.fol || {}).sort(), raw = Object.keys(P.day || {}).sort(), first = (P.posts || []).map(p => p.pub).sort()[0] || raw[0];
+  const last = raw[raw.length - 1] || fk[fk.length - 1] || "", folNow = fk[fk.length - 1], days = [], V = {};   // 期間只算到 IG 每日報表最後一天（研發主管 12-18：不然最後一天一定是補的 0）
+  if (raw.length) for (let d = raw[0]; d <= last; d = pfAdd(d, 1)) { days.push(d); V[d] = P.day[d] ? {...P.day[d], _ok: true} : {views: 0, reach: 0, profile_views: 0, total_interactions: 0, _ok: false}; }   // Tae 12-18：IG 沒給的日子算 0、線連起來
+  return PFX = {P, fk, days, V, first, last, folNow};
+}
+function pfSpan(X, r, shift) { if (!r) return [X.days[0], X.last]; const e = pfAdd(X.last, -shift * r); return [pfAdd(e, -r + 1), e]; }
+const pfSum = (X, k, [a, b]) => X.days.reduce((s, d) => s + (d >= a && d <= b ? X.V[d][k] || 0 : 0), 0);
+const pfFol = (X, d) => { let v = null; for (const k of X.fk) if (k <= d) v = X.P.fol[k]; return v; };
+function pfDelta(X, k) { if (!PF.r) return "全部期間"; const cur = pfSpan(X, PF.r, 0), pre = pfSpan(X, PF.r, 1);
+  if (k === "followers") { const a = pfFol(X, X.folNow), b = pfFol(X, pfAdd(cur[0], -1)); return a != null && b != null ? `這段 ${a - b >= 0 ? "+" : ""}${a - b} 人` : ""; }
+  if (pre[0] < X.first) return "上一段還沒發片，不比";
+  const a = pfSum(X, k, cur), b = pfSum(X, k, pre); if (!b) return "上一段是 0，不比"; const p = (a - b) / b * 100;
+  return `<span class="${p >= 0 ? "up" : "dn"}">${p >= 0 ? "▲" : "▼"} ${Math.abs(p).toFixed(0)}%</span>（上一段 ${pfN(b)}）`; }
+// 一條線、一個軸（dataviz：不做雙軸）；虛線是上一段同天數；空心點＝那天沒資料算 0
+function pfLine(id, c, name, cur, pre, sp, off, unit) {
+  const el = document.getElementById(id); if (!el) return;
+  if (!cur.length) { el.innerHTML = `<p class="lg" style="padding:40px 0;justify-content:center">這段期間還沒有數字</p>`; return; }
+  const n = Math.max(pfDd(sp[0], sp[1]), 1), W = Math.max(320, el.clientWidth || 800), H = Math.round(Math.min(260, Math.max(200, W * .32))), L = 50, R = 14, T = 14, B = 28;
+  const hi = Math.max(1, ...cur.map(p => p.v), ...pre.map(p => p.v)), x = (d, sh) => L + Math.min(n, Math.max(0, pfDd(sp[0], d) + sh)) * (W - L - R) / n, y = v => T + (H - T - B) * (1 - v / hi);
+  const path = (pts, sh) => pts.map((p, i) => (i ? "L" : "M") + x(p.d, sh).toFixed(1) + "," + y(p.v).toFixed(1)).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(name)}"><defs><linearGradient id="${id}g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".28"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+   ${[0, hi / 2, hi].map(t => `<line class="gd" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${pfN(t)}</text>`).join("")}
+   <path d="${path(cur, 0)}L${x(cur[cur.length - 1].d, 0)},${y(0)}L${x(cur[0].d, 0)},${y(0)}Z" fill="url(#${id}g)"/>
+   ${pre.length ? `<path d="${path(pre, off)}" fill="none" stroke="#77736a" stroke-width="1.6" stroke-dasharray="5 4"/>` : ""}
+   <path d="${path(cur, 0)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px ${c}88)"/>
+   ${cur.map(p => { const q = pre.find(z => pfDd(z.d, p.d) === off); return `<circle cx="${x(p.d, 0)}" cy="${y(p.v)}" r="${p.ok ? 3.5 : 2.5}" fill="${p.ok ? c : "#09090b"}" stroke="${p.ok ? "#09090b" : c}" stroke-width="1.5"/><rect x="${x(p.d, 0) - 8}" y="${T}" width="16" height="${H - T - B}" fill="transparent" data-pftip="${pfMd(p.d)}　${esc(name)} ${unit || ""}${pfN(p.v)}${p.ok ? "" : "（沒資料，算 0）"}${q ? `｜上一段 ${pfMd(q.d)} ${pfN(q.v)}` : ""}"><title>${pfMd(p.d)} ${pfN(p.v)}</title></rect>`; }).join("")}
+   <text class="ax" x="${L}" y="${H - 6}">${pfMd(sp[0])}</text><text class="ax" x="${W - R}" y="${H - 6}" text-anchor="end">${pfMd(sp[1])}</text></svg>`;
+}
+const PFC = [["pub", "發文日"], ["day", "上線天數"], ["views", "觀看"], ["reach", "觸及"], ["likes", "讚"], ["comments", "留言"], ["shares", "分享"], ["saves", "儲存"], ["hold", "前 3 秒留下"], ["aw", "平均看（秒）"], ["pv", "主頁瀏覽"]], PFPCT = ["likes", "comments", "shares", "saves", "pv"];
+const pfSort = (L, k, asc, f) => L.sort((a, b) => { const u = f(a, k), v = f(b, k); if (u == null) return 1; if (v == null) return -1; return (u > v ? 1 : u < v ? -1 : 0) * (asc ? 1 : -1); });
+const pfB = (v, mx, t, w) => `<span class="cell"><i style="width:${Math.round(v / mx * (w || 40))}px"></i>${t}</span>`;
+function pfIG(X) {
+  const sp = pfSpan(X, PF.r, 0), m = PFM.find(z => z.k === PF.sel);
+  const cards = PFM.map(z => `<button type="button" class="g kc" style="--c:${z.c}" data-pfm="${z.k}" aria-pressed="${PF.sel === z.k}"><small><i></i>${z.n}${z.k === "followers" ? "（目前）" : ""}</small><b>${pfN(z.k === "followers" ? pfFol(X, X.folNow) : pfSum(X, z.k, sp))}</b><em>${pfDelta(X, z.k)}</em></button>`).join("");
+  const rows = X.P.posts.filter(p => !PF.f || p.k === PF.f).map(p => { const s = PF.day === "7" ? (p.s.find(r => r[0] >= 7) || p.s[p.s.length - 1]) : p.s[p.s.length - 1];
+    return {t: p.t, k: p.k, url: p.url, pub: p.pub, day: s[0], views: s[1], reach: s[2], likes: s[3], comments: s[4], shares: s[5], saves: s[6], aw: s[7], hold: s[8] == null ? null : 100 - s[8], pv: s[9], young: s[0] < 7}; });
+  const num = (r, k) => { const v = r[k]; if (v == null) return null; if (PF.u === "p" && PFPCT.includes(k)) return r.reach ? v / r.reach * 100 : null; return v; };
+  pfSort(rows, PF.sort, PF.asc, (r, k) => k === "t" || k === "pub" ? r[k] : num(r, k));
+  const mx = {}; for (const [k] of PFC) mx[k] = Math.max(...rows.map(r => num(r, k) || 0), 1e-4);
+  const cell = (r, k) => { if (k === "pub") return pfMd(r.pub); if (k === "day") return r.day; const v = num(r, k); if (v == null) return "—";
+    return pfB(v, mx[k], k === "hold" ? v.toFixed(0) + "%" : k === "aw" ? v.toFixed(1) : PF.u === "p" && PFPCT.includes(k) ? v.toFixed(1) + "%" : pfN(v)); };
+  const ch = (a, v, n) => `<button type="button" data-${a}="${v}" aria-pressed="${String(PF[{pff: "f", pfd: "day", pfu: "u"}[a]] === v)}">${n}</button>`;
+  return `<div class="cards">${cards}</div>
+   <section class="box g"><h2><span>${m.n}${PF.sel === "followers" ? "（每次抓到的總數）" : "（每天）"}</span><span class="lg"><span><i style="border-top-color:${m.c}"></i>這段期間</span><span id="pflp"><i style="border-top:2px dashed #77736a"></i>上一段（同天數）</span></span></h2><div id="pfch"></div></section>
+   <section class="box g"><h2>每支片<span class="chips">${ch("pff", "", "全部")}${ch("pff", "影片", "影片")}${ch("pff", "輪播", "輪播")}<span class="sep"></span>${ch("pfd", "7", "上線第 7 天")}${ch("pfd", "last", "最新")}<span class="sep"></span>${ch("pfu", "n", "數字")}${ch("pfu", "p", "÷觸及 %")}</span></h2>
+    <div class="tw"><table><thead><tr><th data-pfs="t">哪一支</th>${PFC.map(([k, n]) => `<th data-pfs="${k}" class="${PF.sort === k ? "on" + (PF.asc ? " asc" : "") : ""}">${n}</th>`).join("")}</tr></thead><tbody>
+    ${rows.map(r => `<tr class="${PF.day === "7" && r.young ? "y" : ""}"><td title="${esc(r.t)}"><span class="lg" style="display:inline">${esc(r.k)}・</span><a href="${esc(r.url || "#")}" target="_blank" rel="noopener">${esc(r.t)}</a></td>${PFC.map(([k]) => `<td>${cell(r, k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="lg">${PF.day === "7" ? "淡字：上線還沒滿 7 天，顯示的是目前最新的數字。" : ""}點欄位名稱可以排序；— 是 IG 沒給。</p></section>
+   <details class="box g"><summary>每個數字怎麼算</summary><p>觸及：看到的人數；觀看：被播放的次數；互動＝讚＋留言＋分享＋儲存；主頁瀏覽：點進主頁的次數；粉絲：每次抓到的總數。<br>「÷觸及 %」：各數字除以觸及（<a href="https://blog.hootsuite.com/instagram-engagement-rate/" target="_blank" rel="noopener">Hootsuite</a>、<a href="https://metricool.com/engagement-rate-versus-reach-what-data-science-teaches/" target="_blank" rel="noopener">Metricool</a> 的算法）。前 3 秒留下＝100% − IG 給的前 3 秒滑走率。上線第 7 天：滿 7 天後抓到的第一筆，天數一樣才好比。<br>帳號每天的數字是 IG 每日報表加總，同一人不同天會重複算。IG 沒給資料的日子算 0，線照樣連起來（空心點）。目前只有 IG；FB、YouTube、TikTok 還沒接。</p></details>`;
+}
+function pfDemo(X) {   // 示意數字：固定算法產生，畫面上標明不是真的
+  let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const ads = [["示意｜19+1 補助・A", "示意｜19+1 補助"], ["示意｜19+1 補助・B", "示意｜19+1 補助"], ["示意｜實測片 1", "示意｜活動二"], ["示意｜實測片 2", "示意｜活動二"]].map(([name, campaign], i) => {
+    const spend = Math.round(300 + rnd() * 900), imp = Math.round(spend * (18 + rnd() * 10)), reach = Math.round(imp / (1.4 + rnd() * 2.2)), cm = Math.round(reach * (0.004 + rnd() * 0.01));
+    return {name, campaign, status: i === 3 ? "PAUSED" : "ACTIVE", spend, impressions: imp, reach, frequency: imp / reach, comments: cm, ask: Math.round(cm * (0.4 + rnd() * 0.4)), video3s: Math.round(imp * (0.25 + rnd() * 0.2))}; });
+  const daily = []; for (let i = 13; i >= 0; i--) { const sp = Math.round(80 + rnd() * 160); daily.push({d: pfAdd(X.last, -i), spend: sp, impressions: sp * 22, reach: Math.round(sp * 13), comments: Math.round(sp / 40)}); }
+  return {account: {cap: 6000, spent: ads.reduce((a, x) => a + x.spend, 0), at: X.last + "T20:00"}, ads, daily, leads: {subsidy: 9, contacted: 6, signed: 2}}; }
+function pfAd(X) {
+  const A = PF.demo ? pfDemo(X) : X.P.ads; if (!A || !A.account) return `<section class="box g"><p class="lg">還沒有投廣數字。</p></section>`;
+  const ads = A.ads.filter(a => !PF.cmp || a.campaign === PF.cmp), T = k => ads.reduce((s, a) => s + (a[k] || 0), 0);
+  const S = D.ads || {}, LL = PF.demo ? A.leads : (S.leads || LS("ads") || {}), lv = (a, b) => LL[a] ?? LL[b] ?? null;
+  const sub = lv("subsidy", "補助"), con = lv("contacted", "聯絡"), sig = lv("signed", "簽約"), asks = T("ask"), cost = sub ? T("spend") / sub : null, tgt = S.target || 50;
+  const at = A.account.at || "", allZero = A.ads.every(a => !a.spend), old = !PF.demo && S.updated && (Date.now() - new Date(String(S.updated).replace(" ", "T") + ":00+08:00")) / 36e5 > 5;
+  const note = PF.demo ? `<span>現在看的是<b>示意數字</b>，不是真的，只是讓你看畫面長怎樣</span><button type="button" data-pfdemo="0">回到真的數字</button>`
+    : `<span>${old ? `<b style="color:#f29a9a">已經 ${Math.floor((Date.now() - new Date(String(S.updated).replace(" ", "T") + ":00+08:00")) / 36e5)} 小時沒抓到新數字</b>（應該每 2 小時一次）・` : ""}${allZero ? `廣告還沒花到錢，數字都是 0（${pfMd(at)} ${at.slice(11, 16)} 抓的）` : `最後更新 ${pfMd(at)} ${at.slice(11, 16)}・Meta 會往回修前一兩天的數字`}${(S.decide || []).length ? `・<b style="color:#f29a9a">要決定：${S.decide.map(esc).join("；")}</b>` : ""}</span>${allZero ? `<button type="button" data-pfdemo="1">看示意數字</button>` : ""}`;
+  const C = [{k: "spend", n: "總花費", v: "$" + pfN(T("spend")), c: "#b8923e"}, {k: "impressions", n: "曝光", v: pfN(T("impressions")), c: "#4a8ff0"}, {k: "reach", n: "觸及", v: pfN(T("reach")), c: "#2fa98c"},
+    {k: "comments", n: "留言", v: pfN(T("comments")), e: `含關鍵字 ${pfN(asks)}`, c: "#d9607e"}, {n: "一則補助多少錢", v: cost == null ? "—" : "$" + pfN(cost), e: sub ? "花費 ÷ 有意願（補助）" : "等 Steven 填補助數", c: "#8f72ee"},
+    {n: "帳號額度剩下", v: "$" + pfN(A.account.cap - A.account.spent), e: `上限 ${pfN(A.account.cap)}・已用 ${(A.account.spent / A.account.cap * 100).toFixed(0)}%`, c: "#9d978a"}];
+  const camps = [...new Set(A.ads.map(a => a.campaign))], top = Math.max(tgt, asks, sub || 0, 1);
+  const AC = [["campaign", "活動"], ["status", "狀態"], ["spend", "花費"], ["impressions", "曝光"], ["reach", "觸及"], ["frequency", "頻次"], ["comments", "留言"], ["ask", "名單留言"], ["video3s", "3 秒播放"], ["cpl", "一則名單"]];
+  const rs = pfSort(ads.map(a => ({...a, cpl: a.ask ? a.spend / a.ask : null})), PF.asort, PF.aasc, (r, k) => r[k]);
+  const mx = {}; for (const [k] of AC) mx[k] = Math.max(...rs.map(r => typeof r[k] === "number" ? r[k] : 0), 1e-4);
+  const st = s => s === "ACTIVE" ? `<span class="st on">投放中</span>` : s === "PAUSED" ? `<span class="st off">暫停</span>` : `<span class="st bad">${esc(s || "—")}</span>`;
+  const cell = (r, k) => { const v = r[k]; if (k === "campaign") return esc(v); if (k === "status") return st(v); if (v == null) return "—"; if (k === "frequency") return v.toFixed(2); return pfB(v, mx[k], (k === "spend" || k === "cpl" ? "$" : "") + pfN(v), 28); };
+  return `<div class="note">${note}</div><div class="cards six">${C.map(z => `<button type="button" class="g kc" style="--c:${z.c}" ${z.k ? `data-pfam="${z.k}"` : "disabled"} aria-pressed="${PF.asel === z.k}"><small><i></i>${PF.demo ? "示意｜" : ""}${z.n}</small><b>${z.v}</b><em>${z.e || "到目前累計"}</em></button>`).join("")}</div>
+   <div class="two"><section class="box g"><h2><span>${PFAM.find(z => z.k === PF.asel).n}（每天）</span><span class="lg">所有廣告加總</span></h2><div id="pfach"></div></section>
+    <section class="box g"><h2>名單走到哪<span class="lg">目標簽約 ${tgt} 家</span></h2><div class="fun2">${[["留言名單", asks], ["有意願（補助）", sub], ["已聯絡", con], ["簽約", sig]].map(([n, v]) => `<div class="fr"><span>${n}</span><div class="bar"><i style="width:${(v || 0) / top * 100}%"></i></div><b>${v == null ? "還沒填" : pfN(v)}</b></div>`).join("")}</div>
+     <p class="lg" style="margin:8px 0">第一格是程式自動數含關鍵字的留言；後面三格是 Steven 填的</p>
+     ${PF.demo ? "" : `<div class="adf2">${[["s", "補助", sub], ["c", "已聯絡", con], ["g", "簽約", sig]].map(([k, l, v]) => `<label>${l}<input id="ads-${k}" inputmode="numeric" pattern="[0-9]*" value="${esc(v ?? "")}"></label>`).join("")}<button type="button" data-adsave>存</button></div><p class="lg">Steven 每晚填到今天為止共幾個，只填數字；存了 2 小時內算進去</p>`}</section></div>
+   <section class="box g"><h2>每一則廣告<span class="chips">${[["", "全部活動"], ...camps.map(c => [c, c])].map(([v, n]) => `<button type="button" data-pfc="${esc(v)}" aria-pressed="${PF.cmp === v}">${esc(n)}</button>`).join("")}</span></h2>
+    <div class="tw"><table><thead><tr><th data-pfas="name">廣告</th>${AC.map(([k, n]) => `<th data-pfas="${k}" class="${PF.asort === k ? "on" + (PF.aasc ? " asc" : "") : ""}">${n}</th>`).join("")}</tr></thead><tbody>
+    ${rs.map(r => `<tr><td title="${esc(r.name)}">${esc(r.name)}</td>${AC.map(([k]) => `<td>${cell(r, k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="lg">點欄位名稱可以排序；— 是還沒有數字</p></section>
+   <details class="box g"><summary>每個數字怎麼算</summary><p>金額都是新台幣。一則補助多少錢＝花費 ÷ Steven 填的補助數；一則名單＝花費 ÷ 含關鍵字留言（<a href="https://www.shopify.com/blog/what-is-cpl" target="_blank" rel="noopener">Shopify CPL</a>）；頻次＝曝光 ÷ 觸及；3 秒播放是 Meta 的 video_view。上面 6 張卡是所有廣告到目前的累計，折線圖照上面選的天數。${esc(S.note || "")}</p></details>`;
+}
+function drawPerf() {
+  const P = D.perf;
+  if (!P) { $("#main").innerHTML = `<div class="pf"><section class="card"><h3>成效</h3><p class="mut">還沒有成效數字。</p></section>${D.ads ? `<section class="card"><h3>19+1 投廣</h3>${adsBody()}</section>` : ""}</div>`; return; }
+  const X = pfPrep(P), rg = [["7", "近 7 天"], ["28", "近 28 天"], ["0", "全部"]];
+  $("#main").innerHTML = `<div class="pf2"><div class="pfh"><h2>成效<span>・${PF.p === "ig" ? "IG" : "投廣"}</span></h2>
+    <div class="seg g"><button type="button" data-pfp="ig" aria-pressed="${PF.p === "ig"}">IG</button><button type="button" data-pfp="ad" aria-pressed="${PF.p === "ad"}">投廣</button></div>
+    <div class="chips">${rg.map(([v, n]) => `<button type="button" data-pfr="${v}" aria-pressed="${String(PF.r) === v}">${n}</button>`).join("")}</div></div>
+   ${PF.p === "ig" ? pfIG(X) : pfAd(X)}<p class="lg" style="justify-content:center;margin-top:14px">數字到 ${esc(P.updated)}｜只放數字，怎麼判斷由兩位決定</p><div id="pftip"></div></div>`;
+  if (PF.p === "ig") { const m = PFM.find(z => z.k === PF.sel), sp = pfSpan(X, PF.r, 0), ser = (k, [a, b]) => k === "followers" ? X.fk.filter(d => d >= a && d <= b).map(d => ({d, v: P.fol[d], ok: true})) : X.days.filter(d => d >= a && d <= b).map(d => ({d, v: X.V[d][k] || 0, ok: X.V[d]._ok}));
+    const pre = PF.r && PF.sel !== "followers" && pfSpan(X, PF.r, 1)[0] >= X.first ? ser(PF.sel, pfSpan(X, PF.r, 1)) : []; $("#pflp").style.display = pre.length ? "" : "none";
+    pfLine("pfch", m.c, m.n, ser(PF.sel, sp), pre, sp, PF.r || 0);
+  } else { const A = PF.demo ? pfDemo(X) : P.ads; if (A) { const m = PFAM.find(z => z.k === PF.asel), by = {}; for (const r of A.daily || []) { const o = by[r.d] || (by[r.d] = {}); o[m.k] = (o[m.k] || 0) + (r[m.k] || 0); }
+    const ks = Object.keys(by).sort(), sp = pfSpan(X, PF.r, 0), st = ks.length ? [ks[0] > sp[0] ? ks[0] : sp[0], sp[1]] : sp, cur = []; if (ks.length) for (let d = st[0]; d <= st[1]; d = pfAdd(d, 1)) cur.push({d, v: (by[d] || {})[m.k] || 0, ok: !!by[d]});
+    pfLine("pfach", m.c, m.n, cur, [], st, 0, m.u ? m.u : ""); } }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-pfp],[data-pfr],[data-pfm],[data-pff],[data-pfd],[data-pfu],[data-pfs],[data-pfam],[data-pfc],[data-pfas],[data-pfdemo]"); if (!b || b.disabled) return; const s = b.dataset;
+  if (s.pfp) PF.p = s.pfp; else if (s.pfr !== undefined) PF.r = +s.pfr; else if (s.pfm) PF.sel = s.pfm; else if (s.pff !== undefined) PF.f = s.pff; else if (s.pfd) PF.day = s.pfd; else if (s.pfu) PF.u = s.pfu;
+  else if (s.pfs) { if (PF.sort === s.pfs) PF.asc = !PF.asc; else { PF.sort = s.pfs; PF.asc = false; } } else if (s.pfam) PF.asel = s.pfam; else if (s.pfc !== undefined) PF.cmp = s.pfc; else if (s.pfdemo) PF.demo = s.pfdemo === "1";
+  else if (s.pfas) { if (PF.asort === s.pfas) PF.aasc = !PF.aasc; else { PF.asort = s.pfas; PF.aasc = false; } }
+  if (TAB === "perf") drawPerf(); });
+document.addEventListener("mousemove", e => { const t = $("#pftip"); if (!t) return; const c = e.target.closest("[data-pftip]"); if (!c) { t.style.display = "none"; return; } t.textContent = c.dataset.pftip; t.style.display = "block"; t.style.left = Math.min(e.clientX + 12, innerWidth - 260) + "px"; t.style.top = e.clientY - 34 + "px"; });
+addEventListener("resize", () => { if (TAB === "perf") drawPerf(); });
 function drawCal() {
   const now = new Date(), M = CALM || [now.getFullYear(), now.getMonth()], [y, mo] = M, ev = calEvents();
   const first = new Date(y, mo, 1), pad = (first.getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
@@ -935,7 +1145,7 @@ function drawCal() {
 function badge() { const Q = new Set(asks().map(a => a.k)), n = asks().length, nb = new Set(unread().map(m => m.id === "不分題" ? "CEO" : m.id).filter(k => !Q.has(k))).size;
   document.querySelectorAll("nav.tabs button").forEach(b => { b.setAttribute("aria-current", b.dataset.tab === TAB ? "page" : "false"); b.querySelectorAll(".b").forEach(x => x.remove()); });
   if (n || nb) $('[data-tab="today"]').insertAdjacentHTML("beforeend", `<span class="b"${n ? "" : ' style="background:#1f5fbf"'}>${n || nb}</span>${n && nb ? `<span class="b" style="background:#1f5fbf;right:auto;left:6px">${nb}</span>` : ""}`); }
-function draw() { ({today: drawToday, ask: drawAsk, office: drawOffice, cal: drawCal}[TAB] || drawToday)(); badge();
+function draw() { ({today: drawToday, ask: drawAsk, office: drawOffice, cal: drawCal, perf: drawPerf}[TAB] || drawToday)(); badge();
   const h = TAB === "office" && ROOM ? "#room=" + encodeURIComponent(ROOM) : "#" + TAB;   // 審 12-17：# 跟著畫面，下一則同一間的通知點了才會觸發
   if (location.hash !== h) try { history.replaceState(null, "", h); } catch (e) {} }
 document.addEventListener("click", e => {
@@ -946,8 +1156,15 @@ document.addEventListener("click", e => {
   const dn = e.target.closest("[data-done]"); if (dn) { const x = todo().find(i => i.key === dn.dataset.done);
     if (x && x.id) sent(ask(x.cut ? (x.cut.wait === "看成片" ? `【交辦剪片回覆】${x.id}\n成片：可以` : `【對話】${x.id}\n給：CEO\n說：${x.cut.wait}：可以`) : `【題目回覆】${x.id}\n${x.kind}：可以`));
     DONE[dn.dataset.done] = 1; LS("done", DONE); seen(dn.dataset.done); draw(); return; }
+  const cd = e.target.closest("[data-cdone]"); if (cd) { const [id, k, key] = cd.dataset.cdone.split("|");
+    sent(ask(`【題目回覆】${id}\n${k}：可以`)); DONE[key] = 1; LS("done", DONE); seen(key); draw(); return; }
   const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.k) seen(g.dataset.k); TAB = g.dataset.go === "pick" ? "today" : g.dataset.go; ROOM = g.dataset.room || null; ROOMTO = "CEO 分"; draw(); scrollTo(0, 0); return; }
   const wf = e.target.closest("[data-wf]"); if (wf) { WF = wf.dataset.wf; draw(); return; }
+  const as = e.target.closest("[data-adsave]"); if (as) { const v = ["s", "c", "g"].map(k => (($("#ads-" + k) || {}).value || "").trim());
+    if (v.some(x => !/^\d{1,6}$/.test(x))) return alert("三格都填整數，沒有就填 0");
+    const day = new Date().toLocaleString("sv").slice(0, 10), val = {補助: +v[0], 聯絡: +v[1], 簽約: +v[2]};
+    (WEB ? rpc("board_state_set", {account: LOGIN.a, password: LOGIN.p, key: "投廣_" + day, value: val}).then(r => !!(r && r.ok), () => false) : Promise.resolve((LS("ads", {day, ...val}), true)))
+      .then(ok => { as.textContent = ok ? "存好了，2 小時內算進去" : "沒存到，再按一次"; }); return; }
   const rm = e.target.closest("[data-rm]"); if (rm) { ROOM = rm.dataset.rm; ROOMTO = "CEO 分"; ROOMT = ""; draw(); return; }
   if (e.target.closest("[data-showend]")) { SHOWEND = !SHOWEND; draw(); return; }
   if (e.target.closest("[data-back]")) { ROOM = null; draw(); return; }
