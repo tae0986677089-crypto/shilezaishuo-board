@@ -293,6 +293,7 @@ h2 small{font-size:13px;color:var(--mut);font-weight:600}
 .foot{margin:8px 0 0;font-size:13px;color:var(--mut)}.lnk{font:inherit;border:0;background:none;color:#1f5fbf;font-weight:800;cursor:pointer;padding:0}
 .rd{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin:6px 0}
 .rh{margin:0 0 6px;color:var(--mut);font-size:13px}.rp{margin-top:10px}.rl{display:inline-block;background:var(--ink);color:#fff;border-radius:6px;padding:0 7px;font-size:12px;font-weight:800}
+.qq{margin:4px 0;font-weight:700}.qr{display:flex;gap:6px;align-items:flex-end}.qta{flex:1;font:inherit;font-size:16px;padding:6px 8px;border:1px solid #c9ced6;border-radius:8px}
 .tg{font-size:12px;padding:1px 6px;border-radius:6px;background:#eef3fb;color:#1f5fbf;margin-right:2px}.more{margin-top:4px;font-size:14px;color:#555}.more summary{cursor:pointer;color:#1f5fbf;font-size:13px}
 .say{font-size:21px;line-height:1.6;font-weight:700;margin:4px 0}.sb{margin:0 0 4px;font-size:13px;color:#1f5fbf;font-weight:700}
 .rn{margin-top:12px;border-top:2px dashed #ccc;padding-top:8px;font-size:14px}.rn ul{margin:4px 0;padding-left:18px}.rn details{margin-top:6px}.rn summary{cursor:pointer;font-weight:800}
@@ -363,12 +364,14 @@ try { const k = JSON.parse(sessionStorage.getItem("tif-keep") || "null"); if (k)
 const fromHash = () => { let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { return false; }
   if (h.startsWith("room=")) { const r = h.slice(5); TAB = "office"; ROOM = r && (r === "CEO" || (D.topics || []).some(x => x.id === r) || (D.cuts || []).some(x => x.id === r)) ? r : "CEO"; return true; } if (/^(today|ask|office|cal)$/.test(h)) { TAB = h; return true; } return false; };
 if (!fromHash() && !/^(today|ask|office|cal)$/.test(TAB)) TAB = "today";
-addEventListener("hashchange", () => { if (fromHash()) { draw(); scrollTo(0, 0); } });
+// 從通知點進來（#room=）：那間最後一則是問你的，捲到那則、回答框準備好（Tae 12-17）
+const toAsk = () => { if (TAB !== "office" || !ROOM) return; const th = $("#th"), ta = $("#ta"); if (th) th.scrollTop = th.scrollHeight; if (ta && asks().some(a => a.k === ROOM)) ta.placeholder = "直接回答上面那一題"; };   // 不自動點進去：會讓背景更新以為在打字而暫停（研發主管 12-17）；iPhone 本來也不跳鍵盤
+addEventListener("hashchange", () => { if (fromHash()) { draw(); scrollTo(0, 0); toAsk(); } });
 window.tifKeep = () => { try { sessionStorage.setItem("tif-keep", JSON.stringify({tab: TAB, room: ROOM, y: scrollY})); } catch (e) {} };
 // CEO 回你的、你還沒看的（Tae 12-16：「看不到這個回復，也不知道他到底有沒有繼續往下做」）
 const READ = LS("read") || {};
 const fromUs = m => ["Tae", "Steven"].includes(m.from);
-const unread = id => (D.talk || []).filter(m => (id ? (id === "CEO" ? m.id === "不分題" : m.id === id) : true) && !fromUs(m) && m.to === ME && (m.at || "") > (READ[m.id === "不分題" ? "CEO" : m.id] || ""));
+const unread = id => (D.talk || []).filter(m => (id ? (id === "CEO" ? m.id === "不分題" : m.id === id) : true) && !fromUs(m) && m.to === ME && kind(m) === "做好了" && (m.at || "") > (READ[m.id === "不分題" ? "CEO" : m.id] || ""));   // 藍＝做好了你還沒看的（Tae 12-17：收到、告知不算）
 const markRead = id => { const th = thread(id), L = th.filter(m => !m.wait).pop(); if (L && (READ[id] || "") < L.at) { READ[id] = L.at; LS("read", READ); } };
 let BG = D.bg || {queue: [], running: false};
 const SEEN = new Set(LS("seen") || []), DONE = LS("done") || {}, SENT = LS("sent") || [], PICK = LS("pick") || {};
@@ -442,10 +445,16 @@ function daily() {
 const TAG = /^(收到|做好了|問你|告知)[：:]\s*/;
 function part(say) { const s = String(say || "").trim(), m = s.match(TAG), b = m ? s.slice(m[0].length) : s, i = b.search(/[。？?]/);
   return {tag: m ? m[1] : "", key: i >= 0 ? b.slice(0, i + 1) : b, more: i >= 0 ? b.slice(i + 1).trim() : ""}; }
+// 一則回話是哪一種（Tae 12-17：紅＝等你回答、藍＝做好了；收到、告知不算數字）。有標照標；以前沒標的照舊猜
+function kind(m) { const p = part(m && m.say); if (p.tag) return p.tag; const s = (m && m.say) || "";
+  return /^\s*(做好了|做完了|完成)/.test(s) ? "做好了" : /[？?]|等你(回答|決定)|請(排名|選|回)/.test(s.replace(/「[^」]*」|“[^”]*”|"[^"]*"/g, "")) ? "問你" : "告知"; }   // 引號裡的台詞不算（同 推播.py 引號）
+// 等你回答清單那一行：有標「問你」的拿重點；以前沒標的，拿有問號的那一句（不然會顯示「第 8 版好了」這種前情）
+function qline(say) { const p = part(say); if (p.tag === "問你") return p.key; const b = String(say || "").replace(/^(等你回答|等你決定)[：:]\s*/, "");
+  return (b.split(/(?<=[。！])/).find(x => /[？?]|請(排名|選|回)/.test(x)) || p.key).trim(); }
 // 等你回答：各房間最後一則是 CEO（或排程員）問你、你還沒回的（CEO 12-16 轉 Tae：「要問兩位的一律寫進看板房間」）
 function asks() {
   const ids = [...new Set((D.talk || []).map(m => m.id === "不分題" ? "CEO" : m.id))];
-  return ids.map(k => { const th = thread(k), L = th[th.length - 1]; return L && !L.wait && !fromUs(L) && L.to === ME && (part(L.say).tag ? part(L.say).tag === "問你" : /[？?]|等你(回答|決定)|請(排名|選|回)/.test(L.say || "")) ? {k, m: L} : null; }).filter(Boolean);
+  return ids.map(k => { const th = thread(k), L = th[th.length - 1]; return L && !L.wait && !fromUs(L) && L.to === ME && kind(L) === "問你" ? {k, m: L} : null; }).filter(Boolean);
 }
 // 等總窗口做：背景 CEO 做不了的（看畫面、花點數、下載、改程式），程式從做完.md 抓【總窗口要做】（CEO 12-16：卡 1 小時沒人接）
 let HQ = BG.hq || [];
@@ -464,14 +473,15 @@ function hqWait(id) {
 function replies() {
   const A = asks(), Q = new Set(A.map(a => a.k));
   const qa = A.length ? `<section class="card" style="margin:12px 0;border-color:var(--r)"><h3 style="margin:0 0 6px;color:var(--r)">等你回答 ${A.length} 題</h3>
-    <ul style="margin:0;padding-left:1.1em">${A.map(({k, m}) => `<li style="margin:8px 0"><button type="button" class="btn go" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}：去回答</button><br>${esc(part(m.say).key.replace(/^(等你回答|等你決定)[：:]\s*/, ""))}</li>`).join("")}</ul>
-    <p class="sub" style="margin:6px 0 0">在那題的房間回一句，CEO 1 分鐘內接著做，會先回「收到：開始做…」。</p></section>` : "";
+    <ul style="margin:0;padding-left:1.1em">${A.map(({k, m}) => `<li style="margin:8px 0"><button type="button" class="btn go" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button><p class="qq">${esc(qline(m.say))}</p>
+      <div class="qr"><textarea class="qta" id="q-${esc(k)}" data-qroom="${esc(k)}" rows="2" placeholder="直接在這裡回答"></textarea><button type="button" class="btn go" data-qsend="${esc(k)}">送出</button></div></li>`).join("")}</ul>
+    <p class="sub" style="margin:6px 0 0">寫完按送出，就回到那一題；CEO 1 分鐘內接著做，會先回「收到：開始做…」。</p></section>` : "";
   const U = unread().filter(m => !Q.has(m.id === "不分題" ? "CEO" : m.id)), by = {};
   U.forEach(m => { const k = m.id === "不分題" ? "CEO" : m.id; (by[k] = by[k] || []).push(m); });
   const ks = Object.keys(by), q = BG.queue.filter(id => !by[id]);
   if (!ks.length && !q.length) return qa;
-  return qa + `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${ks.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">CEO 回你了 ${U.length} 則</h3>
-    <ul style="margin:0;padding-left:1.1em">${ks.map(k => { const L = by[k][by[k].length - 1]; return `<li style="margin:6px 0"><button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${esc(L.say)}</li>`; }).join("")}</ul>` : ""}
+  return qa + `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${ks.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">做好了 ${ks.length} 件</h3>
+    <ul style="margin:0;padding-left:1.1em">${ks.map(k => { const L = by[k][by[k].length - 1]; return `<li style="margin:6px 0"><button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${esc(part(L.say).key)} <button type="button" class="lnk" data-seen-room="${esc(k)}">知道了</button></li>`; }).join("")}</ul>` : ""}
     ${q.length ? `<p class="sub" style="margin:8px 0 0">CEO ${BG.running ? "正在處理" : "1 分鐘內開始處理"}：${q.map(id => esc(id === "不分題" ? "CEO" : lab(id))).join("、")}</p>` : ""}</section>`;
 }
 function drawToday() {
@@ -736,7 +746,7 @@ function thread(id) {
 }
 function drawOffice() {
   const ALL = rooms(), R = ALL.filter(r => !ENDED(r.id)), E = ALL.filter(r => ENDED(r.id));
-  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.skip ? "不拍" : (r.last && !fromUs(r.last) && r.last.to === ME && /[？?]|等你(回答|決定)|請(排名|選|回)/.test(r.last.say || "")) ? `<b style="color:var(--r)">等你回答</b>｜${esc(r.last.say)}` : r.nu ? `<b style="color:#1f5fbf">CEO 回你了</b>｜${esc(r.last.say)}` : r.asked ? `<b style="color:#1f5fbf">你回了，${BG.queue.includes(r.id) ? "CEO 處理中" : "等 CEO"}</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.nu ? `<span class="dot" style="background:#1f5fbf">${r.nu}</span>` : r.you && !r.asked && !r.skip ? `<span class="dot">${r.you}</span>` : ""}</button>`;
+  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.skip ? "不拍" : (r.last && !fromUs(r.last) && r.last.to === ME && kind(r.last) === "問你") ? `<b style="color:var(--r)">等你回答</b>｜${esc(part(r.last.say).key)}` : r.nu ? `<b style="color:#1f5fbf">做好了</b>｜${esc(part(r.last.say).key)}` : r.asked ? `<b style="color:#1f5fbf">你回了，${BG.queue.includes(r.id) ? "CEO 處理中" : "等 CEO"}</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.nu ? `<span class="dot" style="background:#1f5fbf">${r.nu}</span>` : r.you && !r.asked && !r.skip ? `<span class="dot">${r.you}</span>` : ""}</button>`;
   $("#main").innerHTML = `<div class="office${ROOM ? " in" : ""}" id="off"><nav class="rooms" aria-label="案件"><p class="rsum">進行中 <b>${R.length - 1}</b> 案｜放太久 <b style="color:var(--r)">${R.filter(r => stale(r.id)).length}</b> 案｜結束的自動收起來</p><button type="button" class="rm" data-rm="__studio" aria-current="${ROOM === "__studio"}"><span class="av" style="background:#dfe9ff">AI</span><span><b>工作室：現在誰在做</b><small>${jobs().length ? jobs().length + " 件在做" : "大家都在休息"}</small></span></button>${R.map(row).join("")}
    <button type="button" class="rm" data-showend style="grid-template-columns:1fr;color:#5b6168;font-size:13px;font-weight:800">${SHOWEND ? "▾" : "▸"} 已結束 ${E.length} 間（發文了、交回了，自動關掉）</button>${SHOWEND ? E.map(row).join("") || `<p class="mut" style="padding:8px 12px;font-size:13px">還沒有。題目發文後，房間會自動移到這裡。</p>` : ""}</nav>
    <section class="chat" id="chat">${ROOM === "__studio" ? `<div class="ch-h"><button class="back" aria-label="回列表" data-back>‹</button><h3>工作室</h3></div><div class="thread" style="grid-row:2/-1;background:#fff">${studio()}</div>` : ROOM ? room(ROOM) : `<div class="thread" style="grid-row:1/-1;place-content:center;text-align:center"><p class="mut">左邊選一間。<br>新的事找 CEO；某一題要改什麼，就進那一題的房間。</p></div>`}</section></div>
@@ -913,8 +923,10 @@ function drawCal() {
 }
 
 /* ---------- 共用 ---------- */
-function badge() { const Q = new Set(asks().map(a => a.k)); const n = todo().filter(x => !x.asked).length + asks().length + unread().filter(m => !Q.has(m.id === "不分題" ? "CEO" : m.id)).length; document.querySelectorAll("nav.tabs button").forEach(b => { b.setAttribute("aria-current", b.dataset.tab === TAB ? "page" : "false"); b.querySelector(".b")?.remove(); });
-  if (n) $('[data-tab="today"]').insertAdjacentHTML("beforeend", `<span class="b">${n}</span>`); }
+// 紅＝等你回答幾題、藍＝做好了幾件（Tae 12-17：一個顏色只代表一件事）；兩個角標都要清掉再畫（研發主管 12-17：會越疊越多）
+function badge() { const Q = new Set(asks().map(a => a.k)), n = asks().length, nb = new Set(unread().map(m => m.id === "不分題" ? "CEO" : m.id).filter(k => !Q.has(k))).size;
+  document.querySelectorAll("nav.tabs button").forEach(b => { b.setAttribute("aria-current", b.dataset.tab === TAB ? "page" : "false"); b.querySelectorAll(".b").forEach(x => x.remove()); });
+  if (n || nb) $('[data-tab="today"]').insertAdjacentHTML("beforeend", `<span class="b"${n ? "" : ' style="background:#1f5fbf"'}>${n || nb}</span>${n && nb ? `<span class="b" style="background:#1f5fbf;right:auto;left:6px">${nb}</span>` : ""}`); }
 function draw() { ({today: drawToday, ask: drawAsk, office: drawOffice, cal: drawCal}[TAB] || drawToday)(); badge();
   const h = TAB === "office" && ROOM ? "#room=" + encodeURIComponent(ROOM) : "#" + TAB;   // 審 12-17：# 跟著畫面，下一則同一間的通知點了才會觸發
   if (location.hash !== h) try { history.replaceState(null, "", h); } catch (e) {} }
@@ -932,6 +944,9 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-showend]")) { SHOWEND = !SHOWEND; draw(); return; }
   if (e.target.closest("[data-back]")) { ROOM = null; draw(); return; }
   const to = e.target.closest("[data-to]"); if (to) { ROOMTO = to.dataset.to; document.querySelectorAll("[data-to]").forEach(b => b.setAttribute("aria-pressed", b === to)); return; }
+  const qs = e.target.closest("[data-qsend]"); if (qs) { const k = qs.dataset.qsend, ta = [...document.querySelectorAll(".qta")].find(x => x.dataset.qroom === k), say = ta ? ta.value.trim() : ""; if (!say) return ta && ta.focus();
+    SENT.push({room: k, from: ME, to: "CEO", t: "", say}); LS("sent", SENT); sent(ask(`【對話】${k === "CEO" ? "不分題" : k}\n給：CEO\n說：${say}`)); draw(); return; }
+  const sr = e.target.closest("[data-seen-room]"); if (sr) { markRead(sr.dataset.seenRoom); draw(); return; }
   if (e.target.closest("[data-send]")) { const ta = $("#ta"), say = ta.value.trim(); if (!say) return ta.focus(); const tt = $("#tt");
     SENT.push({room: ROOM, from: ME, to: ROOM === "CEO" ? "CEO" : ROOMTO, t: tt && /^\d{1,2}:\d{2}$/.test(tt.value.trim()) ? tt.value.trim() : "", say}); LS("sent", SENT); ROOMT = "";
     sent(ask(`【對話】${ROOM === "CEO" ? "不分題" : ROOM}\n給：CEO\n${SENT[SENT.length - 1].t ? "在：" + SENT[SENT.length - 1].t + "\n" : ""}說：${say}`)); draw(); return; }
@@ -985,7 +1000,7 @@ window.tifUpdate = nd => {
   const th2 = document.getElementById("th"); if (th2) th2.scrollTop = thBottom ? th2.scrollHeight : thY;
   scrollTo(0, y);
 };
-draw();
+draw(); toAsk();
 }
 // 開頭（Tae 12-16 上線）：本機預覽資料在頁面裡；網址版頁面不放資料，登入後才從 Supabase 讀（board_login 的 home.v2）
 const D0 = /*DATA*/null;
