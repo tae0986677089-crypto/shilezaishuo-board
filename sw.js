@@ -25,7 +25,10 @@ self.addEventListener("notificationclick", e => {
   e.waitUntil((async () => {
     const url = (e.notification.data && e.notification.data.url) || "./";
     const all = await self.clients.matchAll({type: "window", includeUncontrolled: true});
-    for (const c of all) { if ("focus" in c) { await c.focus(); if (c.navigate) return c.navigate(url).catch(() => self.clients.openWindow(url)); return c; } }
+    for (const c of all) { if ("focus" in c) { await c.focus();
+      const 頁 = x => new URL(x, self.location).pathname.replace(/index\.html$/, "");
+      if (頁(c.url) === 頁(url)) { c.postMessage({go: url}); if (c.navigate) await c.navigate(url).catch(() => {}); return c; }   // 同一頁：傳網址給頁面換 #（iPhone 不一定支援 navigate），能換頁也照換（還沒更新的舊頁面靠這個；研發主管 12-17）
+      if (c.navigate) return c.navigate(url).catch(() => self.clients.openWindow(url)); return self.clients.openWindow(url); } }
     return self.clients.openWindow(url);
   })());
 });

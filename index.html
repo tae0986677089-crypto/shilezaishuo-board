@@ -345,6 +345,9 @@ h2 small{font-size:13px;color:var(--mut);font-weight:600}
  <nav class="tabs" aria-label="頁籤"><button type="button" data-tab="today">今天</button><button type="button" data-tab="ask">交辦</button><button type="button" data-tab="office">案件</button><button type="button" data-tab="cal">行事曆</button></nav></div>
 <main id="main"></main>
 <script>
+// 通知點開、看板本來就開著：背景程式傳網址過來就換 #（iPhone 不一定支援換頁，Tae 12-17 點了沒跳）。放最前面：還在登入、讀資料時傳來也接得到（研發主管 12-17）
+if ("serviceWorker" in navigator) { navigator.serviceWorker.addEventListener("message", e => { const u = e.data && e.data.go; if (!u) return; let h = ""; try { h = new URL(u).hash; } catch (x) { return; } if (location.hash !== h) location.hash = h; else if (window.tifGo) window.tifGo(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); }); }   // 切回看板就檢查背景程式有沒有新版
 function start(D) {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -367,6 +370,7 @@ if (!fromHash() && !/^(today|ask|office|cal)$/.test(TAB)) TAB = "today";
 // 從通知點進來（#room=）：那間最後一則是問你的，捲到那則、回答框準備好（Tae 12-17）
 const toAsk = () => { if (TAB !== "office" || !ROOM) return; const th = $("#th"), ta = $("#ta"); if (th) th.scrollTop = th.scrollHeight; if (ta && asks().some(a => a.k === ROOM)) ta.placeholder = "直接回答上面那一題"; };   // 不自動點進去：會讓背景更新以為在打字而暫停（研發主管 12-17）；iPhone 本來也不跳鍵盤
 addEventListener("hashchange", () => { if (fromHash()) { draw(); scrollTo(0, 0); toAsk(); } });
+window.tifGo = () => { if (fromHash()) { draw(); scrollTo(0, 0); toAsk(); } };
 window.tifKeep = () => { try { sessionStorage.setItem("tif-keep", JSON.stringify({tab: TAB, room: ROOM, y: scrollY})); } catch (e) {} };
 // CEO 回你的、你還沒看的（Tae 12-16：「看不到這個回復，也不知道他到底有沒有繼續往下做」）
 const READ = LS("read") || {};
