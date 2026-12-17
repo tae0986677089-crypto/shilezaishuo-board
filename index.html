@@ -664,7 +664,7 @@ function room(id) {
     : `${BG.queue.includes(id) ? (BG.running ? "CEO 收到了，正在處理。" : "CEO 收到了，1 分鐘內開始處理。") : ""}這題現在：${top ? (top.you.length ? "等你們" + top.you.map(y => (KIND[y.kind] || [0, y.kind])[1]).join("、") : top.doing.length ? top.doing[0].who + "在做" : "還沒排") : cut ? cut.stepName : ""}。在這裡說要改什麼，點給誰；不點就由 CEO 分給對的人。`;
   return `<div class="ch-h"><button class="back" aria-label="回房間列表" data-back>‹</button><span class="av${id === "CEO" ? " ceo" : ""}">${esc(id === "CEO" ? "CEO" : short(id))}</span><div><h3>${esc(id === "CEO" ? "CEO" : nm(id))}</h3><p>${esc(id === "CEO" ? "新的事、不屬於哪一題" : "T" + short(id))}</p></div></div>
    <div class="thread" id="th">${id === "CEO" ? hqWait() : caseBody(id) + hqWait(id)}<div class="m sys">${esc(sys)}</div>
-    ${th.map(m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了，1 分鐘內收件" : (m.at || "").slice(5) + (m.got ? "・收到了，等 CEO 回" : ""))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${esc(m.say)}</div>`; }).join("")}</div>
+    ${th.map(m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了，1 分鐘內收件" : (m.at || "").slice(5) + (m.got ? "・收到了，等 CEO 回" : ""))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${id === "CEO" ? esc(m.say) : linkFiles(id, esc(m.say))}</div>`; }).join("")}</div>
    ${ENDED(id) ? `<div class="comp"><p class="mut" style="margin:0">這間已結束（發文了或交回了），只能看。要再改，到 CEO 那間說。</p></div>` : `<div class="comp">${id === "CEO" ? "" : `<p class="mut" style="margin:0 0 4px;font-size:12px">你說的都先到 CEO：改方向的退研究員改重點，改句子的給寫手。</p><div class="to" style="display:none">給：${ROLES.map(r => `<button type="button" data-to="${r}" aria-pressed="${r === ROOMTO}">${r}</button>`).join("")}</div>`}
     <div class="row">${cut ? `<input id="tt" placeholder="第幾秒" inputmode="numeric" value="${esc(ROOMT)}">` : ""}<textarea id="ta" placeholder="${id === "CEO" ? "例：幫我開一題：Claude skill 商店" : cut ? "例：字卡太快，留久一點" : "例：開頭換成先秀結果"}"></textarea><button class="btn go" data-send>送出</button></div></div>`}`;
 }
@@ -683,7 +683,61 @@ function caseBody(id) {
     ${post.length ? post.map(([k, txt]) => `<div class="post"><div class="ph2"><b>發文文案（${esc(k)}）</b><button class="btn" data-copy="${esc(id)}|${esc(k)}">複製</button></div><div class="pt">${esc(txt)}</div></div>`).join("") : ""}
     <h4 class="sec">每一關做了什麼 <small>${K.docs.length} 份，點開看</small></h4>
     ${K.docs.map((d, i) => `<details class="doc"${i === K.docs.length - 1 ? " open" : ""}><summary><span class="dn">${i + 1}</span><b>${esc(d.stage)}</b><small>${esc(d.at)}</small></summary>${d.read ? `<div style="padding:0 8px 8px">${readView(d.read)}</div>` : `<div class="md">${md(d.md)}</div>`}</details>`).join("") || `<p class="mut">還沒有。</p>`}
+    ${filesBox(id)}
     <h4 class="sec">對話 <small>在這裡說要改什麼</small></h4></div>`;
+}
+/* ---------- 這題全部的檔（Tae 12-17：「完成的內容放在哪裡，我看不到」）：md 點了在這裡展開，html 開整頁，圖直接看 ---------- */
+const FILES = D.files || {}, FTXT = {}, FIMG = {}, FLOAD = {};
+const fname = p => p.split("/").pop();
+async function fbytes(e) {
+  const parts = [];
+  for (let i = 0; i < e.pv.n; i++) { const r = await rpc("board_preview_get", {account: LOGIN.a, password: LOGIN.p, pid: e.pv.id, n: i}); if (!r || !r.ok) throw new Error("讀不到"); parts.push(r.data); }
+  const bin = atob(parts.join("")), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+const flocal = (id, p) => "../../../../試跑/" + encodeURIComponent(id) + "/" + p.split("/").map(encodeURIComponent).join("/");
+async function fopen(id, p) {
+  const e = (FILES[id] || []).find(x => x.p === p); if (!e) return;
+  const k = id + "|" + p;
+  if (e.k === "md" && FTXT[k] != null) { delete FTXT[k]; return draw(); }
+  if (!WEB) {
+    if (e.k === "html") return void window.open(flocal(id, p), "_blank");
+    if (e.k === "img") { FIMG[k] = flocal(id, p); return draw(); }
+    try { FTXT[k] = await (await fetch(flocal(id, p))).text(); } catch (er) { FTXT[k] = "（這台開不了，請用網址版看板看）"; } return draw();
+  }
+  if (!e.pv) return alert("這個檔還在放上看板，1–2 分鐘後再點一次");
+  const w = e.k === "html" ? window.open("", "_blank") : null;   // 手機要先開視窗再等資料，才不會被擋
+  if (w) w.document.write("<p style='font:16px sans-serif;padding:20px'>讀取中…</p>");
+  FLOAD[k] = 1; draw();
+  try {
+    const u8 = await fbytes(e);
+    if (e.k === "html") { const u = URL.createObjectURL(new Blob([u8], {type: "text/html;charset=utf-8"})); if (w) w.location = u; else location.href = u; }
+    else if (e.k === "img") FIMG[k] = URL.createObjectURL(new Blob([u8], {type: "image/jpeg"}));
+    else FTXT[k] = new TextDecoder().decode(u8);
+  } catch (er) { if (w) w.close(); alert("讀不到，網路好了再點一次"); }
+  delete FLOAD[k]; draw();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-fopen]"); if (!b) return; e.preventDefault(); const i = b.dataset.fopen.indexOf("|"); fopen(b.dataset.fopen.slice(0, i), b.dataset.fopen.slice(i + 1)); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-fimgs]"); if (!b) return; const [id, g] = b.dataset.fimgs.split("|"); (FILES[id] || []).filter(x => x.k === "img" && x.g === g).forEach(x => { if (!FIMG[id + "|" + x.p]) fopen(id, x.p); }); });
+function filesBox(id) {
+  const L = FILES[id] || []; if (!L.length) return "";
+  const icon = {md: "📄", html: "🌐", img: "🖼"};
+  const one = e => { const k = id + "|" + e.p; return `<li style="margin:4px 0"><button type="button" class="btn" data-fopen="${esc(k)}">${icon[e.k]} ${esc(fname(e.p))}${FLOAD[k] ? "（讀取中）" : ""}</button> <small class="sub">${esc(e.p.includes("/") ? e.p.slice(0, e.p.lastIndexOf("/") + 1) : "")}${esc(e.at)}${WEB && !e.pv ? "・放上看板中" : ""}</small>
+    ${FTXT[k] != null ? `<div class="md card" style="max-height:60vh;overflow:auto;margin-top:6px">${md(FTXT[k])}</div>` : ""}${FIMG[k] ? `<div><img src="${FIMG[k]}" alt="" style="max-width:100%;border-radius:8px;margin-top:6px"></div>` : ""}</li>`; };
+  const grp = (g, h, open) => { const G = L.filter(e => e.g === g); if (!G.length) return "";
+    const imgs = g === "圖" ? `<button type="button" class="btn go" data-fimgs="${esc(id)}|圖" style="margin:4px 0">全部圖打開看（${G.length} 張）</button>` : "";
+    return `<details class="doc"${open ? " open" : ""}><summary><b>${h}</b><small>${G.length} 份</small></summary><div style="padding:0 8px 8px">${imgs}<ul style="margin:0;padding-left:1.1em;list-style:none">${G.map(one).join("")}</ul></div></details>`; };
+  return `<h4 class="sec">這題全部的檔 <small>${L.length} 份；網頁點了開整頁</small></h4>${grp("交件", "交出來的", true)}${grp("工作檔", "工作檔、示意頁", true)}${grp("圖", "圖", false)}${grp("過程", "派工單、審查（過程）", false)}`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-docopen]"); if (!b) return; const d = document.querySelectorAll("#th .cs > details.doc")[+b.dataset.docopen]; if (d) { d.open = true; d.scrollIntoView({behavior: "smooth", block: "start"}); } });
+// 房間對話裡講到的檔名變成按鈕（Tae 12-17：回報要寫放哪，點了就看得到）
+function linkFiles(id, html) {
+  const L = FILES[id] || [], DK = ((D.docs || {})[id] || {}).docs || [];
+  const by = {}; DK.forEach((d, i) => { by[d.file] = {doc: i}; }); L.forEach(e => { by[fname(e.p)] = by[fname(e.p)] || e; });
+  const ns = Object.keys(by).sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!ns.length) return html;
+  return html.replace(new RegExp("(" + ns.join("|") + ")", "g"), n => { const e = by[n.replace(/&amp;/g, "&")]; return !e ? n : e.doc != null ? `<button type="button" class="lnk" data-docopen="${e.doc}">${n}</button>` : `<button type="button" class="lnk" data-fopen="${esc(id + "|" + e.p)}">${n}</button>`; });
 }
 // 把 MD 排成好讀的頁面：標題、清單、表格、粗體；檔名和路徑拿掉
 function md(src) {
