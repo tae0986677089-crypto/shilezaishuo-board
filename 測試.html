@@ -479,9 +479,13 @@ function replies() {
   const U = unread().filter(m => !Q.has(m.id === "不分題" ? "CEO" : m.id)), by = {};
   U.forEach(m => { const k = m.id === "不分題" ? "CEO" : m.id; (by[k] = by[k] || []).push(m); });
   const ks = Object.keys(by), q = BG.queue.filter(id => !by[id]);
-  if (!ks.length && !q.length) return qa;
-  return qa + `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${ks.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">做好了 ${ks.length} 件</h3>
-    <ul style="margin:0;padding-left:1.1em">${ks.map(k => { const L = by[k][by[k].length - 1]; return `<li style="margin:6px 0"><button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${esc(part(L.say).key)} <button type="button" class="lnk" data-seen-room="${esc(k)}">知道了</button></li>`; }).join("")}</ul>` : ""}
+  // 今天做完的（Tae 12-17：今天做了什麼、做到哪一步、下一步是什麼）：今天的「做好了」＋還沒看的，一題一行（最新那則）
+  const td = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(), NU = new Set(ks), DN = {};
+  (D.talk || []).forEach(m => { const k = m.id === "不分題" ? "CEO" : m.id; if (fromUs(m) || kind(m) !== "做好了" || Q.has(k) || !((m.at || "").startsWith(td) || NU.has(k))) return; if (!DN[k] || (DN[k].at || "") < (m.at || "")) DN[k] = m; });
+  const dk = Object.keys(DN).sort((a, b) => (DN[b].at || "").localeCompare(DN[a].at || "")), nx = m => ((m.say || "").match(/下一步[：:]\s*([^。？?\n]{1,40})/) || [])[1];
+  if (!dk.length && !q.length) return qa;
+  return qa + `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${dk.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">今天做完的 ${dk.length} 件${ks.length ? `<small class="sub">（${ks.length} 件你還沒看）</small>` : ""}</h3>
+    <ul style="margin:0;padding-left:1.1em">${dk.map(k => { const L = DN[k], n2 = nx(L); return `<li style="margin:6px 0"><button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${NU.has(k) ? '<b style="color:#1f5fbf">●</b> ' : ""}${esc(part(L.say).key)}${n2 ? `<br><small class="sub">下一步：${esc(n2)}</small>` : ""}${NU.has(k) ? ` <button type="button" class="lnk" data-seen-room="${esc(k)}">知道了</button>` : ""}</li>`; }).join("")}</ul>` : ""}
     ${q.length ? `<p class="sub" style="margin:8px 0 0">CEO ${BG.running ? "正在處理" : "1 分鐘內開始處理"}：${q.map(id => esc(id === "不分題" ? "CEO" : lab(id))).join("、")}</p>` : ""}</section>`;
 }
 function drawToday() {
