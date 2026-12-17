@@ -293,6 +293,7 @@ h2 small{font-size:13px;color:var(--mut);font-weight:600}
 .foot{margin:8px 0 0;font-size:13px;color:var(--mut)}.lnk{font:inherit;border:0;background:none;color:#1f5fbf;font-weight:800;cursor:pointer;padding:0}
 .rd{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin:6px 0}
 .rh{margin:0 0 6px;color:var(--mut);font-size:13px}.rp{margin-top:10px}.rl{display:inline-block;background:var(--ink);color:#fff;border-radius:6px;padding:0 7px;font-size:12px;font-weight:800}
+.tg{font-size:12px;padding:1px 6px;border-radius:6px;background:#eef3fb;color:#1f5fbf;margin-right:2px}.more{margin-top:4px;font-size:14px;color:#555}.more summary{cursor:pointer;color:#1f5fbf;font-size:13px}
 .say{font-size:21px;line-height:1.6;font-weight:700;margin:4px 0}.sb{margin:0 0 4px;font-size:13px;color:#1f5fbf;font-weight:700}
 .rn{margin-top:12px;border-top:2px dashed #ccc;padding-top:8px;font-size:14px}.rn ul{margin:4px 0;padding-left:18px}.rn details{margin-top:6px}.rn summary{cursor:pointer;font-weight:800}
 @media(max-width:760px){.ht{font-size:23px}.tb{padding-left:4px}.say{font-size:19px}}
@@ -437,10 +438,14 @@ function daily() {
    ${W.stock ? `<p class="sub" style="margin-top:8px"><b>庫存：</b>${esc(W.stock)}</p>` : ""}</section>`;
 }
 // 首頁最上面：CEO 回你了 N 則，點了進那一間（Tae 12-16）；背景 CEO 正在處理的也列出來
+// 回話＝種類：重點一句。細節（Tae 12-17：重點最多 30 字，細節收起來；切法同 工具/交辦剪片.py 拆重點）
+const TAG = /^(收到|做好了|問你|告知)[：:]\s*/;
+function part(say) { const s = String(say || "").trim(), m = s.match(TAG), b = m ? s.slice(m[0].length) : s, i = b.search(/[。？?]/);
+  return {tag: m ? m[1] : "", key: i >= 0 ? b.slice(0, i + 1) : b, more: i >= 0 ? b.slice(i + 1).trim() : ""}; }
 // 等你回答：各房間最後一則是 CEO（或排程員）問你、你還沒回的（CEO 12-16 轉 Tae：「要問兩位的一律寫進看板房間」）
 function asks() {
   const ids = [...new Set((D.talk || []).map(m => m.id === "不分題" ? "CEO" : m.id))];
-  return ids.map(k => { const th = thread(k), L = th[th.length - 1]; return L && !L.wait && !fromUs(L) && L.to === ME && /[？?]|等你(回答|決定)|請(排名|選|回)/.test(L.say || "") ? {k, m: L} : null; }).filter(Boolean);
+  return ids.map(k => { const th = thread(k), L = th[th.length - 1]; return L && !L.wait && !fromUs(L) && L.to === ME && (part(L.say).tag ? part(L.say).tag === "問你" : /[？?]|等你(回答|決定)|請(排名|選|回)/.test(L.say || "")) ? {k, m: L} : null; }).filter(Boolean);
 }
 // 等總窗口做：背景 CEO 做不了的（看畫面、花點數、下載、改程式），程式從做完.md 抓【總窗口要做】（CEO 12-16：卡 1 小時沒人接）
 let HQ = BG.hq || [];
@@ -459,8 +464,8 @@ function hqWait(id) {
 function replies() {
   const A = asks(), Q = new Set(A.map(a => a.k));
   const qa = A.length ? `<section class="card" style="margin:12px 0;border-color:var(--r)"><h3 style="margin:0 0 6px;color:var(--r)">等你回答 ${A.length} 題</h3>
-    <ul style="margin:0;padding-left:1.1em">${A.map(({k, m}) => `<li style="margin:8px 0"><button type="button" class="btn go" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}：去回答</button><br>${esc(m.from)} 問：${esc(m.say)}</li>`).join("")}</ul>
-    <p class="sub" style="margin:6px 0 0">在那題的房間回一句，CEO 1 分鐘內接著做，會先回「收到，開始做…」。</p></section>` : "";
+    <ul style="margin:0;padding-left:1.1em">${A.map(({k, m}) => `<li style="margin:8px 0"><button type="button" class="btn go" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}：去回答</button><br>${esc(part(m.say).key.replace(/^(等你回答|等你決定)[：:]\s*/, ""))}</li>`).join("")}</ul>
+    <p class="sub" style="margin:6px 0 0">在那題的房間回一句，CEO 1 分鐘內接著做，會先回「收到：開始做…」。</p></section>` : "";
   const U = unread().filter(m => !Q.has(m.id === "不分題" ? "CEO" : m.id)), by = {};
   U.forEach(m => { const k = m.id === "不分題" ? "CEO" : m.id; (by[k] = by[k] || []).push(m); });
   const ks = Object.keys(by), q = BG.queue.filter(id => !by[id]);
@@ -747,7 +752,8 @@ function room(id) {
     : `${BG.queue.includes(id) ? (BG.running ? "CEO 收到了，正在處理。" : "CEO 收到了，1 分鐘內開始處理。") : ""}這題現在：${top ? (top.you.length ? "等你們" + top.you.map(y => (KIND[y.kind] || [0, y.kind])[1]).join("、") : top.doing.length ? top.doing[0].who + "在做" : "還沒排") : cut ? cut.stepName : ""}。在這裡說要改什麼，點給誰；不點就由 CEO 分給對的人。`;
   return `<div class="ch-h"><button class="back" aria-label="回房間列表" data-back>‹</button><span class="av${id === "CEO" ? " ceo" : ""}">${esc(id === "CEO" ? "CEO" : short(id))}</span><div><h3>${esc(id === "CEO" ? "CEO" : nm(id))}</h3><p>${esc(id === "CEO" ? "新的事、不屬於哪一題" : "T" + short(id))}</p></div></div>
    <div class="thread" id="th">${id === "CEO" ? hqWait() : caseBody(id) + hqWait(id)}<div class="m sys">${esc(sys)}</div>
-    ${th.map(m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了，1 分鐘內收件" : (m.at || "").slice(5) + (m.got ? "・收到了，等 CEO 回" : ""))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${id === "CEO" ? esc(m.say) : linkFiles(id, esc(m.say))}</div>`; }).join("")}</div>
+    ${th.map(m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了，1 分鐘內收件" : (m.at || "").slice(5) + (m.got ? "・收到了，等 CEO 回" : ""))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${(() => { const me2 = ["Tae", "Steven"].includes(m.from) || m.wait, P = me2 ? {tag: "", key: m.say, more: ""} : part(m.say), L2 = x => id === "CEO" ? esc(x) : linkFiles(id, esc(x));
+      return `${P.tag ? `<b class="tg">${esc(P.tag)}</b> ` : ""}${L2(P.key)}${P.more ? `<details class="more"><summary>細節</summary>${L2(P.more)}</details>` : ""}`; })()}</div>`; }).join("")}</div>
    ${ENDED(id) ? `<div class="comp"><p class="mut" style="margin:0">這間已結束（發文了或交回了），只能看。要再改，到 CEO 那間說。</p></div>` : `<div class="comp">${id === "CEO" ? "" : `<p class="mut" style="margin:0 0 4px;font-size:12px">你說的都先到 CEO：改方向的退研究員改重點，改句子的給寫手。</p><div class="to" style="display:none">給：${ROLES.map(r => `<button type="button" data-to="${r}" aria-pressed="${r === ROOMTO}">${r}</button>`).join("")}</div>`}
     <div class="row">${cut ? `<input id="tt" placeholder="第幾秒" inputmode="numeric" value="${esc(ROOMT)}">` : ""}<textarea id="ta" placeholder="${id === "CEO" ? "例：幫我開一題：Claude skill 商店" : cut ? "例：字卡太快，留久一點" : "例：開頭換成先秀結果"}"></textarea><button class="btn go" data-send>送出</button></div></div>`}`;
 }
