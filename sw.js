@@ -7,7 +7,8 @@ self.addEventListener("push", e => e.waitUntil((async () => {
   let title = "試了再說", body = "有新的回覆，點開看", tag = "tif";
   try {
     const s = await self.registration.pushManager.getSubscription();
-    const r = await fetch(`${SB}/rest/v1/rpc/board_push_inbox`, {method: "POST", cache: "no-store",
+    const ac = new AbortController(); setTimeout(() => ac.abort(), 4000);   // 拿字最多等 4 秒，超過先跳通用的（Apple：收到要馬上跳）
+    const r = await fetch(`${SB}/rest/v1/rpc/board_push_inbox`, {method: "POST", cache: "no-store", signal: ac.signal,
       headers: {apikey: KEY, "Content-Type": "application/json"}, body: JSON.stringify({endpoint: s && s.endpoint})});
     const L = await r.json();
     if (Array.isArray(L) && L[0]) {

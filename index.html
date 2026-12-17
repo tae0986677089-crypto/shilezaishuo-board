@@ -122,35 +122,46 @@
   }
   function howInstall() {
     popup("裝成 App", isIOS()
-      ? "<p>1. 用 <b style='display:inline;font-size:14px'>Safari</b> 打開這頁<br>2. 按下面的「分享」鈕（方框加往上箭頭）<br>3. 選「加入主畫面」→ 新增<br>4. 從主畫面的「試了再說」打開，登入一次<br>5. 右下角按「開通知」→ 允許</p><p>iPhone、iPad 要 iOS 16.4 以上才收得到通知。</p>"
+      ? "<p><b style='display:inline;font-size:14px'>方法一：從網頁下載</b><br>1. 用 Safari 按 <a href='app.mobileconfig' style='color:#7fdcff'>下載「試了再說」App</a>，跳出來按「允許」<br>2. 打開「設定」→ 最上面「已下載描述檔」→ 右上「安裝」（會寫「未驗證」，是我們自己做的，可以裝）<br>3. 主畫面會多一個「試了再說」，從那裡打開、登入一次</p><p><b style='display:inline;font-size:14px'>方法二：加入主畫面</b><br>Safari 按下面「分享」鈕 → 「加入主畫面」→ 新增，從主畫面打開、登入一次。</p><p>裝好以後右下角按「開通知」→ 允許。iOS 16.4 以上才收得到通知。</p>"
       : "<p><b style='display:inline;font-size:14px'>Mac Safari</b>：上面選單「檔案」→「加入 Dock」。<br><b style='display:inline;font-size:14px'>Chrome</b>：網址列右邊的「安裝」圖示（或選單 →「投放、儲存及分享」→「安裝網頁應用程式」）。</p><p>裝好從 Dock 打開，右下角按「開通知」→ 允許。</p>");
   }
   function pushSetup(box) {
     if (!isApp()) { var ib = document.createElement("button"); ib.type = "button"; ib.textContent = "裝成 App"; ib.onclick = howInstall; box.insertBefore(ib, box.firstChild); }
     if (!canPush()) return;   // iPhone 沒加入主畫面時沒有推播，按「裝成 App」看怎麼裝
-    var nb = document.createElement("button"); nb.type = "button"; nb.id = "notif"; nb.textContent = "開通知"; box.insertBefore(nb, box.firstChild);
+    var nb = document.createElement("button"); nb.type = "button"; nb.id = "notif"; nb.textContent = "開通知"; nb.disabled = true; box.insertBefore(nb, box.firstChild);
+    // Apple 規定：按下去那一下就要馬上叫訂閱（會跳權限視窗），不能先等別的事。所以先把 reg、目前狀態準備好，按的時候直接 subscribe。
+    var REG = null, CUR = null;
+    function done(d) {
+      nb.disabled = false;
+      if (d && d.ok) { nb.textContent = "通知已開"; popup("通知開好了", "<p>之後 CEO 回「做好了」、有「等你回答」、有「等總窗口做」，這台會跳通知。「收到」不會吵你。</p>"); }
+      else { nb.textContent = "開通知"; popup("沒開成", "<p>" + (d && d.error === "locked" ? "帳號鎖住了，15 分鐘後再試。" : "登入的密碼不對，登出再登入一次。") + "</p>"); }
+    }
+    function fail(e) {
+      nb.disabled = false; nb.textContent = "開通知";
+      if (window.Notification && Notification.permission === "denied") popup("通知沒開", "<p>這台沒允許通知。iPhone：設定 → 通知 → 試了再說 → 允許。Mac：系統設定 → 通知 → 找「試了再說」或瀏覽器 → 允許。改好再按一次。</p>");
+      else popup("沒開成", "<p>暫時連不上推播服務，等一下再按一次。（" + String(e && e.message || e).slice(0, 80) + "）</p>");
+    }
+    nb.onclick = function () {
+      if (!REG) return;
+      if (CUR && Notification.permission === "granted") {
+        if (!confirm("這台的通知要關掉嗎？")) return;
+        var c = CUR; nb.disabled = true;
+        saveSub(c, false).then(function () { return c.unsubscribe(); }).then(function () { CUR = null; nb.disabled = false; nb.textContent = "開通知"; }, fail);
+        return;
+      }
+      nb.disabled = true; nb.textContent = "開通知中…";
+      REG.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8(PUB)})   // 第一個動作就是訂閱
+        .then(function (s) { CUR = s; return saveSub(s, true); }).then(done, fail);
+    };
     swReady.then(function (reg) {
+      REG = reg;
       return reg.pushManager.getSubscription().then(function (sub) {
-        if (sub && Notification.permission === "granted") { nb.textContent = "通知已開"; saveSub(sub, true).catch(function () {}); }
-        nb.onclick = function () {
-          reg.pushManager.getSubscription().then(function (cur) {
-            if (cur && Notification.permission === "granted") {
-              if (!confirm("這台的通知要關掉嗎？")) return;
-              return saveSub(cur, false).then(function () { return cur.unsubscribe(); }).then(function () { nb.textContent = "開通知"; });
-            }
-            nb.textContent = "開通知中…";
-            return Notification.requestPermission().then(function (p) {
-              if (p !== "granted") { nb.textContent = "開通知"; popup("通知沒開", "<p>這台沒允許通知。到系統設定的「通知」裡找「試了再說」或瀏覽器，打開允許再按一次。</p>"); return; }
-              return reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8(PUB)}).then(function (s) { return saveSub(s, true); }).then(function (d) {
-                if (d && d.ok) { nb.textContent = "通知已開"; popup("通知開好了", "<p>之後 CEO 回「做好了」、有「等你回答」、有「等總窗口做」，這台會跳通知。「收到」不會吵你。</p>"); }
-                else { nb.textContent = "開通知"; popup("沒開成", "<p>" + (d && d.error === "locked" ? "帳號鎖住了，15 分鐘後再試。" : "登入的密碼不對，登出再登入一次。") + "</p>"); }
-              });
-            });
-          }).catch(function (e) { nb.textContent = "開通知"; popup("沒開成", "<p>暫時連不上推播服務，等一下再按一次。（" + String(e && e.message || e).slice(0, 80) + "）</p>"); });
-        };
+        if (sub && Notification.permission === "granted") { CUR = sub; nb.textContent = "通知已開"; saveSub(sub, true).catch(function () {}); }
+        nb.disabled = false;
       });
     }).catch(function () { nb.remove(); });
   }
+
   window.tifFail = function (why) {
     var a = me && me.a;
     try { localStorage.setItem(KEY, JSON.stringify({a: a || ""})); } catch (e) {}
