@@ -820,7 +820,7 @@ function adsBody() { const A = D.ads, S = A.sets || {}, L = A.leads || LS("ads")
 function tline(t) {
   const y = t.you[0], g = VL5[st9to5(t.stage)] || "";
   return `<span class="sub">〔${esc(g)}〕</span>` + (y ? `<b style="color:var(--r)">等你：${esc((KIND[y.kind] || [0, y.kind])[1])}</b>${t.peek ? "" : "｜" + esc(y.say)}`
-    : t.stuck.length ? `<b>卡住</b>｜${esc(t.stuck[0].say)}` : esc(t.next || "")) + (t.peek ? `<span class="pk">點進去：${esc(t.peek)}</span>` : "");
+    : t.stuck.length ? `<b>卡住</b>｜${esc(t.stuck[0].say)}` : esc(t.next || "")) + (t.stale ? `<span class="pk" style="color:var(--r)">⚠ 進度可能沒更新：${esc(t.stale)}（已通知 CEO）</span>` : "") + (t.peek ? `<span class="pk">點進去：${esc(t.peek)}</span>` : "");
 }
 function drawOffice() {
   const ALL = rooms(), R = ALL.filter(r => !ENDED(r.id)), E = ALL.filter(r => ENDED(r.id));
@@ -864,7 +864,7 @@ function caseBody(id) {
     ${filesBox(id, [["交件", "交出來的", true], ["圖", "圖", false]]) || (v || post.length ? "" : `<p class="mut">還沒有做出來的東西。</p>`)}
     ${gaps.length ? `<h4 class="sec">缺什麼、卡在哪</h4><ul class="gp">${gaps.map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
     <details class="doc"><summary><b>過程（點開看）</b><small>每一關做了什麼 ${K.docs.length} 份、工作檔、派工單</small></summary><div style="padding:0 8px 8px">
-    ${K.docs.map((d, i) => `<details class="doc"><summary><span class="dn">${i + 1}</span><b>${esc(d.stage)}</b><small>${esc(d.at)}</small></summary>${d.read ? `<div style="padding:0 8px 8px">${readView(d.read)}</div>` : `<div class="md">${md(d.md)}</div>`}</details>`).join("") || `<p class="mut">還沒有。</p>`}
+    ${K.docs.map((d, i) => `<details class="doc" data-doc="${esc(id)}|${i}"><summary><span class="dn">${i + 1}</span><b>${esc(d.stage)}</b><small>${esc(d.at)}</small></summary>${d.read ? `<div style="padding:0 8px 8px">${readView(d.read)}</div>` : `<div class="md">${md(d.md)}</div>`}</details>`).join("") || `<p class="mut">還沒有。</p>`}
     ${filesBox(id, [["工作檔", "工作檔、示意頁", false], ["過程", "派工單、審查", false]])}</div></details>
     <h4 class="sec">有話要說 <small>在這裡說要改什麼</small></h4></div>`;
 }
@@ -884,7 +884,9 @@ function brief(b) {
 }
 function openFiles(id, ps) {
   if (!id || !ps || !ps.length) return "";
-  return `<ul style="margin:4px 0;padding-left:0;list-style:none">${ps.map(p => fileItem(id, (FILES[id] || []).find(e => e.p === p) || {p, k: /\.html$/.test(p) ? "html" : /\.(png|jpe?g)$/.test(p) ? "img" : "md", at: ""}, true)).join("")}</ul>`;
+  const DK = ((D.docs || {})[id] || {}).docs || [];
+  return `<ul style="margin:4px 0;padding-left:0;list-style:none">${ps.map(p => { const e = (FILES[id] || []).find(x => x.p === p); if (e) return fileItem(id, e, true);
+    const i = DK.findIndex(d => d.file === fname(p)); return i >= 0 ? `<li style="margin:4px 0"><button type="button" class="btn go" data-docopen="${esc(id)}|${i}">📄 打開 ${esc(fname(p))}</button></li>` : `<li class="sub" style="margin:4px 0">📄 ${esc(fname(p))}（看板上還沒有這份）</li>`; }).join("")}</ul>`;
 }
 /* ---------- 這題全部的檔（Tae 12-17：「完成的內容放在哪裡，我看不到」）：md 點了在這裡展開，html 開整頁，圖直接看 ---------- */
 let FILES = D.files || {};
@@ -932,14 +934,18 @@ function filesBox(id, gs) {
     return `<details class="doc"${open ? " open" : ""}><summary><b>${h}</b><small>${G.length} 份</small></summary><div style="padding:0 8px 8px">${imgs}<ul style="margin:0;padding-left:1.1em;list-style:none">${G.map(one).join("")}</ul></div></details>`; };
   return gs.map(([g, h, o]) => grp(g, h, o)).join("");
 }
-document.addEventListener("click", e => { const b = e.target.closest("[data-docopen]"); if (!b) return; const d = document.querySelectorAll("#th .cs > details.doc")[+b.dataset.docopen]; if (d) { d.open = true; d.scrollIntoView({behavior: "smooth", block: "start"}); } });
+// 每一關那格有自己的記號（研發主管 12-18：原本用第幾個找，包在「過程」裡就對錯格；「今天」頁沒有房間按了沒反應）
+document.addEventListener("click", e => { const b = e.target.closest("[data-docopen]"); if (!b) return; const k = b.dataset.docopen, rid = k.slice(0, k.lastIndexOf("|"));
+  const find = () => [...document.querySelectorAll("details.doc[data-doc]")].find(x => x.dataset.doc === k);
+  let d = find(); if (!d) { TAB = "office"; ROOM = rid; draw(); d = find(); }
+  if (d) { for (let x = d; x; x = x.parentElement && x.parentElement.closest("details")) x.open = true; d.scrollIntoView({behavior: "smooth", block: "start"}); } });
 // 房間對話裡講到的檔名變成按鈕（Tae 12-17：回報要寫放哪，點了就看得到）
 function linkFiles(id, html) {
   const L = FILES[id] || [], DK = ((D.docs || {})[id] || {}).docs || [];
   const by = {}; DK.forEach((d, i) => { by[d.file] = {doc: i}; }); L.forEach(e => { by[fname(e.p)] = by[fname(e.p)] || e; });
   const ns = Object.keys(by).sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   if (!ns.length) return html;
-  return html.replace(new RegExp("(" + ns.join("|") + ")", "g"), n => { const e = by[n.replace(/&amp;/g, "&")]; return !e ? n : e.doc != null ? `<button type="button" class="lnk" data-docopen="${e.doc}">${n}</button>` : `<button type="button" class="lnk" data-fopen="${esc(id + "|" + e.p)}">${n}</button>`; });
+  return html.replace(new RegExp("(" + ns.join("|") + ")", "g"), n => { const e = by[n.replace(/&amp;/g, "&")]; return !e ? n : e.doc != null ? `<button type="button" class="lnk" data-docopen="${esc(id)}|${e.doc}">${n}</button>` : `<button type="button" class="lnk" data-fopen="${esc(id + "|" + e.p)}">${n}</button>`; });
 }
 // 把 MD 排成好讀的頁面：標題、清單、表格、粗體；檔名和路徑拿掉
 function md(src) {
@@ -1081,7 +1087,7 @@ function pfAd(X) {
   const sub = lv("subsidy", "補助"), con = lv("contacted", "聯絡"), sig = lv("signed", "簽約"), asks = T("ask"), cost = sub ? T("spend") / sub : null, tgt = S.target || 50;
   const at = A.account.at || "", allZero = A.ads.every(a => !a.spend), old = !PF.demo && S.updated && (Date.now() - new Date(String(S.updated).replace(" ", "T") + ":00+08:00")) / 36e5 > 5;
   const note = PF.demo ? `<span>現在看的是<b>示意數字</b>，不是真的，只是讓你看畫面長怎樣</span><button type="button" data-pfdemo="0">回到真的數字</button>`
-    : `<span>${old ? `<b style="color:#f29a9a">已經 ${Math.floor((Date.now() - new Date(String(S.updated).replace(" ", "T") + ":00+08:00")) / 36e5)} 小時沒抓到新數字</b>（應該每 2 小時一次）・` : ""}${allZero ? `廣告還沒花到錢，數字都是 0（${pfMd(at)} ${at.slice(11, 16)} 抓的）` : `最後更新 ${pfMd(at)} ${at.slice(11, 16)}・Meta 會往回修前一兩天的數字`}${(S.decide || []).length ? `・<b style="color:#f29a9a">要決定：${S.decide.map(esc).join("；")}</b>` : ""}</span>${allZero ? `<button type="button" data-pfdemo="1">看示意數字</button>` : ""}`;
+    : `<span>${old ? `<b style="color:#f29a9a">已經 ${Math.floor((Date.now() - new Date(String(S.updated).replace(" ", "T") + ":00+08:00")) / 36e5)} 小時沒抓到新數字</b>（應該每 2 小時一次）・` : ""}${allZero ? `廣告還沒花到錢，數字都是 0（${pfMd(at)} ${at.slice(11, 16)} 抓的）` : `最後更新 ${pfMd(at)} ${at.slice(11, 16)}・Meta 會往回修前一兩天的數字`}${A.all && !A.all.ok ? `・<b style="color:#f29a9a">這次沒抓到全部廣告</b>（列的是上次抓到的，沒抓過就只有 19+1 那兩組）` : ""}${(S.decide || []).length ? `・<b style="color:#f29a9a">要決定：${S.decide.map(esc).join("；")}</b>` : ""}</span>${allZero ? `<button type="button" data-pfdemo="1">看示意數字</button>` : ""}`;
   const C = [{k: "spend", n: "總花費", v: "$" + pfN(T("spend")), c: "#b8923e"}, {k: "impressions", n: "曝光", v: pfN(T("impressions")), c: "#4a8ff0"}, {k: "reach", n: "觸及", v: pfN(T("reach")), c: "#2fa98c"},
     {k: "comments", n: "留言", v: pfN(T("comments")), e: `含關鍵字 ${pfN(asks)}`, c: "#d9607e"}, {n: "一則補助多少錢", v: cost == null ? "—" : "$" + pfN(cost), e: sub ? "花費 ÷ 有意願（補助）" : "等 Steven 填補助數", c: "#8f72ee"},
     {n: "帳號額度剩下", v: "$" + pfN(A.account.cap - A.account.spent), e: `上限 ${pfN(A.account.cap)}・已用 ${(A.account.spent / A.account.cap * 100).toFixed(0)}%`, c: "#9d978a"}];
@@ -1089,7 +1095,8 @@ function pfAd(X) {
   const AC = [["campaign", "活動"], ["status", "狀態"], ["spend", "花費"], ["impressions", "曝光"], ["reach", "觸及"], ["frequency", "頻次"], ["comments", "留言"], ["ask", "名單留言"], ["video3s", "3 秒播放"], ["cpl", "一則名單"]];
   const rs = pfSort(ads.map(a => ({...a, cpl: a.ask ? a.spend / a.ask : null})), PF.asort, PF.aasc, (r, k) => r[k]);
   const mx = {}; for (const [k] of AC) mx[k] = Math.max(...rs.map(r => typeof r[k] === "number" ? r[k] : 0), 1e-4);
-  const st = s => s === "ACTIVE" ? `<span class="st on">投放中</span>` : s === "PAUSED" ? `<span class="st off">暫停</span>` : `<span class="st bad">${esc(s || "—")}</span>`;
+  const ST = {ACTIVE: ["on", "投放中"], PAUSED: ["off", "暫停"], CAMPAIGN_PAUSED: ["off", "活動暫停"], ADSET_PAUSED: ["off", "組合暫停"], PENDING_REVIEW: ["off", "審核中"], IN_PROCESS: ["off", "處理中"], DISAPPROVED: ["bad", "被拒"], WITH_ISSUES: ["bad", "有問題"]};
+  const st = s => { const z = ST[s] || ["bad", s || "—"]; return `<span class="st ${z[0]}">${esc(z[1])}</span>`; };   // Meta 的狀態翻成中文，只翻字不判斷
   const cell = (r, k) => { const v = r[k]; if (k === "campaign") return esc(v); if (k === "status") return st(v); if (v == null) return "—"; if (k === "frequency") return v.toFixed(2); return pfB(v, mx[k], (k === "spend" || k === "cpl" ? "$" : "") + pfN(v), 28); };
   return `<div class="note">${note}</div><div class="cards six">${C.map(z => `<button type="button" class="g kc" style="--c:${z.c}" ${z.k ? `data-pfam="${z.k}"` : "disabled"} aria-pressed="${PF.asel === z.k}"><small><i></i>${PF.demo ? "示意｜" : ""}${z.n}</small><b>${z.v}</b><em>${z.e || "到目前累計"}</em></button>`).join("")}</div>
    <div class="two"><section class="box g"><h2><span>${PFAM.find(z => z.k === PF.asel).n}（每天）</span><span class="lg">所有廣告加總</span></h2><div id="pfach"></div></section>
@@ -1218,10 +1225,11 @@ window.tifUpdate = nd => {
   D = nd; BG = D.bg || {queue: [], running: false}; HQ = BG.hq || []; FILES = D.files || {};
   const y = scrollY, th = document.getElementById("th"), thBottom = th && th.scrollHeight - th.scrollTop - th.clientHeight < 60, thY = th ? th.scrollTop : 0;
   const keep = {}; document.querySelectorAll("input[id],textarea[id]").forEach(el => { if (el.type !== "file" && el.value) keep[el.id] = el.value; });
-  const opened = [...document.querySelectorAll("details[open]")].map(d => d.querySelector("summary") && d.querySelector("summary").textContent);
+  const sk = d => { const t = d.querySelector("summary"); return t && (t.querySelector("b") || t).textContent; };   // 只比標題，不比「N 份」（Tae 12-18：份數變了就收起來）
+  const opened = [...document.querySelectorAll("details[open]")].map(sk);
   draw();
   Object.entries(keep).forEach(([k, v]) => { const el = document.getElementById(k); if (el && !el.value) el.value = v; });
-  document.querySelectorAll("details").forEach(d => { const t = d.querySelector("summary"); if (t && opened.includes(t.textContent)) d.open = true; });
+  document.querySelectorAll("details").forEach(d => { if (opened.includes(sk(d))) d.open = true; });
   const th2 = document.getElementById("th"); if (th2) th2.scrollTop = thBottom ? th2.scrollHeight : thY;
   scrollTo(0, y);
 };
@@ -1231,6 +1239,7 @@ draw(); toAsk();
 const D0 = /*DATA*/null;
 const SBURL = "https://nbxjsdrkhjiwffdbikoq.supabase.co", SBKEY = "sb_publishable_8-iE_-hMejMIFWOSaSK6FA_dfu-lxCG";
 window.TIF_SB = SBURL; window.TIF_KEY = SBKEY;   // 網址版改密碼用
+let ACT = 0; ["scroll", "touchstart", "pointerdown", "keydown", "wheel"].forEach(t => addEventListener(t, () => { ACT = Date.now(); }, {capture: true, passive: true}));
 const rpc = (fn, body) => fetch(`${SBURL}/rest/v1/rpc/${fn}`, {method: "POST", cache: "no-store", headers: {apikey: SBKEY, "Content-Type": "application/json"}, body: JSON.stringify(body)}).then(r => r.json());
 if (D0) { window.TIF_LOCAL = true; start(D0); }
 else if (window.TIF_LOGIN) {
@@ -1240,11 +1249,13 @@ else if (window.TIF_LOGIN) {
     window.tifReady && window.tifReady(); start(d.home.v2);
     let gen = d.home.v2.generated, wait = null;
     const busy = () => /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "") || !!document.querySelector("#gate")
-      || [...document.querySelectorAll("video")].some(v => !v.paused && !v.ended);   // 審 12-17：影片播到一半不重畫
+      || [...document.querySelectorAll("video")].some(v => !v.paused && !v.ended)   // 審 12-17：影片播到一半不重畫
+      || Date.now() - ACT < 30000;   // Tae 12-18：正在看圖、捲、點的 30 秒內不重畫（點開的圖一直跳掉）
     document.addEventListener("pause", () => setTimeout(() => { if (wait && !busy()) apply(wait); }, 300), true);
     document.addEventListener("ended", () => setTimeout(() => { if (wait && !busy()) apply(wait); }, 300), true);
     const apply = nd => { if (busy()) { wait = nd; return; } wait = null; gen = nd.generated; window.tifUpdate(nd); };
     document.addEventListener("focusout", () => setTimeout(() => { if (wait && !busy()) apply(wait); }, 300));
+    setInterval(() => { if (wait && !busy()) apply(wait); }, 10000);
     const check = () => rpc("board_version", {account: LG.a, password: LG.p}).then(v => {
       if (!(v && v.ok && v.generated && v.generated !== gen)) return;
       return rpc("board_login", {account: LG.a, password: LG.p}).then(n => { if (n && n.home && n.home.v2) apply(n.home.v2); });
