@@ -239,6 +239,7 @@ h2 small{font-size:13px;color:var(--mut);font-weight:600}
 .thread{overflow:auto;padding:12px;background:#eef1f4;display:grid;gap:7px;align-content:start}
 .m{max-width:84%;border-radius:14px;padding:7px 11px;background:#fff;border:1px solid #d6dbe0;font-size:15px}
 .m.me{justify-self:end;background:var(--y);border-color:#e0bd2e}.m.wait{opacity:.7;border-style:dashed}
+.thread details.old{justify-self:stretch;margin:4px 0}.thread details.old>summary{cursor:pointer;color:#1f5fbf;font-size:14px;text-align:center;padding:6px}.thread details.old[open]{display:grid;gap:10px}
 .m.sys{justify-self:center;max-width:94%;background:#fff;border:2px solid var(--ink);font-size:14px}
 .m small{display:block;color:var(--mut);font-size:11px}
 .ts{display:inline-block;background:var(--ink);color:#fff;border-radius:6px;padding:0 6px;font-size:12px;margin-right:4px}
@@ -405,16 +406,17 @@ function ask(text) {
 }
 const sent = pr => pr.then(ok => { if (!ok) alert("沒送出去，網路好了再按一次"); });
 const own = o => (String(o || "").match(/^(Tae|Steven)/) || [])[1], mine = o => !own(o) || own(o) === ME;   // 負責的是你、或沒寫／一起 → 出現在你的「今天」（Tae 12-16）
-let ME = WEB ? ({tae: "Tae", steven: "Steven"}[LOGIN.a] || "Tae") : (LS("me") || "Tae"), TAB = location.hash.slice(1) || "today", ROOM = null, ROOMTO = "CEO 分", ROOMT = "";
+let ME = WEB ? ({tae: "Tae", steven: "Steven"}[LOGIN.a] || "Tae") : (LS("me") || "Tae"), TAB = location.hash.slice(1) || "today", DOC = "", ROOM = null, ROOMTO = "CEO 分", ROOMT = "";
 // 資料更新重新載入時回到原本那一間（Tae 12-16）
 try { const k = JSON.parse(sessionStorage.getItem("tif-keep") || "null"); if (k) { TAB = k.tab || TAB; ROOM = k.room || null; sessionStorage.removeItem("tif-keep"); setTimeout(() => scrollTo(0, k.y || 0), 0); } } catch (e) {}
 // 通知點開帶 #room=<題> → 直接開那一間（Tae 12-17）
 const fromHash = () => { let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { return false; }
-  if (h === "room=投廣" || h === "perf") { TAB = "perf"; ROOM = null; return true; } if (h.startsWith("room=")) { const r = h.slice(5); TAB = "office"; ROOM = r && (r === "CEO" || (r === "投廣" && D.ads) || (D.topics || []).some(x => x.id === r) || (D.cuts || []).some(x => x.id === r)) ? r : "CEO"; return true; } if (/^(today|ask|office|cal)$/.test(h)) { TAB = h; return true; } return false; };
+  if (h === "room=投廣" || h === "perf") { TAB = "perf"; ROOM = null; return true; } if (h.startsWith("room=")) { const r = h.slice(5); TAB = "office"; ROOM = r && (r === "CEO" || (r === "投廣" && D.ads) || (D.topics || []).some(x => x.id === r) || (D.cuts || []).some(x => x.id === r)) ? r : "CEO"; return true; } if (h.startsWith("doc=")) { DOC = h.slice(4); TAB = "doc"; return true; } if (/^(today|ask|office|cal)$/.test(h)) { TAB = h; return true; } return false; };
 if (!fromHash() && !/^(today|ask|office|cal|perf)$/.test(TAB)) TAB = "today";
 // 從通知點進來（#room=）：那間最後一則是問你的，捲到那則、回答框準備好（Tae 12-17）
 const toAsk = () => { if (TAB !== "office" || !ROOM) return; const th = $("#th"), ta = $("#ta"); if (th) th.scrollTop = th.scrollHeight; if (ta && asks().some(a => a.k === ROOM)) ta.placeholder = "直接回答上面那一題"; };   // 不自動點進去：會讓背景更新以為在打字而暫停（研發主管 12-17）；iPhone 本來也不跳鍵盤
-addEventListener("hashchange", () => { if (fromHash()) { draw(); scrollTo(0, 0); toAsk(); } });
+addEventListener("hashchange", () => { if (fromHash()) { draw(); let f = null; try { f = JSON.parse(sessionStorage.getItem("tif-docfrom") || "null"); } catch (e) {}
+  if (TAB !== "doc" && f && f.h === location.hash) { sessionStorage.removeItem("tif-docfrom"); scrollTo(0, f.y || 0); const th = $("#th"); if (th) th.scrollTop = f.t || 0; } else { scrollTo(0, 0); toAsk(); } } });
 window.tifGo = () => { if (fromHash()) { draw(); scrollTo(0, 0); toAsk(); } };
 window.tifKeep = () => { try { sessionStorage.setItem("tif-keep", JSON.stringify({tab: TAB, room: ROOM, y: scrollY})); } catch (e) {} };
 // CEO 回你的、你還沒看的（Tae 12-16：「看不到這個回復，也不知道他到底有沒有繼續往下做」）
@@ -425,10 +427,11 @@ const markRead = id => { const th = thread(id), L = th.filter(m => !m.wait).pop(
 let BG = D.bg || {queue: [], running: false};
 const SEEN = new Set(LS("seen") || []), DONE = LS("done") || {}, SENT = LS("sent") || [], PICK = LS("pick") || {};
 const seen = k => { SEEN.add(k); LS("seen", [...SEEN]); };
-const nm = id => { const t = D.topics.find(x => x.id === id) || D.cuts.find(x => x.id === id); return t ? (t.title || t.name || id) : id; };
-const short = id => id.replace(/^T(\d{4})_.*/, "$1");
-// 看板上題號一律「短碼＋中文標題」（Tae 12-16「選題 短碼加標題 要不然Steven 看不懂」）；資料夾 ID 不動
-const lab = id => /^T\d{4}_/.test(id) ? `T${short(id)}｜${nm(id)}` : nm(id);
+const nm = id => { const t = D.topics.find(x => x.id === id) || D.cuts.find(x => x.id === id) || ((D.schedule || {}).rows || []).find(x => x.id === id && x.title); if (!t) return /^T\d{4}_/.test(id) ? "還沒取名" : id; const s = t.title || t.name || ""; return !s || /^T\d{4}_/.test(s) ? "還沒取名" : s; };
+// 看板上題號一律「1、2、3＋標題」（Tae 12-18「編號就用 1234、按鍵就是號碼加主要標題」，取代 12-16 的 T 短碼）；資料夾 ID 不動，號碼＝資料夾的四位數，永遠不變
+const short = id => /^T\d{4}_/.test(id) ? String(+id.slice(1, 5)) : id;
+const tidy = (s, n = 18) => { s = String(s).replace(/（[^）]*）|\([^)]*\)/g, "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
+const lab = id => /^T\d{4}_/.test(id) ? `${short(id)}. ${tidy(nm(id))}` : nm(id);
 const pno = no => String(no || "").replace(/^\d{4}-\d{2}-\d{2}-/, "");
 
 /* ---------- 今天：所有要你們動手的，照「選、看、確認、拍、等回」排 ---------- */
@@ -524,7 +527,7 @@ function replies() {
   const qa = A.length ? `<section class="card" style="margin:12px 0;border-color:var(--r)"><h3 style="margin:0 0 6px;color:var(--r)">等你回答 ${A.length} 題</h3>
     <ul style="margin:0;padding-left:1.1em">${A.map(({k, m}) => `<li style="margin:8px 0"><button type="button" class="btn go" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button><p class="qq">${esc(qline(m.say))}</p>
       <div class="qr"><textarea class="qta" id="q-${esc(k)}" data-qroom="${esc(k)}" rows="2" placeholder="直接在這裡回答"></textarea><button type="button" class="btn go" data-qsend="${esc(k)}">送出</button></div></li>`).join("")}</ul>
-    <p class="sub" style="margin:6px 0 0">寫完按送出，就回到那一題；CEO 1 分鐘內接著做，會先回「收到：開始做…」。</p></section>` : "";
+    </section>` : "";
   const U = unread().filter(m => !Q.has(m.id === "不分題" ? "CEO" : m.id)), by = {};
   U.forEach(m => { const k = m.id === "不分題" ? "CEO" : m.id; (by[k] = by[k] || []).push(m); });
   const ks = Object.keys(by), q = BG.queue.filter(id => !by[id]);
@@ -534,15 +537,29 @@ function replies() {
   const dk = Object.keys(DN).sort((a, b) => (DN[b].at || "").localeCompare(DN[a].at || "")), nx = m => ((m.say || "").match(/下一步[：:]\s*([^。？?\n]{1,40})/) || [])[1];
   if (!dk.length && !q.length) return qa;
   return qa + `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${dk.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">今天做完的 ${dk.length} 件${ks.length ? `<small class="sub">（${ks.length} 件你還沒看）</small>` : ""}</h3>
-    <ul style="margin:0;padding-left:1.1em">${dk.map(k => { const L = DN[k], n2 = nx(L); return `<li style="margin:6px 0"><button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${NU.has(k) ? '<b style="color:#1f5fbf">●</b> ' : ""}${esc(part(L.say).key)}${n2 ? `<br><small class="sub">下一步：${esc(n2)}</small>` : ""}${NU.has(k) ? ` <button type="button" class="lnk" data-seen-room="${esc(k)}">知道了</button>` : ""}</li>`; }).join("")}</ul>` : ""}
+    <ul style="margin:0;padding-left:1.1em">${dk.map(k => { const L = DN[k], n2 = nx(L); return `<li style="margin:6px 0"><button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${NU.has(k) ? '<b style="color:#1f5fbf">●</b> ' : ""}${esc(part(L.say).key)}${n2 && /Tae|Steven|兩位|你/.test(n2) ? `<br><small class="sub">下一步：${esc(n2)}</small>` : ""}${NU.has(k) ? ` <button type="button" class="lnk" data-seen-room="${esc(k)}">知道了</button>` : ""}</li>`; }).join("")}</ul>` : ""}
     ${q.length ? `<p class="sub" style="margin:8px 0 0">CEO ${BG.running ? "正在處理" : "1 分鐘內開始處理"}：${q.map(id => esc(id === "不分題" ? "CEO" : lab(id))).join("、")}</p>` : ""}</section>`;
+}
+// 可以發了（Tae 12-18：找不到要發哪一則、要能直接下載）：一則一列＝標題｜哪天發｜下載影片｜複製文案｜圖
+function readyCard() {
+  const R = D.topics.filter(t => t.ready); if (!R.length) return "";
+  const when = id => { const rs = ((D.schedule || {}).rows || []).filter(r => r.id === id); return ((rs.find(r => r.post) || rs[0]) || {}).postNote || "還沒排日子"; };
+  const dv = id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+  return `<section class="card ready" style="margin:12px 0;border:3px solid #1d8a4e"><h3 style="margin:0 0 6px;color:#1d8a4e">可以發了 ${R.length} 則</h3>${R.map(t => {
+    const v = (t.ready.videos || [])[0], im = t.ready.imgs || [], post = Object.keys(((D.docs || {})[t.id] || {}).post || {}), loc = (FILES[t.id] || []).filter(e => e.k === "img" && /^素材\/(封面|縮圖|輪播_\d)/.test(e.p)).length;
+    return `<div class="rd" style="border-top:1px solid #ddd;padding:8px 0"><b>${esc(lab(t.id))}</b><p class="sub" style="margin:2px 0 6px">發：${esc(when(t.id))}</p><div class="btns" style="display:flex;flex-wrap:wrap;gap:6px">
+      ${v ? `<a class="btn go" href="${dv(v.id)}" target="_blank" rel="noopener">下載影片（${esc(v.name)}）</a>` : `<span class="sub">影片還沒放 Drive</span>`}
+      ${post.map(k => `<button type="button" class="btn" data-copy="${esc(t.id)}|${esc(k)}">複製${esc(k.replace("版", ""))}文案</button>`).join("")}
+      ${im.map(x => `<a class="btn" href="${dv(x.id)}" target="_blank" rel="noopener">下載${esc(x.name)}</a>`).join("")}
+      <button type="button" class="btn" data-go="office" data-room="${esc(t.id)}">打開這題</button></div>
+      ${!im.length && loc ? `<p class="sub" style="margin:4px 0 0">封面、輪播圖還沒放 Drive（${loc} 張在這台電腦），先到「打開這題」看</p>` : ""}</div>`; }).join("")}</section>`;
 }
 function drawToday() {
   const L = todo().map(x => { const [u, why] = urg(x); return {...x, u, why}; }).sort((a, b) => a.u - b.u || ORDER.indexOf(a.g) - ORDER.indexOf(b.g));
   const done = Object.keys(DONE).length, all = L.length + done, d = new Date(), wk = "日一二三四五六"[d.getDay()];
   let i = 0;
   const groups = UL.map(([h, s], u) => { const G = L.filter(x => x.u === u); return G.length ? `<li class="ug u${u}"><b>${h}</b> ${G.length} 件<small>${s}</small></li>${G.map(x => row(x, i++)).join("")}` : ""; }).join("");
-  $("#main").innerHTML = `<button type="button" class="askbar" data-tab="ask">＋ 交辦新的事<small>給 CEO，或直接叫剪輯師剪片</small></button>${ADSHOT() ? adsTop() : ""}${replies()}${D.ads && !ADSHOT() ? adsTop() : ""}${daily()}<section class="hero"><div class="hh"><div><p class="hd">${d.getMonth() + 1}/${d.getDate()}（${wk}）${esc(ME)}</p><h2 class="ht">今天要完成 ${L.length} 件</h2>
+  $("#main").innerHTML = `<button type="button" class="askbar" data-tab="ask">＋ 交辦新的事<small>給 CEO，或直接叫剪輯師剪片</small></button>${readyCard()}${ADSHOT() ? adsTop() : ""}${replies()}${D.ads && !ADSHOT() ? adsTop() : ""}${daily()}<section class="hero"><div class="hh"><div><p class="hd">${d.getMonth() + 1}/${d.getDate()}（${wk}）${esc(ME)}</p><h2 class="ht">今天要完成 ${L.length} 件</h2>
        <p class="hs">${L.filter(x => x.u === 0).length ? `<span class="pill u0">${L.filter(x => x.u === 0).length} 件馬上處理</span>` : ""}<span class="pill" title="要你們動手（實測、拍）的題，開題到拍完；輪播不算">在做的題 ${LOADN()}／${LOADCAP()}${LOADFULL() ? "，滿了，新選的先進候補" : `，還能開 ${LOADCAP() - LOADN()} 則`}</span></p></div>
      <div class="hp"><b>${done}</b>／${all} 做完</div></div><div class="pg"><i style="width:${all ? Math.round(done / all * 100) : 0}%"></i></div>
      <ol class="todo">${groups || `<li class="empty" style="list-style:none">今天的事都做完了。</li>`}</ol></section>
@@ -682,7 +699,7 @@ const pickDone = i => (i.opened || []).length || Object.keys(i.picks || {}).leng
 const pickTodo = () => ((D.picks || {}).items || []).filter(i => !pickDone(i));
 function pickedList() {
   const gone = ((D.picks || {}).items || []).filter(pickDone);
-  const sid = id => `T${short(id)}`;
+  const sid = id => `第 ${short(id)} 題`;
   return gone.length ? `<section class="card" style="margin-bottom:12px"><h3>選過的 ${gone.length} 則：已經送出去做了</h3><ul style="margin:6px 0 0;padding-left:1.2em">${gone.map(i => {
       const o = i.opened || [], 不 = PICK[i.no] === "不要" || Object.values(i.picks || {}).some(p => p && p.say === "不要");
       const what = 不 ? "不做" : o.length ? o.map(x => `<b>${esc(sid(x.id))}</b> ${esc(x.type)}${x.wait ? "（候補：在做的題滿 7 則，空出位子就開工）" : "（開題了，CEO 派研究員）"}`).join("、") : "送出了，1 分鐘內開題";
@@ -784,7 +801,7 @@ function stale(id) { if (id === "CEO" || ENDED(id)) return 0; const t = D.topics
   const at = [t.last, ...(((D.docs || {})[id] || {}).docs || []).map(d => d.at)].map(daysAgo).filter(x => x != null); const a = at.length ? Math.min(...at) : null; return a >= 2 ? a : 0; }
 function rooms() {
   const ids = [...new Set(D.topics.map(t => t.id).concat(D.cuts.map(c => c.id)))];
-  const r = [{id: "CEO", name: "CEO（新的事、不屬於哪一題）", av: "CEO"}].concat(ids.map(id => ({id, name: lab(id), av: short(id)})));
+  const r = [{id: "CEO", name: "CEO（新的事、不屬於哪一題）", av: "CEO"}].concat(ids.map(id => ({id, name: `${short(id)}. ${tidy(nm(id), 26)}`, av: short(id)})));
   return r.map(x => { const th = thread(x.id), last = th[th.length - 1], you = x.id === "CEO" ? 0 : todo().filter(t => t.id === x.id).length;
     return {...x, last, you, asked: !!(last && ["Tae", "Steven"].includes(last.from)), nu: unread(x.id).length, skip: !!(D.topics.find(t => t.id === x.id) || {}).skip, tp: x.id === "CEO" ? null : D.topics.find(t => t.id === x.id)}; }).sort((a, b) => (a.id === "CEO" ? -1 : b.id === "CEO" ? 1 : b.you - a.you));
 }
@@ -801,7 +818,7 @@ function thread(id) {
 const NT = n => n == null ? "—" : "NT$" + Math.round(n).toLocaleString();
 const ADSHOT = () => !!D.ads && ((D.ads.decide || []).length > 0 || (Date.now() - new Date(String(D.ads.updated).replace(" ", "T") + ":00+08:00")) / 36e5 > 5);
 function adsTop() { const A = D.ads; if (!A) return ""; const dec = A.decide || [], old = (Date.now() - new Date(String(A.updated).replace(" ", "T") + ":00+08:00")) / 36e5;
-  return `<section class="card ads${dec.length || old > 5 ? " hot" : ""}"><h3>19+1 投廣 <small class="sub">${esc(A.updated)} 更新</small></h3>${old > 5 ? `<p class="al red">已經 ${Math.floor(old)} 小時沒抓到新數字（應該每 2 小時一次），下面是舊的；工程團隊要看</p>` : ""}
+  return `<section class="card ads${dec.length || old > 5 ? " hot" : ""}"><h3>19+1 投廣 <small class="sub">${esc(A.updated)} 更新</small></h3>${old > 5 ? `<p class="sub">數字是 ${Math.floor(old)} 小時前的</p>` : ""}
     <p class="al">今天花 ${NT(A.spend_today)}｜累計 ${NT(A.spend_total)}｜上限剩 ${NT(A.left)}${A.days_left != null ? `，約 ${A.days_left.toFixed(1)} 天用完` : ""}</p>
     <p class="al">一則補助 ${A.cost != null ? NT(A.cost) : "—（等 Steven 填補助數）"}｜門檻 ${NT(A.threshold)}</p>
     <p class="al${dec.length ? " red" : ""}">${dec.length ? "要決定：" + dec.map(esc).join("；") : "沒有要決定的"}</p>
@@ -819,12 +836,12 @@ function adsBody() { const A = D.ads, S = A.sets || {}, L = A.leads || LS("ads")
 // 左邊列表一行（診斷 12-17）：在哪一段＋等你做什麼／誰在做／卡在哪；不放 CEO 的回話
 function tline(t) {
   const y = t.you[0], g = VL5[st9to5(t.stage)] || "";
-  return `<span class="sub">〔${esc(g)}〕</span>` + (y ? `<b style="color:var(--r)">等你：${esc((KIND[y.kind] || [0, y.kind])[1])}</b>${t.peek ? "" : "｜" + esc(y.say)}`
-    : t.stuck.length ? `<b>卡住</b>｜${esc(t.stuck[0].say)}` : esc(t.next || "")) + (t.stale ? `<span class="pk" style="color:var(--r)">⚠ 進度可能沒更新：${esc(t.stale)}（已通知 CEO）</span>` : "") + (t.peek ? `<span class="pk">點進去：${esc(t.peek)}</span>` : "");
+  return `<span class="sub">〔${esc(g)}〕</span>` + (y ? `<b style="color:var(--r)">等你：${esc((KIND[y.kind] || [0, y.kind])[1])}</b>${t.peek || (y.say || "").length < 10 ? "" : "｜" + esc(y.say)}`
+    : t.stuck.length ? (/^候補/.test(t.stuck[0].say) ? `<b>排隊中</b>｜等空位再開工` : `<b>卡住</b>｜${esc(t.stuck[0].say)}`) : esc(t.next || "")) + (t.stale ? `<span class="pk" style="color:var(--r)">⚠ 進度可能沒更新：${esc(t.stale)}（已通知 CEO）</span>` : "") + (t.peek ? `<span class="pk">點進去：${esc(t.peek)}</span>` : "");
 }
 function drawOffice() {
   const ALL = rooms(), R = ALL.filter(r => !ENDED(r.id)), E = ALL.filter(r => ENDED(r.id));
-  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.skip ? "不拍" : r.tp && !r.asked ? tline(r.tp) : (r.last && !fromUs(r.last) && r.last.to === ME && kind(r.last) === "問你") ? `<b style="color:var(--r)">等你回答</b>｜${esc(part(r.last.say).key)}` : r.nu ? `<b style="color:#1f5fbf">做好了</b>｜${esc(part(r.last.say).key)}` : r.asked ? `<b style="color:#1f5fbf">你回了，${BG.queue.includes(r.id) ? "CEO 處理中" : "等 CEO"}</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.nu ? `<span class="dot" style="background:#1f5fbf">${r.nu}</span>` : r.you && !r.asked && !r.skip ? `<span class="dot">${r.you}</span>` : ""}</button>`;
+  const row = r => `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-current="${r.id === ROOM}"><span class="av${r.id === "CEO" ? " ceo" : ""}">${esc(r.av)}</span><span><b>${esc(r.name)}</b><small>${stale(r.id) && !(r.tp && !r.tp.you.length && r.tp.stuck.length && /^候補/.test(r.tp.stuck[0].say)) ? `<em class="why u0">${staleWho(r.id)} ${stale(r.id)} 天</em> ` : ""}${r.skip ? "不拍" : r.tp && !r.asked ? tline(r.tp) : (r.last && !fromUs(r.last) && r.last.to === ME && kind(r.last) === "問你") ? `<b style="color:var(--r)">等你回答</b>｜${esc(part(r.last.say).key)}` : r.nu ? `<b style="color:#1f5fbf">做好了</b>｜${esc(part(r.last.say).key)}` : r.asked ? `<b style="color:#1f5fbf">你回了，${BG.queue.includes(r.id) ? "CEO 處理中" : "等 CEO"}</b>｜${esc(r.last.say)}` : r.last ? esc(`${r.last.from}：${r.last.say}`) : r.you ? "有東西等你看" : "還沒有對話"}</small></span>${r.nu ? `<span class="dot" style="background:#1f5fbf">${r.nu}</span>` : r.you && !r.asked && !r.skip ? `<span class="dot">${r.you}</span>` : ""}</button>`;
   $("#main").innerHTML = `<div class="office${ROOM ? " in" : ""}" id="off"><nav class="rooms" aria-label="案件"><p class="rsum">進行中 <b>${R.length - 1}</b> 案｜放太久 <b style="color:var(--r)">${R.filter(r => stale(r.id)).length}</b> 案｜結束的自動收起來</p><button type="button" class="rm" data-rm="__studio" aria-current="${ROOM === "__studio"}"><span class="av" style="background:#dfe9ff">AI</span><span><b>工作室：現在誰在做</b><small>${jobs().length ? jobs().length + " 件在做" : "大家都在休息"}</small></span></button>${R.map(row).join("")}
    <button type="button" class="rm" data-showend style="grid-template-columns:1fr;color:#5b6168;font-size:13px;font-weight:800">${SHOWEND ? "▾" : "▸"} 已結束 ${E.length} 間（發文了、交回了，自動關掉）</button>${SHOWEND ? E.map(row).join("") || `<p class="mut" style="padding:8px 12px;font-size:13px">還沒有。題目發文後，房間會自動移到這裡。</p>` : ""}</nav>
    <section class="chat" id="chat">${ROOM === "__studio" ? `<div class="ch-h"><button class="back" aria-label="回列表" data-back>‹</button><h3>工作室</h3></div><div class="thread" style="grid-row:2/-1;background:#fff">${studio()}</div>` : ROOM ? room(ROOM) : `<div class="thread" style="grid-row:1/-1;place-content:center;text-align:center"><p class="mut">左邊選一間。<br>新的事找 CEO；某一題要改什麼，就進那一題的房間。</p></div>`}</section></div>
@@ -837,12 +854,12 @@ function room(id) {
   const th = thread(id), cut = D.cuts.find(c => c.id === id), top = D.topics.find(t => t.id === id);
   const sys = id === "CEO" ? "在這裡交辦新的事：開一題、改這週排程、問整體進度。某一題要改什麼，請到那一題的房間。"
     : top && top.skip ? "這題不拍了（兩位決定），步驟都跳過、排程表不排。要再拍，在這裡跟 CEO 說。"
-    : `${BG.queue.includes(id) ? (BG.running ? "CEO 收到了，正在處理。" : "CEO 收到了，1 分鐘內開始處理。") : ""}這題現在：${top ? (top.you.length ? "等你們" + top.you.map(y => (KIND[y.kind] || [0, y.kind])[1]).join("、") : top.doing.length ? top.doing[0].who + "在做" : "還沒排") : cut ? cut.stepName : ""}。在這裡說要改什麼，點給誰；不點就由 CEO 分給對的人。`;
-  return `<div class="ch-h"><button class="back" aria-label="回房間列表" data-back>‹</button><span class="av${id === "CEO" ? " ceo" : ""}">${esc(id === "CEO" ? "CEO" : short(id))}</span><div><h3>${esc(id === "CEO" ? "CEO" : nm(id))}</h3><p>${esc(id === "CEO" ? "新的事、不屬於哪一題" : "T" + short(id))}</p></div></div>
+    : `${BG.queue.includes(id) ? (BG.running ? "CEO 收到了，正在處理。" : "CEO 收到了，1 分鐘內開始處理。") : ""}這題現在：${top ? (top.you.length ? "等你們" + top.you.map(y => (KIND[y.kind] || [0, y.kind])[1]).join("、") : top.doing.length ? top.doing[0].who + "在做" : "還沒排") : cut ? cut.stepName : ""}。`;
+  return `<div class="ch-h"><button class="back" aria-label="回房間列表" data-back>‹</button><span class="av${id === "CEO" ? " ceo" : ""}">${esc(id === "CEO" ? "CEO" : short(id))}</span><div><h3>${esc(id === "CEO" ? "CEO" : nm(id))}</h3><p>${esc(id === "CEO" ? "新的事、不屬於哪一題" : "第 " + short(id) + " 題")}</p></div></div>
    <div class="thread" id="th">${id === "CEO" ? hqWait() : caseBody(id) + (top && top.you.length ? "" : hqWait(id))}<div class="m sys">${esc(sys)}</div>
-    ${th.map(m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了，1 分鐘內收件" : (m.at || "").slice(5) + (m.got ? "・收到了，等 CEO 回" : ""))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${(() => { const me2 = ["Tae", "Steven"].includes(m.from) || m.wait, P = me2 ? {tag: "", key: m.say, more: ""} : part(m.say), L2 = x => id === "CEO" ? esc(x) : linkFiles(id, esc(x));
-      return `${P.tag ? `<b class="tg">${esc(P.tag)}</b> ` : ""}${L2(P.key)}${P.more ? `<details class="more"><summary>細節</summary>${L2(P.more)}</details>` : ""}`; })()}</div>`; }).join("")}</div>
-   ${ENDED(id) ? `<div class="comp"><p class="mut" style="margin:0">這間已結束（發文了或交回了），只能看。要再改，到 CEO 那間說。</p></div>` : `<div class="comp">${id === "CEO" ? "" : `<p class="mut" style="margin:0 0 4px;font-size:12px">你說的都先到 CEO：改方向的退研究員改重點，改句子的給寫手。</p><div class="to" style="display:none">給：${ROLES.map(r => `<button type="button" data-to="${r}" aria-pressed="${r === ROOMTO}">${r}</button>`).join("")}</div>`}
+    ${thr(th, m => { const me = ["Tae", "Steven"].includes(m.from) || m.wait; return `<div class="m${me ? " me" : ""}${m.wait ? " wait" : ""}"><small>${esc(m.from)}${m.to ? " → " + esc(m.to) : ""}・${esc(m.wait ? "送出了，1 分鐘內收件" : (m.at || "").slice(5) + (m.got ? "・收到了，等 CEO 回" : ""))}</small>${m.t ? `<span class="ts">${esc(m.t)}</span>` : ""}${(() => { const me2 = ["Tae", "Steven"].includes(m.from) || m.wait, P = me2 ? {tag: "", key: m.say, more: ""} : part(m.say), L2 = x => id === "CEO" ? esc(x) : linkFiles(id, esc(x));
+      return `${P.tag ? `<b class="tg">${esc(P.tag)}</b> ` : ""}${L2(P.key)}${P.more ? `<details class="more"><summary>細節</summary>${L2(P.more)}</details>` : ""}`; })()}</div>`; })}</div>
+   ${ENDED(id) ? `<div class="comp"><p class="mut" style="margin:0">這間已結束（發文了或交回了），只能看。要再改，到 CEO 那間說。</p></div>` : `<div class="comp">${id === "CEO" ? "" : `<div class="to" style="display:none">給：${ROLES.map(r => `<button type="button" data-to="${r}" aria-pressed="${r === ROOMTO}">${r}</button>`).join("")}</div>`}
     <div class="row">${cut ? `<input id="tt" placeholder="第幾秒" inputmode="numeric" value="${esc(ROOMT)}">` : ""}<textarea id="ta" placeholder="${id === "CEO" ? "例：幫我開一題：Claude skill 商店" : cut ? "例：字卡太快，留久一點" : "例：開頭換成先秀結果"}"></textarea><button class="btn go" data-send>送出</button></div></div>`}`;
 }
 
@@ -935,10 +952,23 @@ function filesBox(id, gs) {
   return gs.map(([g, h, o]) => grp(g, h, o)).join("");
 }
 // 每一關那格有自己的記號（研發主管 12-18：原本用第幾個找，包在「過程」裡就對錯格；「今天」頁沒有房間按了沒反應）
-document.addEventListener("click", e => { const b = e.target.closest("[data-docopen]"); if (!b) return; const k = b.dataset.docopen, rid = k.slice(0, k.lastIndexOf("|"));
-  const find = () => [...document.querySelectorAll("details.doc[data-doc]")].find(x => x.dataset.doc === k);
-  let d = find(); if (!d) { TAB = "office"; ROOM = rid; draw(); d = find(); }
-  if (d) { for (let x = d; x; x = x.parentElement && x.parentElement.closest("details")) x.open = true; d.scrollIntoView({behavior: "smooth", block: "start"}); } });
+// 重點單、稿、成片交件：一份一頁（Tae 12-18：直接跳到下一份、可以回上一頁，只看重點）；手機的返回鍵也能回
+// 網址記檔名不記第幾份（研發主管 12-18：多一份改版單號碼就往後推）；記下從哪裡、捲到哪，回來捲回去
+const docKey = k => { const id = k.slice(0, k.lastIndexOf("|")), x = k.slice(k.lastIndexOf("|") + 1), L = ((D.docs || {})[id] || {}).docs || []; return /^\d+$/.test(x) && L[+x] ? id + "|" + L[+x].file : k; };
+document.addEventListener("click", e => { const b = e.target.closest("[data-docopen]"); if (!b) return; e.preventDefault();
+  if (TAB !== "doc") sessionStorage.setItem("tif-docfrom", JSON.stringify({h: location.hash, y: scrollY, t: ($("#th") || {}).scrollTop || 0})); location.hash = "doc=" + encodeURIComponent(docKey(b.dataset.docopen)); });
+document.addEventListener("click", e => { if (!e.target.closest("[data-docback]")) return; const id = DOC.slice(0, DOC.lastIndexOf("|"));
+  if (sessionStorage.getItem("tif-docfrom")) history.back(); else location.hash = "room=" + encodeURIComponent(id); });
+function drawDoc() {
+  const id = DOC.slice(0, DOC.lastIndexOf("|")), x = DOC.slice(DOC.lastIndexOf("|") + 1), L = ((D.docs || {})[id] || {}).docs || [], i = /^\d+$/.test(x) ? +x : L.findIndex(e => e.file === x), d = L[i];
+  if (!d) { $("#main").innerHTML = `<section class="card"><button type="button" class="btn" data-docback>‹ 回上一頁</button><p>這份找不到了（可能改名或搬走），回那一題看。</p></section>`; return; }
+  const all = d.md || "", cut = all.search(/^#{1,4} .*下層/m), top = cut > 0 ? all.slice(0, cut) : all;
+  const nav = k => L[k] ? `<a class="btn${k > i ? " go" : ""}" href="#doc=${encodeURIComponent(id + "|" + L[k].file)}">${k > i ? `下一份：${esc(L[k].stage)} →` : `← 上一份：${esc(L[k].stage)}`}</a>` : "";
+  $("#main").innerHTML = `<section class="card docpage"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" data-docback>‹ 回上一頁</button><small class="sub">${esc(lab(id))}｜${i + 1}／${L.length}</small></div>
+    <h2 style="margin:10px 0 4px">${esc(d.stage)}</h2><p class="sub" style="margin:0 0 8px">${esc(d.at || "")}</p>
+    ${d.read ? readView(d.read) : `<div class="md">${md(top)}</div>${cut > 0 ? `<details class="doc"><summary><b>看全文（下層）</b></summary><div class="md">${md(all.slice(cut))}</div></details>` : ""}`}
+    <div class="btns" style="display:flex;justify-content:space-between;gap:8px;margin-top:14px">${nav(i - 1)}${nav(i + 1)}</div></section>`;   // 不在這裡捲回最上面：背景更新也會重畫（12-18 跳掉那件）；換頁的捲動交給 hashchange
+}
 // 房間對話裡講到的檔名變成按鈕（Tae 12-17：回報要寫放哪，點了就看得到）
 function linkFiles(id, html) {
   const L = FILES[id] || [], DK = ((D.docs || {})[id] || {}).docs || [];
@@ -1152,11 +1182,19 @@ function drawCal() {
 function badge() { const Q = new Set(asks().map(a => a.k)), n = asks().length, nb = new Set(unread().map(m => m.id === "不分題" ? "CEO" : m.id).filter(k => !Q.has(k))).size;
   document.querySelectorAll("nav.tabs button").forEach(b => { b.setAttribute("aria-current", b.dataset.tab === TAB ? "page" : "false"); b.querySelectorAll(".b").forEach(x => x.remove()); });
   if (n || nb) $('[data-tab="today"]').insertAdjacentHTML("beforeend", `<span class="b"${n ? "" : ' style="background:#1f5fbf"'}>${n || nb}</span>${n && nb ? `<span class="b" style="background:#1f5fbf;right:auto;left:6px">${nb}</span>` : ""}`); }
-function draw() { ({today: drawToday, ask: drawAsk, office: drawOffice, cal: drawCal, perf: drawPerf}[TAB] || drawToday)(); badge();
-  const h = TAB === "office" && ROOM ? "#room=" + encodeURIComponent(ROOM) : "#" + TAB;   // 審 12-17：# 跟著畫面，下一則同一間的通知點了才會觸發
+// 對話只露最後 4 則（Tae 12-18：只看重點），前面的點開才看
+const thr = (th, f) => th.length > 4 ? `<details class="old"><summary><b>看前面的對話</b>（${th.length - 4} 則）</summary>${th.slice(0, -4).map(f).join("")}</details>` + th.slice(-4).map(f).join("") : th.map(f).join("");
+// 畫面上的字：T0010 → 第 10 題、拿掉 .md（Tae 12-18 新員工也要看得懂）；只改看得到的字，不動按鈕背後的資料
+// 只換真的題號：剛好 T＋4 位數、在題目／剪片／排程清單裡、前後不是路徑、檔名或時間（研發主管 12-18 退回：檔名、T1～T14、2026-12-16T10:17 被改壞）
+const plainStr = (v, K) => v.replace(/`/g, "").replace(/(^|[^\w\/\-.:])T(\d{4})(?:_[A-Za-z0-9-]+)?(?![\w\/.\-:])/g, (m, a, n) => K.has(n) ? `${a}第 ${+n} 題` : m).replace(/(^|[\s（「：:，、(])([^\s\/（「`]+)\.md(?![\w\/.])/g, "$1$2");
+const plain = root => { const K = new Set([...D.topics, ...D.cuts, ...((D.schedule || {}).rows || [])].map(x => (x.id || "").slice(1, 5)));
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => /^(TEXTAREA|SCRIPT|STYLE|INPUT)$/.test(n.parentNode.nodeName) ? 2 : 1});
+  for (let n; (n = w.nextNode());) { const v = n.nodeValue, x = plainStr(v, K); if (x !== v) n.nodeValue = x; } };
+function draw() { ({today: drawToday, ask: drawAsk, office: drawOffice, cal: drawCal, perf: drawPerf, doc: drawDoc}[TAB] || drawToday)(); badge(); plain($("#main"));
+  const h = TAB === "doc" ? "#doc=" + encodeURIComponent(DOC) : TAB === "office" && ROOM ? "#room=" + encodeURIComponent(ROOM) : "#" + TAB;   // 審 12-17：# 跟著畫面，下一則同一間的通知點了才會觸發
   if (location.hash !== h) try { history.replaceState(null, "", h); } catch (e) {} }
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-tab]"); if (t) { TAB = t.dataset.tab; ROOM = null; history.replaceState(null, "", "#" + TAB); draw(); scrollTo(0, 0); return; }
+  const t = e.target.closest("[data-tab]"); if (t) { TAB = t.dataset.tab; ROOM = null; sessionStorage.removeItem("tif-docfrom"); history.replaceState(null, "", "#" + TAB); draw(); scrollTo(0, 0); return; }
   const me = e.target.closest("[data-me]"); if (me) { ME = me.dataset.me; LS("me", ME); document.querySelectorAll("[data-me]").forEach(b => b.setAttribute("aria-pressed", b === me)); draw(); return; }
   const o = e.target.closest("[data-open]"); if (o) { const k = o.dataset.open; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); seen(k); draw(); return; }
   const dsy = e.target.closest("[data-dsay]"); if (dsy) { sent(ask(`【對話】不分題\n給：CEO\n說：${dsy.dataset.dsay}`)); dsy.textContent = "送出了，CEO 收"; dsy.disabled = true; return; }
