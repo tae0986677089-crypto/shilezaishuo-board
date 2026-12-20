@@ -595,10 +595,18 @@ function readyCard() {
       v ? `<a class="btn" href="${dv(v.id)}" target="_blank" rel="noopener">下載影片（${esc(v.name)}）</a>` : "",
       cov ? `<a class="btn" href="${dv(cov.id)}" target="_blank" rel="noopener">下載 IG／TikTok 封面（直）</a>` : "",
       thumb ? `<a class="btn" href="${dv(thumb.id)}" target="_blank" rel="noopener">下載 YouTube 縮圖（橫）</a>` : "",
-      ...pv.map(cp)], miss.filter(([x]) => !car_.test(x)));
+      ...pv.map(cp)], miss.filter(([x, , s]) => s === "both" || !car_.test(x)));
     one("輪播", car.length || pc.length, [
       car.length && r.folder ? `<a class="btn" href="https://drive.google.com/drive/folders/${encodeURIComponent(r.folder)}" target="_blank" rel="noopener">輪播圖 ${pics} 張${anim ? `＋動畫 ${anim} 支` : ""}（打開 Drive 資料夾）</a>` : "",
-      ...pc.map(cp)], miss.filter(([x]) => car_.test(x)));
+      ...pc.map(cp)], miss.filter(([x, , s]) => s === "both" || car_.test(x)));
+    // ManyChat 7 格＋送的那份網址（CEO 派工單 12-20，Tae「要」）：影片、輪播同一個關鍵字、送同一份，一題一塊
+    const g = r.gift || {}, mc = r.mc || [], gOK = g.code === 200;
+    const mcBox = !lines.length ? "" : `<div style="background:#f5f7fb;border-radius:8px;padding:6px 10px;margin:6px 0">
+      <p style="margin:0 0 4px"><b>送的那份網址</b>${g.url ? `<span style="color:${gOK ? "#1d8a4e" : "#c0392b"};font-weight:700">${gOK ? "（打得開）" : `（打不開：${esc(String(g.code || "連不上"))}）`}</span>` : `<span style="color:#c0392b;font-weight:700">（還沒有）</span>`}</p>
+      ${g.url ? `<pre class="mcv" style="white-space:pre-wrap;word-break:break-all;margin:0 0 4px;font-size:13px;${gOK ? "" : "color:#c0392b"}">${esc(g.url)}</pre><div class="btns" style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="btn" data-mc="${esc(t.id)}|url">複製網址</button><a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">打開</a></div>` : ""}
+      <details style="margin-top:6px"${mc.length ? "" : " open"}><summary><b>ManyChat 設定 ${mc.length}／7 格</b>${mc.length < 7 ? `<span style="color:#c0392b;font-weight:700">（缺）</span>` : "（點開，一格一個複製）"}</summary>
+      ${mc.map(([h, x], i) => `<div style="border-top:1px solid #dde;padding:6px 0"><div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><b>【${esc(h)}】</b><button type="button" class="btn" style="flex:0 0 auto;white-space:nowrap" data-mc="${esc(t.id)}|${i}">複製</button></div><pre class="mcv" style="white-space:pre-wrap;word-break:break-all;margin:4px 0 0;font-size:13px">${esc(x)}</pre></div>`).join("") || `<p class="sub" style="margin:4px 0">還沒有 ManyChat 設定：寫手寫進 發文文案.md、排程員放進 待發/ManyChat設定.txt</p>`}</details></div>`;
+    if (mcBox) lines.push(mcBox);
     return `<div class="rd" style="border-top:1px solid #ddd;padding:8px 0"><b>${esc(lab(t.id))}</b> <button type="button" class="lnk" data-go="office" data-room="${esc(t.id)}">打開這題</button>${lines.join("")}
       ${(r.local || 0) > im.length ? `<p class="sub" style="margin:4px 0 0">封面、輪播圖正在放進 Drive（${r.local - im.length} 個，幾分鐘內好）</p>` : ""}</div>`; }).join("");
   return `<section class="card ready" style="margin:12px 0;border:3px solid #1d8a4e"><h3 style="margin:0 0 6px;color:#1d8a4e">${nAll ? `要發的 ${nAll} 則` : "要發的：都發了"}<small class="sub">（影片、輪播各算一則；IG 上發了的不算）</small></h3>${body}</section>`;
@@ -1312,6 +1320,9 @@ document.addEventListener("click", e => {
   const ag = e.target.closest("[data-ask]"); if (ag) { TAB = "office"; ROOM = "CEO"; DRAFT = `請${ag.dataset.ask}：`; draw(); const t = $("#ta"); if (t) { t.value = DRAFT; t.focus(); } return; }
   const cp = e.target.closest("[data-copy]"); if (cp) { const [id, k] = cp.dataset.copy.split("|"), txt = ((D.docs[id] || {}).post || {})[k] || "";
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { cp.textContent = "複製好了"; }, () => { cp.textContent = "請長按文字複製"; }); return; }
+  const mcb = e.target.closest("[data-mc]"); if (mcb) { const [id, k] = mcb.dataset.mc.split("|"), r = ((D.topics.find(x => x.id === id) || {}).ready) || {};
+    const txt = k === "url" ? (r.gift || {}).url || "" : ((r.mc || [])[+k] || [])[1] || "";
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { mcb.textContent = "複製好了"; }, () => { mcb.textContent = "請長按文字複製"; }); return; }
   if (e.target.closest("[data-demo]")) { DEMO = !DEMO; draw(); return; }
 });
 document.querySelectorAll("[data-me]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.me === ME); if (WEB) b.hidden = b.dataset.me !== ME; });
