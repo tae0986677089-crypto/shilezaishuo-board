@@ -431,6 +431,7 @@ const fromUs = m => ["Tae", "Steven"].includes(m.from);
 const unread = id => (D.talk || []).filter(m => (id ? (id === "CEO" ? m.id === "不分題" : m.id === id) : true) && !fromUs(m) && m.to === ME && kind(m) === "做好了" && (m.at || "") > (READ[m.id === "不分題" ? "CEO" : m.id] || ""));   // 藍＝做好了你還沒看的（Tae 12-17：收到、告知不算）
 const markRead = id => { const th = thread(id), L = th.filter(m => !m.wait).pop(); if (L && (READ[id] || "") < L.at) { READ[id] = L.at; LS("read", READ); } };
 let BG = D.bg || {queue: [], running: false};
+const PSEEN = new Set(LS("pickseen") || []), RDONE = LS("rdone") || {};   // 選過的看過了（Tae 12-20）、要發的排好了：記在這台
 const SEEN = new Set(LS("seen") || []), DONE = LS("done") || {}, SENT = LS("sent") || [], PICK = LS("pick") || {};
 const seen = k => { SEEN.add(k); LS("seen", [...SEEN]); };
 const nm = id => { const t = D.topics.find(x => x.id === id) || D.cuts.find(x => x.id === id) || ((D.schedule || {}).rows || []).find(x => x.id === id && x.title); if (!t) return /^T\d{4}_/.test(id) ? "還沒取名" : id; const s = t.title || t.name || ""; return !s || /^T\d{4}_/.test(s) ? "還沒取名" : s; };
@@ -488,7 +489,7 @@ function urg(x) {
 }
 // 排程員每天那一頁（Tae 12-16「這些東西可以放到面板上讓我知道啊」）：正本 主線/排程/每天/<日期>.md，排程員一更新看板就跟著出
 function daily() {
-  const W = D.daily; if (!W || !((W.do || []).length || (W.miss || []).length)) return "";
+  const W = D.daily; if (!W || W.stale || !((W.do || []).length || (W.miss || []).length)) return "";   // 不是今天的不放（Tae 12-20：12-16 那頁一直掛著；排程員.md 12-16 起不再寫，今天要做的看下面自動算的）
   const nm2 = p => p.split("/").pop().replace(/^\d{4}-\d{2}-\d{2}_?/, "").replace(".md", "") || "那一頁";
   return `<section class="hero" style="margin-bottom:14px"><p class="hd">排程員 ${esc(W.date.slice(5).replace("-", "/"))} 那一頁${W.stale ? "（今天的還沒寫，這是最近一天的）" : ""}</p><h2 class="ht" style="font-size:20px">今天你們要做的</h2>
    ${W.head ? `<p class="sub" style="margin:2px 0 8px">${esc(W.head)}</p>` : ""}
@@ -530,7 +531,7 @@ function hqWait(id) {
 }
 function replies() {
   const A = asks(), Q = new Set(A.map(a => a.k));
-  const qa = A.length ? `<section class="card" style="margin:12px 0;border-color:var(--r)"><h3 style="margin:0 0 6px;color:var(--r)">等你回答 ${A.length} 題</h3>
+  const qa = A.length ? `<section class="card" style="margin:12px 0;border-color:var(--r)"><h3 style="margin:0 0 6px;color:var(--r)">CEO 要問你們的 ${A.length} 題</h3>
     <ul style="margin:0;padding-left:1.1em">${A.map(({k, m}) => `<li style="margin:8px 0"><button type="button" class="btn go" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button><p class="qq">${esc(qline(m.say))}</p>
       <div class="qr"><textarea class="qta" id="q-${esc(k)}" data-qroom="${esc(k)}" rows="2" placeholder="直接在這裡回答"></textarea><button type="button" class="btn go" data-qsend="${esc(k)}">送出</button></div></li>`).join("")}</ul>
     </section>` : "";
@@ -539,11 +540,12 @@ function replies() {
   const ks = Object.keys(by), q = BG.queue.filter(id => !by[id]);
   // 今天做完的（Tae 12-17：今天做了什麼、做到哪一步、下一步是什麼）：今天的「做好了」＋還沒看的，一題一行（最新那則）
   const td = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(), NU = new Set(ks), DN = {};
-  (D.talk || []).forEach(m => { const k = m.id === "不分題" ? "CEO" : m.id; if (fromUs(m) || kind(m) !== "做好了" || !forMe(m, k) || Q.has(k) || !((m.at || "").startsWith(td) || NU.has(k))) return; if (!DN[k] || (DN[k].at || "") < (m.at || "")) DN[k] = m; });
+  (D.talk || []).forEach(m => { const k = m.id === "不分題" ? "CEO" : m.id; if (fromUs(m) || kind(m) !== "做好了" || !forMe(m, k) || Q.has(k) || !((m.at || "").startsWith(td) || NU.has(k))) return;
+    const j = (m.at || "").startsWith(td) ? k + "|" + m.at + "|" + part(m.say).key : k; if (!DN[j] || (DN[j].at || "") < (m.at || "")) DN[j] = Object.assign({}, m, {room: k}); });
   const dk = Object.keys(DN).sort((a, b) => (DN[b].at || "").localeCompare(DN[a].at || "")), nx = m => ((m.say || "").match(/下一步[：:]\s*([^。？?\n]{1,40})/) || [])[1];
   if (!dk.length && !q.length) return qa;
-  return qa + `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${dk.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">今天做完的 ${dk.length} 件${ks.length ? `<small class="sub">（${ks.length} 件你還沒看）</small>` : ""}</h3>
-    <ul style="margin:0;padding-left:1.1em">${dk.map(k => { const L = DN[k], n2 = nx(L); return `<li style="margin:6px 0"><button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${NU.has(k) ? '<b style="color:#1f5fbf">●</b> ' : ""}${esc(part(L.say).key)}${n2 && /Tae|Steven|兩位|你/.test(n2) ? `<br><small class="sub">下一步：${esc(n2)}</small>` : ""}${NU.has(k) ? ` <button type="button" class="lnk" data-seen-room="${esc(k)}">知道了</button>` : ""}</li>`; }).join("")}</ul>` : ""}
+  return qa + `<section class="card" style="margin:12px 0;border-color:#1f5fbf">${dk.length ? `<h3 style="margin:0 0 6px;color:#1f5fbf">CEO 今天做完的 ${dk.length} 件${ks.length ? `<small class="sub">（${ks.length} 件你還沒看）</small>` : ""}</h3>
+    <ul style="margin:0;padding-left:1.1em">${dk.map(j => { const L = DN[j], k = L.room, n2 = nx(L); return `<li style="margin:6px 0"><small class="sub">${esc((L.at || "").slice(11, 16))}</small> <button type="button" class="btn" data-go="office" data-room="${esc(k)}">${esc(k === "CEO" ? "CEO" : lab(k))}</button> ${NU.has(k) ? '<b style="color:#1f5fbf">●</b> ' : ""}${esc(part(L.say).key)}${n2 && /Tae|Steven|兩位|你/.test(n2) ? `<br><small class="sub">下一步：${esc(n2)}</small>` : ""}${NU.has(k) ? ` <button type="button" class="lnk" data-seen-room="${esc(k)}">知道了</button>` : ""}</li>`; }).join("")}</ul>` : ""}
     ${q.length ? `<p class="sub" style="margin:8px 0 0">CEO ${BG.running ? "正在處理" : "1 分鐘內開始處理"}：${q.map(id => esc(id === "不分題" ? "CEO" : lab(id))).join("、")}</p>` : ""}</section>`;
 }
 // 要發的（Tae 12-18：找不到要發哪一則、要能直接下載；哪幾題在準備發、還缺什麼要補）：一則一塊＝標題｜哪天發｜還缺什麼、誰補｜下載和複製
@@ -565,21 +567,41 @@ function busy() {
     <p class="mut" style="margin:6px 0 0;font-size:12px">從各題房間的「收到／做好了」和背景待辦整理；點一行進那題房間。</p></section>`;
 }
 function readyCard() {
+  // 要發的（Tae 12-18；12-20 改：影片、輪播分兩行，各自下載、各自「排好了」；IG 上抓到發了就標發了）
   const R = D.topics.filter(t => t.ready); if (!R.length) return "";
-  const when = id => { const rs = ((D.schedule || {}).rows || []).filter(r => r.id === id); return ((rs.find(r => r.post) || rs[0]) || {}).postNote || "還沒排日子"; };
+  const when = (id, kind) => { const rs = ((D.schedule || {}).rows || []).filter(r => r.id === id), n = ((rs.find(r => r.post) || rs[0]) || {}).postNote || "";
+    return n.includes(kind) || (kind === "影片" && !/輪播/.test(n)) ? n : ""; };   // 排程表的發文日預設是影片的（每天 18:00 一支）；輪播要寫「輪播」才算（研發主管 12-20）
   const dv = id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
-  return `<section class="card ready" style="margin:12px 0;border:3px solid #1d8a4e"><h3 style="margin:0 0 6px;color:#1d8a4e">要發的 ${R.length} 則</h3>${R.map(t => {
-    const r = t.ready, v = (r.videos || [])[0], im = r.imgs || [], miss = r.miss || [], post = Object.keys(((D.docs || {})[t.id] || {}).post || {});
-    const one = im.filter(x => /^(封面|縮圖)/.test(x.name)), car = im.filter(x => /^輪播_/.test(x.name)), pics = car.filter(x => !x.anim).length, anim = car.filter(x => x.anim).length;
-    return `<div class="rd" style="border-top:1px solid #ddd;padding:8px 0"><b>${esc(lab(t.id))}</b><p class="sub" style="margin:2px 0 6px">發：${esc(when(t.id))}</p>
-      ${miss.length ? `<div style="background:#fff4e5;border-radius:8px;padding:6px 10px;margin:0 0 6px"><b style="color:#b45309">還缺 ${miss.length} 樣</b><ul style="margin:4px 0 0;padding-left:18px">${miss.map(([w, who]) => `<li>${esc(w)}<span class="sub">｜${esc(who)}</span></li>`).join("")}</ul></div>` : `<p style="margin:0 0 6px;color:#1d8a4e"><b>東西都齊了，可以發</b></p>`}
-      <div class="btns" style="display:flex;flex-wrap:wrap;gap:6px">
-      ${v ? `<a class="btn go" href="${dv(v.id)}" target="_blank" rel="noopener">下載影片（${esc(v.name)}）</a>` : ""}
-      ${post.map(k => `<button type="button" class="btn" data-copy="${esc(t.id)}|${esc(k)}">複製${esc(k.replace("版", ""))}文案</button>`).join("")}
-      ${one.map(x => `<a class="btn" href="${dv(x.id)}" target="_blank" rel="noopener">下載${esc(x.name.replace(/_\d+x\d+$/, ""))}</a>`).join("")}
-      ${car.length && r.folder ? `<a class="btn" href="https://drive.google.com/drive/folders/${encodeURIComponent(r.folder)}" target="_blank" rel="noopener">輪播圖 ${pics} 張${anim ? `＋動畫 ${anim} 支` : ""}（打開 Drive 資料夾）</a>` : ""}
-      <button type="button" class="btn" data-go="office" data-room="${esc(t.id)}">打開這題</button></div>
-      ${(r.local || 0) > im.length ? `<p class="sub" style="margin:4px 0 0">封面、輪播圖正在放進 Drive（${r.local - im.length} 個，幾分鐘內好）</p>` : ""}</div>`; }).join("")}</section>`;
+  const car_ = /輪播/;
+  let nAll = 0;
+  const body = R.map(t => {
+    const r = t.ready, v = (r.videos || [])[0], im = r.imgs || [], miss = r.miss || [], post = ((D.docs || {})[t.id] || {}).post || {}, got = r.posted || {};
+    const cov = im.find(x => /^封面/.test(x.name)), thumb = im.find(x => /^縮圖/.test(x.name)), car = im.filter(x => /^輪播_/.test(x.name)), pics = car.filter(x => !x.anim).length, anim = car.filter(x => x.anim).length;
+    const lines = [];
+    const one = (kind, has, btns, mi) => {
+      if (!has || (r.logged || []).includes(kind)) return;   // 發文紀錄寫了這一種＝發完了，不列
+      const key = "rd-" + t.id + "-" + kind, w = when(t.id, kind);
+      if (!got[kind]) nAll++;
+      const st = got[kind] ? `<p style="margin:0 0 6px;color:#1d8a4e"><b>IG 上發了</b>（${esc(got[kind].at)}）<a class="lnk" href="${esc(got[kind].url)}" target="_blank" rel="noopener">看貼文</a></p>`
+        : RDONE[key] ? `<p style="margin:0 0 6px;color:#1d8a4e"><b>你按了：${esc(RDONE[key])}</b>（CEO 改狀態，IG 發出去後這裡會自動標發了）</p>`
+        : mi.length ? `<div style="background:#fff4e5;border-radius:8px;padding:6px 10px;margin:0 0 6px"><b style="color:#b45309">還缺 ${mi.length} 樣</b><ul style="margin:4px 0 0;padding-left:18px">${mi.map(([x, who]) => `<li>${esc(x)}<span class="sub">｜${esc(who)}</span></li>`).join("")}</ul></div>`
+        : `<p style="margin:0 0 6px;color:#1d8a4e"><b>東西都齊了，可以發</b></p>`;
+      const done = got[kind] || RDONE[key] ? "" : `<button type="button" class="btn go" data-rdone="${esc(t.id)}|${kind}|排好了" data-when="${esc(w)}">我排好了${w ? `（${esc(w)}）` : ""}</button><button type="button" class="btn" data-rdone="${esc(t.id)}|${kind}|已經發了">已經發了</button>`;
+      lines.push(`<div style="border-left:4px solid ${kind === "影片" ? "#1f5fbf" : "#9b51e0"};padding:4px 0 4px 10px;margin:6px 0"><b>發${kind}</b>${st}<div class="btns" style="display:flex;flex-wrap:wrap;gap:6px">${btns.join("")}${done}</div></div>`);
+    };
+    const pv = Object.keys(post).filter(k => !car_.test(k)), pc = Object.keys(post).filter(k => car_.test(k));
+    const cp = k => `<button type="button" class="btn" data-copy="${esc(t.id)}|${esc(k)}">複製${esc(k.replace("版", ""))}文案</button>`;
+    one("影片", v || pv.length, [
+      v ? `<a class="btn" href="${dv(v.id)}" target="_blank" rel="noopener">下載影片（${esc(v.name)}）</a>` : "",
+      cov ? `<a class="btn" href="${dv(cov.id)}" target="_blank" rel="noopener">下載 IG／TikTok 封面（直）</a>` : "",
+      thumb ? `<a class="btn" href="${dv(thumb.id)}" target="_blank" rel="noopener">下載 YouTube 縮圖（橫）</a>` : "",
+      ...pv.map(cp)], miss.filter(([x]) => !car_.test(x)));
+    one("輪播", car.length || pc.length, [
+      car.length && r.folder ? `<a class="btn" href="https://drive.google.com/drive/folders/${encodeURIComponent(r.folder)}" target="_blank" rel="noopener">輪播圖 ${pics} 張${anim ? `＋動畫 ${anim} 支` : ""}（打開 Drive 資料夾）</a>` : "",
+      ...pc.map(cp)], miss.filter(([x]) => car_.test(x)));
+    return `<div class="rd" style="border-top:1px solid #ddd;padding:8px 0"><b>${esc(lab(t.id))}</b> <button type="button" class="lnk" data-go="office" data-room="${esc(t.id)}">打開這題</button>${lines.join("")}
+      ${(r.local || 0) > im.length ? `<p class="sub" style="margin:4px 0 0">封面、輪播圖正在放進 Drive（${r.local - im.length} 個，幾分鐘內好）</p>` : ""}</div>`; }).join("");
+  return `<section class="card ready" style="margin:12px 0;border:3px solid #1d8a4e"><h3 style="margin:0 0 6px;color:#1d8a4e">${nAll ? `要發的 ${nAll} 則` : "要發的：都發了"}<small class="sub">（影片、輪播各算一則；IG 上發了的不算）</small></h3>${body}</section>`;
 }
 function drawToday() {
   const L = todo().map(x => { const [u, why] = urg(x); return {...x, u, why}; }).sort((a, b) => a.u - b.u || ORDER.indexOf(a.g) - ORDER.indexOf(b.g));
@@ -722,14 +744,15 @@ function urgentSteps(no) {
 }
 // 選過的收起來，改列開了哪些題號（Tae 12-16「選過的東西就會消失…讓我們知道開始已經開始動作了」）
 const pickDone = i => (i.opened || []).length || Object.keys(i.picks || {}).length || PICK[i.no];
+// 選過的看過了就收起（Tae 12-20「double check 完按一下就刪掉，不然好長」）；記在這台
 const pickTodo = () => ((D.picks || {}).items || []).filter(i => !pickDone(i));
 function pickedList() {
-  const gone = ((D.picks || {}).items || []).filter(pickDone);
+  const gone = ((D.picks || {}).items || []).filter(i => pickDone(i) && !PSEEN.has(String(i.no)));
   const sid = id => `第 ${short(id)} 題`;
   return gone.length ? `<section class="card" style="margin-bottom:12px"><h3>選過的 ${gone.length} 則：已經送出去做了</h3><ul style="margin:6px 0 0;padding-left:1.2em">${gone.map(i => {
       const o = i.opened || [], 不 = PICK[i.no] === "不要" || Object.values(i.picks || {}).some(p => p && p.say === "不要");
       const what = 不 ? "不做" : o.length ? o.map(x => `<b>${esc(sid(x.id))}</b> ${esc(x.type)}${x.wait ? "（候補：在做的題滿 7 則，空出位子就開工）" : "（開題了，CEO 派研究員）"}`).join("、") : "送出了，1 分鐘內開題";
-      return `<li style="margin:4px 0">${esc(i.short || pno(i.no))}｜${esc(i.title)} → ${what}</li>`; }).join("")}</ul><p class="sub" style="margin-top:6px">開了的題號在「案件」看得到走到哪一棒；按錯了在那題的房間跟 CEO 說。</p></section>` : "";
+      return `<li style="margin:4px 0">${esc(i.short || pno(i.no))}｜${esc(i.title)} → ${what} <button type="button" class="btn" data-pseen="${esc(i.no)}">看過了</button></li>`; }).join("")}</ul><div class="btns" style="margin-top:6px"><button type="button" class="btn" data-pseen="*">全部看過</button></div><p class="sub" style="margin-top:6px">開了的題號在「案件」看得到走到哪一棒；按錯了在那題的房間跟 CEO 說。</p></section>` : "";
 }
 function weekCards() {
   const P = D.picks || {};
@@ -1227,6 +1250,13 @@ document.addEventListener("click", e => {
   const dn = e.target.closest("[data-done]"); if (dn) { const x = todo().find(i => i.key === dn.dataset.done);
     if (x && x.id) sent(ask(x.cut ? (x.cut.wait === "看成片" ? `【交辦剪片回覆】${x.id}\n成片：可以` : `【對話】${x.id}\n給：CEO\n說：${x.cut.wait}：可以`) : `【題目回覆】${x.id}\n${x.kind}：可以`));
     DONE[dn.dataset.done] = 1; LS("done", DONE); seen(dn.dataset.done); draw(); return; }
+  const rdn = e.target.closest("[data-rdone]"); if (rdn) { const [id, k, w] = rdn.dataset.rdone.split("|"), key = "rd-" + id + "-" + k;   // 要發的「排好了／已經發了」（Tae 12-20）：照 #15「按通過就發」送給 CEO 改狀態
+    const ot = k === "影片" ? "輪播" : "影片", dt = rdn.dataset.when || "", now = new Date().toLocaleString("sv").slice(5, 16);
+    // 另一種照看板知道的寫（研發主管 12-20：T0003 影片 IG 上已經發了，不能寫「還沒發」）
+    const T = D.topics.find(x => x.id === id) || {}, r = T.ready || {}, pst = Object.keys(((D.docs || {})[id] || {}).post || {}), cr = /輪播/;
+    const hasO = ot === "影片" ? (r.videos || []).length || pst.some(x => !cr.test(x)) : (r.imgs || []).some(x => /^輪播_/.test(x.name)) || pst.some(x => cr.test(x));
+    const oS = !hasO ? "" : (r.posted || {})[ot] ? `${ot} IG 上 ${r.posted[ot].at} 已經發了` : (r.logged || []).includes(ot) ? `${ot}發文紀錄已經記了` : RDONE["rd-" + id + "-" + ot] ? `${ot}之前在看板按過「${RDONE["rd-" + id + "-" + ot]}」` : `${ot}還沒發，照原本的走`;
+    sent(ask(`【題目回覆】${id}\n發文：${ME} 自己在 IG ${w === "排好了" ? "把" + k + "排程好了" + (dt ? "（排程表寫 " + dt + "）" : "") : "已經發了" + k}（${now} 在看板「要發的」按的）。只算${k}${oS ? "；" + oS : ""}。`)); RDONE[key] = w; LS("rdone", RDONE); draw(); return; }
   const cd = e.target.closest("[data-cdone]"); if (cd) { const [id, k, key] = cd.dataset.cdone.split("|");
     sent(ask(`【題目回覆】${id}\n${k}：可以`)); DONE[key] = 1; LS("done", DONE); seen(key); draw(); return; }
   const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.k) seen(g.dataset.k); TAB = g.dataset.go === "pick" ? "today" : g.dataset.go; ROOM = g.dataset.room || null; ROOMTO = "CEO 分"; draw(); scrollTo(0, 0); return; }
@@ -1259,6 +1289,7 @@ document.addEventListener("click", e => {
   const dy = e.target.closest("[data-day]"); if (dy) { CALDAY = CALDAY === dy.dataset.day ? null : dy.dataset.day; draw(); return; }
   const mb = e.target.closest("[data-mo]"); if (mb) { const n = new Date(), M = CALM || [n.getFullYear(), n.getMonth()], t = new Date(M[0], M[1] + +mb.dataset.mo, 1); CALM = [t.getFullYear(), t.getMonth()]; CALDAY = null; draw(); return; }
   if (e.target.closest("[data-calold]")) { CALOLD = !CALOLD; draw(); return; }
+  const psn = e.target.closest("[data-pseen]"); if (psn) { const n = psn.dataset.pseen; (n === "*" ? ((D.picks || {}).items || []).filter(pickDone).map(i => String(i.no)) : [n]).forEach(x => PSEEN.add(x)); LS("pickseen", [...PSEEN]); draw(); return; }
   const uv = e.target.closest("[data-uvid]"); if (uv) { const n = uv.dataset.uvid; if (UVID[n] == null) UVID[n] = ""; else delete UVID[n]; draw(); return; }
   const up = e.target.closest("[data-ups]"); if (up) { const [n, what] = up.dataset.ups.split("|");
     if (what === "輪播＋加做影片" && !(UVID[n] || "").trim()) { const t = document.querySelector(`[data-uvt="${n}"]`); if (t) { t.focus(); t.placeholder = "先寫一句：影片能給的，輪播給不了的是什麼"; } return; }
