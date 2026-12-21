@@ -409,7 +409,7 @@ function bindWorks(V,t){
  [t.car,t.cutp].forEach(c=>{if(WEB&&c&&c.pv&&PV[c.pv.id]==null&&!PVL[c.pv.id])pvLoad(c.pv.id,c.pv.n,"video/mp4",again)});
  V.querySelectorAll("[data-imgs]").forEach(b=>b.onclick=()=>{t._openImgs=1;carImgs(t).filter(e=>e.pv).forEach(e=>pvLoad(e.pv.id,e.pv.n,/png$/.test(e.p)?"image/png":"image/jpeg",again));again()});
 }
-const item=t=>`<button class="it" data-go="${t.id}">${thumb(t)}<span style="flex:1"><span class="t">${t.no}. ${esc(t.title)}</span><br><span class="s">${esc(t.type)}・${N[t.stage]}・${esc(isSent(t)?"已送出，等 CEO 收":t.who==="等你"?"要你："+short(t.need):t.who==="在跑"?t.now+" 在做":t.who==="等總窗口"?"電腦那邊要做："+short(t.desk[0]||"").slice(0,24):t.who==="排隊"?"等位子":short(t.state).slice(0,28))}</span>${fmtPills(t)}${t.cutp&&t.cutp.pct<100&&t.stage===4?`<span class="pbar"><i style="width:${t.cutp.pct}%"></i></span><span class="s">剪片 ${t.cutp.pct}%</span>`:""}${dots(t)}</span></button>`;
+const item=t=>`<button class="it" data-go="${t.id}">${thumb(t)}<span style="flex:1"><span class="t">${t.no}. ${esc(t.title)}</span><br><span class="s">${esc(t.type)}・${N[t.stage]}・${esc(isSent(t)?"已送出，等 CEO 收":t.who==="等你"?"要你："+short(t.need):t.who==="在跑"?t.now+" 在做":t.who==="等總窗口"?"電腦那邊要做："+short(t.desk[0]||"").slice(0,24):t.who==="排隊"?"等位子":short(t.state).slice(0,28))}</span>${fmtPills(t)}${openQ(t)?`<span class="fp" style="--c:var(--acc)">CEO 問你</span>`:""}${t.unrep?`<span class="fp" style="--c:var(--stuck)">有新東西沒回報</span>`:""}${t.cutp&&t.cutp.draft?`<span class="fp" style="--c:var(--stuck)">草剪</span>`:""}${t.cutp&&t.cutp.pct<100&&t.stage===4?`<span class="pbar"><i style="width:${t.cutp.pct}%"></i></span><span class="s">剪片 ${t.cutp.pct}%</span>`:""}${dots(t)}</span></button>`;
 // 題號一律「號碼. 標題」（Tae 12-18）；CEO 寫的字裡的 T0010_xxx 換成「第 10 題」，拿掉 .md（照 測試版/模板.html plainStr）
 const nm=id=>{const t=T.find(x=>x.id===id);const s=(t&&t.title)||(M.names||{})[id]||(((M.schedule||{}).rows||[]).find(r=>r.id===id)||{}).title||"";return !s||/^T\d{4}_/.test(s)?"還沒取名":s.replace(/^T\d{4}_/,"")};
 const tidy=(s,n=18)=>{s=String(s).replace(/（[^）]*）|\([^)]*\)/g,"").replace(/\s+/g," ").trim();return s.length>n?s.slice(0,n)+"…":s};
@@ -534,8 +534,11 @@ function busyCard(){
  const row=j=>{const t=T.find(x=>x.id===j.id);const b=`<span style="flex:1"><span class="t">${esc(j.role)}｜${esc(jobName(j))}</span><span class="s">${jobLine(j)}${j.say?"・"+esc(j.say):""}</span></span>`;return t?`<button class="it" data-go="${t.id}">${b}<span class="ar">›</span></button>`:`<div class="it">${b}</div>`};
  return `<div class="g">電腦正在做（${J.length}）</div>${J.map(row).join("")}`;
 }
+const parked=t=>(t.fmt||[]).length&&t.fmt.every(f=>f[1]==="已發"||f[1]==="排好了")&&!openQ(t);
+const parkedCard=()=>{const P=T.filter(mine).filter(parked);return P.length?`<details class="more"><summary class="g" style="cursor:pointer">排好待發、已發結案（${P.length}）・不用你做</summary>${P.map(item).join("")}</details>`:""};
 function now(){
- const mineT=T.filter(mine),cnt=k=>mineT.filter(t=>t.who===k).length,all=mineT.length||1;
+ const mineT=T.filter(mine).filter(t=>!parked(t)),cnt=k=>mineT.filter(t=>t.who===k).length,all=mineT.length||1;
+ const asked=mineT.filter(t=>t.who!=="等你"&&openQ(t));
  const you=mineT.filter(t=>t.who==="等你"&&!isSent(t)),gone=mineT.filter(isSent);
  const groups={};you.forEach(t=>(groups[needKind(t)]=groups[needKind(t)]||[]).push(t));
  const gs=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length);
@@ -546,6 +549,7 @@ function now(){
  <div class="flow">${["等你","在跑","等總窗口","卡住","排隊","完成"].map(k=>`<i style="width:${cnt(k)/all*100}%;background:${W[k][0]}"></i>`).join("")}</div>
  <div class="legend">${["等你","在跑","等總窗口","卡住","排隊"].map(k=>`<span style="--c:${W[k][0]}">${W[k][1]} ${cnt(k)}</span>`).join("")}</div>
  ${top&&top[1].length>1?`<button class="go" data-run="${esc(top[0])}">一題一題看完「${esc(top[0])}」（${top[1].length} 題）</button>`:""}</div>
+ ${asked.length?`<div class="g">CEO 問你（${asked.length}）</div>${asked.map(item).join("")}`:""}
  ${busyCard()}
  ${nr?entry("ready",readyLabel(),OPENB.ready?readyBody():""):""}
  ${np?entry("picks",picksLabel(),OPENB.picks?picksBody():""):""}
@@ -554,17 +558,18 @@ function now(){
  ${X.filter(x=>!x[3]).map(([g,k,h])=>`<div class="g">${g}（${k}）</div>${h}`).join("")}
  ${gone.length?`<div class="g">已送出，等 CEO 收（${gone.length}）</div>${gone.map(item).join("")}`:""}
  ${cnt("等總窗口")?`<div class="g">電腦那邊要做的（${cnt("等總窗口")}）<span style="font-weight:400">：背景不准下載、剪片、開瀏覽器，要開著電腦的那邊做</span></div>${mineT.filter(t=>t.who==="等總窗口").map(item).join("")}`:""}
- ${cnt("卡住")?`<div class="g">卡住（${cnt("卡住")}）</div>${mineT.filter(t=>t.who==="卡住").map(item).join("")}`:""}`;
+ ${cnt("卡住")?`<div class="g">卡住（${cnt("卡住")}）</div>${mineT.filter(t=>t.who==="卡住").map(item).join("")}`:""}
+ ${parkedCard()}`;
  bindGo($("v-now"));
  $("v-now").querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>{QUEUE=groups[b.dataset.run].map(t=>t.id);location.hash="c-"+QUEUE[0]});
  return n;
 }
 let F="全部";
 function list(){
- const fs=["全部","等你","在跑","等總窗口","卡住","排隊","完成"],ts=T.filter(mine).filter(t=>F==="全部"?t.who!=="完成":t.who===F);
+ const fs=["全部","等你","在跑","等總窗口","卡住","排隊","完成"],ts=T.filter(mine).filter(t=>!parked(t)).filter(t=>F==="全部"?t.who!=="完成":t.who===F);
  $("v-list").innerHTML=`<h1>案件</h1><div class="mute">每題 6 段：${N.join("→")}。點進去只展開現在那段。</div>
  <div class="chips" style="margin:10px 0">${fs.map(f=>`<button class="${f===F?"on":""}" data-f="${f}">${f==="全部"?"全部在做的":W[f][1]} ${f==="全部"?T.filter(mine).filter(t=>t.who!=="完成").length:T.filter(mine).filter(t=>t.who===f).length}</button>`).join("")}</div>
- ${ts.map(item).join("")||`<div class="mute">沒有</div>`}`;
+ ${ts.map(item).join("")||`<div class="mute">沒有</div>`}${parkedCard()}`;
  $("v-list").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{F=b.dataset.f;list()});
  bindGo($("v-list"));
 }
@@ -581,7 +586,7 @@ function seg(t,i){
   inner+=main.map(kv).join("")+(more.length?`<details><summary class="mute" style="cursor:pointer;padding:4px 0">看其他 ${more.length} 行</summary>${more.map(kv).join("")}</details>`:"");
   const ask=s.top.find(x=>isAsk(x[0])&&!/^沒有/.test(x[1]));
   if(cur&&t.imgs.length)inner+=`<div class="imgs">${t.imgs.map(([u,n])=>`<figure><img src="${u}" alt="">${esc(n)}</figure>`).join("")}</div>`;
-  if(cur&&t.who==="等你")inner+=`<div class="you"><b>要你：${esc(short(t.need))}</b>${ask?`<div style="margin-top:4px">還要你決定：${esc(ask[1].length>160?ask[1].slice(0,160)+"…":ask[1])}</div>`:""}${isSent(t)?`<div class="sent">已送出「${esc(SENT[sk(t)].what)}」，等 CEO 收（${esc(SENT[sk(t)].at)}）</div>`:`<div class="two" style="margin-top:8px"><button class="go" data-ok>可以，往下做</button><button class="ghost" data-no>要改</button></div><textarea data-fix hidden placeholder="改哪裡、為什麼（可以用講的）"></textarea><button class="go" data-fixgo hidden>送出要改的</button>`}</div>`;
+  if(false)inner+=`<div class="you"><b>要你：${esc(short(t.need))}</b>${ask?`<div style="margin-top:4px">還要你決定：${esc(ask[1].length>160?ask[1].slice(0,160)+"…":ask[1])}</div>`:""}${isSent(t)?`<div class="sent">已送出「${esc(SENT[sk(t)].what)}」，等 CEO 收（${esc(SENT[sk(t)].at)}）</div>`:`<div class="two" style="margin-top:8px"><button class="go" data-ok>可以，往下做</button><button class="ghost" data-no>要改</button></div><textarea data-fix hidden placeholder="改哪裡、為什麼（可以用講的）"></textarea><button class="go" data-fixgo hidden>送出要改的</button>`}</div>`;
   if(cur&&t.who==="在跑")inner+=`<div class="you" style="background:color-mix(in srgb,var(--run) 10%,transparent)"><b style="color:var(--run)">${esc(t.now)} 在做</b><div class="mute">${esc(short(t.state))}</div></div>`;
   if(cur&&t.who==="等總窗口")inner+=`<div class="you" style="background:color-mix(in srgb,var(--desk) 10%,transparent)"><b style="color:var(--desk)">要開著電腦的那邊做</b>${t.desk.map(x=>`<div class="mute">・${esc(x.slice(0,120))}</div>`).join("")}</div>`;
   if(cur&&(t.who==="卡住"||t.who==="排隊"))inner+=`<div class="you" style="background:var(--line)"><b style="color:inherit">${esc(W[t.who][1])}</b><div class="mute">${esc(t.state)}</div></div>`;
@@ -597,7 +602,37 @@ function moving(t){
  J.forEach(j=>L.push(`<div>${esc(j.role)} ${jobLine(j)}${j.say?`<span class="mute">・${esc(j.say)}</span>`:""}</div>`));
  return `<div class="you" style="background:color-mix(in srgb,${W[t.who][0]} 10%,transparent)"><b style="color:${W[t.who][0]}">現在做到第 ${t.row||"?"} 步（共 ${t.rows||"?"} 步，做完 ${t.done||0}）</b>${L.join("")}</div>`;
 }
-// 12-21 Tae：通知點進來要看得到 CEO 說了什麼、直接在這裡回
+// 12-21 Tae：每題最上面一張「現在」卡。問題在哪、要你做什麼、按 OK 就往下；舊對話收起來，只講重點
+const first=x=>{x=String(x||"").replace(/^(收到|做好了|問你|告知)[：:]\s*/,"");const m=x.match(/^[^。！？?]*[。！？?]/);return (m?m[0]:x).slice(0,80)};
+function openQ(t){   // CEO 最後問你、你還沒回的那題
+ const ms=(M.talk||{})[t.id]||[];let q=null;
+ ms.forEach(m=>{if(/^(Tae|Steven)/.test(m.from))q=null;else if(/^問你/.test(m.say))q=m});
+ return q&&!ANS[t.id+"|"+q.at]?q:null;
+}
+function nowCard(t){
+ const q=openQ(t),ms=((M.talk||{})[t.id]||[]),last=[...ms].reverse().find(m=>m!==q),c=t.cutp,u=t.unrep;
+ const J=JOBS().filter(j=>j.id===t.id&&j.state==="在做")[0];
+ const L=[];
+ // 做到哪（一行）
+ L.push(`<div style="font-size:15px"><b>做到：</b>#${t.row||"?"} ${esc(t.now||N[t.stage])}${J?`・<span class="mute">${esc(J.role)} ${jobLine(J)}</span>`:""}</div>`);
+ if(c&&c.draft)L.push(`<div style="color:var(--stuck);font-weight:700">⚠ ${esc(c.draft)}，還不算剪好</div>`);
+ if(u)L.push(`<div style="color:var(--stuck)">⚠ ${esc(u.at)} 有新東西（${esc(u.file)}），還沒人回報是什麼。CEO 會補。</div>`);
+ // 要你做的
+ if(q)L.push(`<div class="you" style="margin-top:8px"><b>要你回答：</b><div style="font-size:16px;font-weight:700;margin:4px 0">${esc(first(q.say))}</div>${q.say.length>first(q.say).length+6?`<details><summary class="mute">細節</summary><div class="mute" style="font-size:14px">${esc(q.say)}</div></details>`:""}
+  <div class="two" style="margin-top:8px"><button class="go" data-qa="${esc(t.id)}|${esc(q.at)}|可以">可以</button><button class="ghost" data-qa="${esc(t.id)}|${esc(q.at)}|不要">不要</button></div>
+  <textarea data-qta="${esc(t.id)}" placeholder="或打你的回答"></textarea><button class="ghost" data-qsend="${esc(t.id)}|${esc(q.at)}">送出回答</button></div>`);
+ if(t.who==="等你"){
+  L.push(isSent(t)?`<div class="okt" style="margin-top:8px">✓ 你按了「${esc(SENT[sk(t)].what)}」（${esc(SENT[sk(t)].at)}），CEO 接著往下做</div>`
+   :`<div class="you" style="margin-top:8px"><b>要你：${esc(short(t.need))}</b><div class="mute" style="font-size:13px">看完下面的成品，OK 就按，CEO 直接往下一步（要發的會把發文的東西都備好）</div><div class="two" style="margin-top:8px"><button class="go" data-ok>OK，往下一步</button><button class="ghost" data-no>要改</button></div><textarea data-fix hidden placeholder="寫一句要改哪裡"></textarea><button class="go" data-fixgo hidden>送出要改的</button></div>`);
+ }
+ if(!q&&t.who!=="等你")L.push(`<div class="mute" style="margin-top:6px">現在不用你做什麼</div>`);
+ // 最近一句＋舊對話收起來
+ if(last)L.push(`<div style="margin-top:8px;font-size:14px"><span class="mute">${esc(last.at.slice(5))} ${esc(last.from)}：</span>${esc(first(last.say))}</div>`);
+ const all=[...ms].reverse();
+ L.push(`<details ${OPENT.has(t.id)?"open":""} data-tdet="${esc(t.id)}"><summary class="mute" style="cursor:pointer;padding:6px 0">全部對話（${all.length}）・回 CEO</summary>${all.map(m=>`<div style="border-top:1px solid var(--line);padding:6px 0"><div class="mute" style="font-size:12px">${esc(m.at.slice(5))}｜${esc(m.from)} → ${esc(m.to)}</div><div style="font-size:14px">${esc(m.say)}</div></div>`).join("")}
+  ${q?"":`<textarea data-qta="${esc(t.id)}" placeholder="回 CEO，例：可以／第 2 張再改"></textarea><button class="go" data-qsend="${esc(t.id)}|${esc((last||{}).at||"")}">回給 CEO</button>`}</details>`);
+ return `<div class="card" style="border:2px solid ${W[t.who][0]}">${L.join("")}</div>`;
+}
 function talkCard(t){
  const ms=((M.talk||{})[t.id]||[]).slice().reverse();if(!ms.length)return "";
  const last=ms[0];
@@ -605,7 +640,7 @@ function talkCard(t){
   ${ms.length>3&&!OPENT.has(t.id)?`<button class="ghost" data-topen="${esc(t.id)}">看前面的（共 ${ms.length} 則）</button>`:""}
   <textarea data-qta="${esc(t.id)}" placeholder="回 CEO，例：可以／第 2 張再改／先等我"></textarea><button class="go" data-qsend="${esc(t.id)}|${esc(last.at)}">回給 CEO</button></div>`;
 }
-const OPENT=new Set();
+const OPENT=new Set();document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.tdet)d.open?OPENT.add(d.dataset.tdet):OPENT.delete(d.dataset.tdet)},true);
 function one(id){
  const t=T.find(x=>x.id===id);if(!t){location.hash="";return}
  const qi=QUEUE.indexOf(id);
@@ -613,7 +648,7 @@ function one(id){
  <h2>${t.no}. ${esc(t.title)}</h2><div class="mute">${esc(t.type)}・負責 ${esc(t.owner)}・<span class="badge" style="--c:${W[t.who][0]}">${W[t.who][1]}</span></div>
  <div class="step" style="--c:${W[t.who][0]}">${N.map((n,i)=>`<i class="${i<t.stage||t.who==="完成"?"d":i===t.stage?"n":""}"></i>`).join("")}</div>
  <div class="lb">${N.map(n=>`<span>${n}</span>`).join("")}</div>
- ${talkCard(t)}${moving(t)}${works(t)}<div style="height:10px"></div>
+ ${nowCard(t)}${works(t)}<div style="height:10px"></div>
  ${N.map((n,i)=>seg(t,i)).join("")}
  <div class="card"><b>想交代這題什麼？</b><div class="mute">直接交給這題現在負責的人</div><textarea id="say" placeholder="例：這段重做、先等我問老闆、多拍一個特寫"></textarea><button class="go" id="saygo">交代出去</button><div class="sent" id="saysent" hidden></div></div>
  ${qi>=0&&qi<QUEUE.length-1?`<button class="ghost" data-next>下一題 →</button>`:""}`;
@@ -869,6 +904,8 @@ document.addEventListener("click",e=>{
  if(b=g("data-pseen")){((M.picks||{}).items||[]).filter(pickDone).forEach(i=>PSEEN.add(String(i.no)));LS("pickseen",[...PSEEN]);redraw();return}
  if(b=g("data-qsend")){const [k,at]=b.dataset.qsend.split("|"),ta=[...document.querySelectorAll("[data-qta]")].find(x=>x.dataset.qta===k),say=ta?ta.value.trim():"";if(!say){toast("先打你的回答");return ta&&ta.focus()}
   send(null,`【對話】${k==="CEO"?"不分題":k}\n給：CEO\n說：${say}`,"",b).then(s=>{if(!s)return;ANS[k+"|"+at]=1;LS("ans",ANS);ta.value="";toast("已送出，等 CEO 收");redraw()});return}
+ if(b=g("data-qa")){const [k,at,w]=b.dataset.qa.split("|"),q=openQ(T.find(x=>x.id===k)||{id:k});
+  send(null,`【對話】${k}\n給：CEO\n說：${w}（回你問的：${q?first(q.say).slice(0,50):""}）`,"",b).then(s=>{if(!s)return;ANS[k+"|"+at]=1;LS("ans",ANS);toast("已回：" + w);redraw()});return}
  if(b=g("data-topen")){OPENT.add(b.dataset.topen);redraw();return}
  if(b=g("data-dfile")){const p=b.dataset.dfile;OPENF.has(p)?OPENF.delete(p):OPENF.add(p);redraw();return}
  if(b=g("data-dsay")){send(null,`【對話】不分題\n給：CEO\n說：${b.dataset.dsay}`,"",b).then(s=>{if(s){b.textContent="送出了，CEO 收";b.disabled=true}});return}
