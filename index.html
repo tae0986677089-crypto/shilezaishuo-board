@@ -236,6 +236,12 @@ nav.bar button{font-size:14px;padding:10px 2px}
 .rt{border-top:1px solid var(--line);padding:10px 0 2px}.rt:first-of-type{border-top:0}
 .rth{display:flex;justify-content:space-between;align-items:center;gap:8px}.rth b{font-weight:600;line-height:1.35}
 .kl{border-left:4px solid var(--c);padding:2px 0 4px 10px;margin:8px 0}
+#gaov{position:fixed;inset:0;z-index:50;background:#faf8f4;color:#1b1b1b;overflow:auto}#gaov .gaoin{max-width:720px;margin:0 auto;padding:12px 16px 80px;font-size:16px;line-height:1.7}
+#gaov h3{font-size:16px;margin:22px 0 6px;color:#7a5a00}#gaov .li{margin:4px 0;padding-left:12px;border-left:3px solid #e6dcc8}#gaov .li.sub{margin-left:16px;color:#555;font-size:14px}
+#gaov .lines{background:#fff;border-radius:12px;padding:6px 14px 12px}#gaov .seg{margin:18px 0 4px;font-weight:700;color:#b04a1a;font-size:14px}
+#gaov .say{font-size:21px;line-height:1.6;font-weight:600;margin:6px 0}#gaov .card{background:#fff3cf;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:15px}
+#gaov .scene{color:#46617a;font-size:14px;margin:4px 0}#gaov .ask{background:#fdeee6;border-radius:12px;padding:4px 14px;margin-top:14px}
+#gaov details.low summary{cursor:pointer;color:#888;padding:8px 0}#gaov table{border-collapse:collapse;font-size:13px;display:block;overflow:auto}#gaov td,#gaov th{border:1px solid #ddd;padding:4px 6px;vertical-align:top}
 .okt{color:var(--ok);font-weight:600;font-size:15px;margin:2px 0}
 .warn{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px}.warn b{color:var(--acc)}.warn ul{margin:4px 0 0;padding-left:18px}
 pre.cp{white-space:pre-wrap;word-break:break-all;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border-radius:8px;padding:8px;margin:6px 0 0}
@@ -614,6 +620,7 @@ function nowCard(t){
  const J=JOBS().filter(j=>j.id===t.id&&j.state==="在做")[0];
  const L=[];
  // 做到哪（一行）
+ if(t.gao)L.push(`<button class="go" data-gao="${esc(t.id)}" style="margin:0 0 8px">📄 看稿：要講的台詞（${esc(t.gao.at)} 版）</button>`);
  L.push(`<div style="font-size:15px"><b>做到：</b>#${t.row||"?"} ${esc(t.now||N[t.stage])}${J?`・<span class="mute">${esc(J.role)} ${jobLine(J)}</span>`:""}</div>`);
  if(c&&c.draft)L.push(`<div style="color:var(--stuck);font-weight:700">⚠ ${esc(c.draft)}，還不算剪好</div>`);
  if(u)L.push(`<div style="color:var(--stuck)">⚠ ${esc(u.at)} 有新東西（${esc(u.file)}），還沒人回報是什麼。CEO 會補。</div>`);
@@ -623,7 +630,7 @@ function nowCard(t){
   <textarea data-qta="${esc(t.id)}" placeholder="或打你的回答"></textarea><button class="ghost" data-qsend="${esc(t.id)}|${esc(q.at)}">送出回答</button></div>`);
  if(t.who==="等你"){
   L.push(isSent(t)?`<div class="okt" style="margin-top:8px">✓ 你按了「${esc(SENT[sk(t)].what)}」（${esc(SENT[sk(t)].at)}），CEO 接著往下做</div>`
-   :`<div class="you" style="margin-top:8px"><b>要你：${esc(short(t.need))}</b><div class="mute" style="font-size:13px">看完下面的成品，OK 就按，CEO 直接往下一步（要發的會把發文的東西都備好）</div><div class="two" style="margin-top:8px"><button class="go" data-ok>OK，往下一步</button><button class="ghost" data-no>要改</button></div><textarea data-fix hidden placeholder="寫一句要改哪裡"></textarea><button class="go" data-fixgo hidden>送出要改的</button></div>`);
+   :`<div class="you" style="margin-top:8px"><b>要你：${esc(short(t.need))}</b><div class="mute" style="font-size:13px">${/成片/.test(t.need)?"OK 就按：封面也好了，排程員馬上備好發文的 3 個檔（文案、ManyChat、上傳檔），你按通過就發":"OK 就按：CEO 馬上交給下一棒"}</div><div class="two" style="margin-top:8px"><button class="go" data-ok>OK，往下一步</button><button class="ghost" data-no>要改</button></div><textarea data-fix hidden placeholder="寫一句要改哪裡"></textarea><button class="go" data-fixgo hidden>送出要改的</button></div>`);
  }
  if(!q&&t.who!=="等你")L.push(`<div class="mute" style="margin-top:6px">現在不用你做什麼</div>`);
  // 最近一句＋舊對話收起來
@@ -904,6 +911,9 @@ document.addEventListener("click",e=>{
  if(b=g("data-pseen")){((M.picks||{}).items||[]).filter(pickDone).forEach(i=>PSEEN.add(String(i.no)));LS("pickseen",[...PSEEN]);redraw();return}
  if(b=g("data-qsend")){const [k,at]=b.dataset.qsend.split("|"),ta=[...document.querySelectorAll("[data-qta]")].find(x=>x.dataset.qta===k),say=ta?ta.value.trim():"";if(!say){toast("先打你的回答");return ta&&ta.focus()}
   send(null,`【對話】${k==="CEO"?"不分題":k}\n給：CEO\n說：${say}`,"",b).then(s=>{if(!s)return;ANS[k+"|"+at]=1;LS("ans",ANS);ta.value="";toast("已送出，等 CEO 收");redraw()});return}
+ if(b=g("data-gao")){const x=T.find(y=>y.id===b.dataset.gao);if(!x||!x.gao)return;let o=document.getElementById("gaov");if(!o){o=document.createElement("div");o.id="gaov";document.body.appendChild(o)}
+  o.innerHTML=`<div class="gaoin"><button class="back" data-gaox>← 關掉</button><div class="mute">${esc(x.no)}. ${esc(x.title)}・稿 ${esc(x.gao.at)} 版（改稿請在房間跟 CEO 說）</div><h1 style="margin:4px 0">${esc(x.gao.title)}</h1>${x.gao.body}</div>`;o.hidden=false;o.scrollTop=0;
+  o.querySelector("[data-gaox]").onclick=()=>{o.hidden=true};return}
  if(b=g("data-qa")){const [k,at,w]=b.dataset.qa.split("|"),q=openQ(T.find(x=>x.id===k)||{id:k});
   send(null,`【對話】${k}\n給：CEO\n說：${w}（回你問的：${q?first(q.say).slice(0,50):""}）`,"",b).then(s=>{if(!s)return;ANS[k+"|"+at]=1;LS("ans",ANS);toast("已回：" + w);redraw()});return}
  if(b=g("data-topen")){OPENT.add(b.dataset.topen);redraw();return}
