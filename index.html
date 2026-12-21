@@ -439,9 +439,14 @@ function readyList(){
  }).filter(x=>x.K.length);
 }
 const nReady=()=>readyList().reduce((a,x)=>a+x.K.filter(k=>k.todo).length,0);
+const TODAYMD=(()=>{const d=new Date();return (d.getMonth()+1)+"/"+d.getDate()})();
+const dayFor=(w,kind)=>{w=String(w||"");const m=w.match(new RegExp(kind+"[^；。]*?(\\d{1,2}/\\d{1,2})"))||w.match(/(\d{1,2}\/\d{1,2})/);return m?m[1]:""};
+const dayOf=(id,k)=>{const f=((T.find(x=>x.id===id)||{}).fmt||[]).find(x=>x[0]===k.kind);return dayFor(k.w,k.kind)||(f&&f[2]?dayFor(f[2],""):"")};
+const todayKinds=()=>{const c={};readyList().forEach(x=>x.K.filter(k=>k.todo&&dayOf(x.t.id,k)===TODAYMD).forEach(k=>c[k.kind]=(c[k.kind]||0)+1));return c};
+const readyLabel=()=>{const c=todayKinds(),n=Object.values(c).reduce((a,b)=>a+b,0),all=nReady();return `今天要發 ${n} 則${n?`（${Object.entries(c).map(([k,v])=>k+" "+v).join("、")}）`:""}・其他還沒發的 ${all-n} 則`};
 function readyBody(){
  return readyList().map(({t,r,im,K})=>{
-  const say=K.map(k=>k.kind+(k.got?"已發":k.rd?`你按了${k.rd}`:k.mi.length?`缺 ${k.mi.length} 樣`:"可以發")).join("・");
+  const say=K.map(k=>{const d=dayOf(t.id,k);return k.kind+(d?" "+(d===TODAYMD?"今天":d)+" ":"")+(k.got?"已發":k.rd?`你按了${k.rd}`:k.mi.length?`缺 ${k.mi.length} 樣`:"可以發")}).join("・");
   const lines=K.map(k=>{
    const st=k.got?`<div class="okt">IG 上發了（${esc(k.got.at)}）<a class="lnk" href="${esc(k.got.url)}" target="_blank" rel="noopener">看貼文</a></div>`
     :k.rd?`<div class="okt">你按了：${esc(k.rd)}</div><div class="mute" style="font-size:13px">CEO 改狀態；IG 發出去後這裡會自動標發了</div>`
@@ -456,7 +461,7 @@ function readyBody(){
    ${mc.map(([h,x],i)=>`<div style="border-top:1px solid var(--line);padding:8px 0;margin-top:8px"><div class="rth"><b style="font-size:14px">【${esc(h)}】</b><button class="pb" data-mc="${esc(t.id)}|${i}">複製</button></div><pre class="cp">${esc(x)}</pre></div>`).join("")||`<div class="mute" style="font-size:13px">還沒有 ManyChat 設定：寫手寫進 發文文案、排程員放進 待發/ManyChat設定.txt</div>`}</details>`;
   const body=`${T.some(x=>x.id===t.id)?`<button class="lnk" data-go="${esc(t.id)}">打開這題 ›</button>`:""}${lines}${mcBox}${(r.local||0)>im.length?`<div class="mute" style="font-size:13px">封面、輪播圖正在放進 Drive（${r.local-im.length} 個，幾分鐘內好）</div>`:""}`;
   return `<div class="xr${RT.has(t.id)?" on":""}"><button class="xh" data-rt="${esc(t.id)}"><span style="flex:1"><span class="t">${esc(lab(t.id))}</span><span class="s">${esc(say)}</span></span><span class="ar">${RT.has(t.id)?"▴":"›"}</span></button>${RT.has(t.id)?`<div class="xb">${body}</div>`:""}</div>`;
- }).join("")+`<div class="mute" style="font-size:13px;margin-top:6px">影片、輪播各算一則；IG 上發了的不算。點一題才出下載、複製、我排好了。</div>`;
+ }).join("")+(()=>{const c=todayKinds(),over=Object.entries(c).filter(([,v])=>v>1);return over.length?`<div class="warn"><b>今天${over.map(([k,v])=>k+" "+v+" 則").join("、")}：一天最多一支影片、一篇輪播，請 CEO 往後排</b></div>`:""})()+`<div class="mute" style="font-size:13px;margin-top:6px">影片、輪播各算一則；IG 上發了的不算。點一題才出下載、複製、我排好了。</div>`;
 }
 
 /* 今天的新題（舊首頁選題那套：每天的急件＋每天的新題，送【選題回覆】）：一則一行，右邊小的要做／不要 */
@@ -533,7 +538,7 @@ function now(){
  <div class="legend">${["等你","在跑","等總窗口","卡住","排隊"].map(k=>`<span style="--c:${W[k][0]}">${W[k][1]} ${cnt(k)}</span>`).join("")}</div>
  ${top&&top[1].length>1?`<button class="go" data-run="${esc(top[0])}">一題一題看完「${esc(top[0])}」（${top[1].length} 題）</button>`:""}</div>
  ${busyCard()}
- ${nr?entry("ready",`今天要發 ${nr} 則`,OPENB.ready?readyBody():""):""}
+ ${nr?entry("ready",readyLabel(),OPENB.ready?readyBody():""):""}
  ${np?entry("picks",picksLabel(),OPENB.picks?picksBody():""):""}
  ${X.filter(x=>x[3]).map(([g,k,h])=>`<div class="g">${g}（${k}）</div>${h}`).join("")}
  ${gs.map(([k,ts])=>`<div class="g">要你${esc(k)}（${ts.length}）</div>${ts.map(item).join("")}`).join("")}
