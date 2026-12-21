@@ -392,8 +392,13 @@ function works(t){
     :`<button class="go" data-pv="${esc(id)}|${c.pv.n}" style="margin-top:8px">${PVL[id]?"讀取中…":"▶ 看剪好的最新一版（"+esc(c.vat)+"）"}</button>`)}
  }
  if(c&&vDone)L.push(`</details>`);
+ const a=t.car;
+ if(a){const id=a.pv&&a.pv.id,src=WEB?(id&&PV[id]):localSrc(t,a.vid);
+  L.push(`<div style="margin-top:8px"><b>輪播動畫版</b><span class="mute">（${esc(a.vid.split("/").pop())}，${esc(a.vat)}）</span></div>`+(src?`<video src="${src}" controls playsinline style="width:100%;max-height:70vh;border-radius:10px;margin-top:6px;background:#000"></video>`
+   :!a.pv?`<div class="mute">動畫版還在放上看板，1–2 分鐘後會出現</div>`:PV[id]===""?`<div class="mute">讀不到，網路好了再重新整理</div>`
+   :`<button class="go" data-pv="${esc(id)}|${a.pv.n}" style="margin-top:6px">${PVL[id]?"讀取中…":"▶ 看動畫版（每張接起來）"}</button>`))}
  if(ims.length){
-  L.push(`<div style="margin-top:8px"><b>輪播 ${ims.length} 張</b></div>`+(WEB&&!t._openImgs?`<button class="ghost" data-imgs>看輪播圖</button>`:
+  L.push(`<div style="margin-top:8px"><b>輪播 ${ims.length} 張${a?"（靜態備用圖）":""}</b></div>`+(WEB&&!t._openImgs?`<button class="ghost" data-imgs>看輪播圖</button>`:
    `<div class="imgs">${ims.map(e=>{const u=WEB?(e.pv&&PV[e.pv.id]):localSrc(t,e.p);return u?`<figure><img src="${u}" alt="">${esc(e.p.split("/").pop())}</figure>`:`<figure class="mute">${!e.pv?"還在放上看板":PV[e.pv.id]===""?"讀不到":"讀取中…"}</figure>`}).join("")}</div>`));
  }
  return L.length?`<div class="card">${L.join("")}</div>`:"";
