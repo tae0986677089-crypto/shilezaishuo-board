@@ -450,14 +450,14 @@ function readyList(){
   return {t,r,im,K};
  }).filter(x=>x.K.length);
 }
-const nReady=()=>readyList().reduce((a,x)=>a+x.K.filter(k=>k.todo).length,0);
+const nReady=()=>readyList().reduce((a,x)=>a+x.K.filter(k=>k.todo&&!k.rd).length,0);
 const TODAYMD=(()=>{const d=new Date();return (d.getMonth()+1)+"/"+d.getDate()})();
 const dayFor=(w,kind)=>{w=String(w||"");const m=w.match(new RegExp(kind+"[^；。]*?(\\d{1,2}/\\d{1,2})"))||w.match(/(\d{1,2}\/\d{1,2})/);return m?m[1]:""};
 const dayOf=(id,k)=>{const f=((T.find(x=>x.id===id)||{}).fmt||[]).find(x=>x[0]===k.kind);return dayFor(k.w,k.kind)||(f&&f[2]?dayFor(f[2],""):"")};
-const todayKinds=()=>{const c={};readyList().forEach(x=>x.K.filter(k=>k.todo&&dayOf(x.t.id,k)===TODAYMD).forEach(k=>c[k.kind]=(c[k.kind]||0)+1));return c};
-const readyLabel=()=>{const c=todayKinds(),n=Object.values(c).reduce((a,b)=>a+b,0),all=nReady();return `今天要發 ${n} 則${n?`（${Object.entries(c).map(([k,v])=>k+" "+v).join("、")}）`:""}・其他還沒發的 ${all-n} 則`};
+const todayKinds=()=>{const c={};readyList().forEach(x=>x.K.filter(k=>k.todo&&!k.rd&&dayOf(x.t.id,k)===TODAYMD).forEach(k=>c[k.kind]=(c[k.kind]||0)+1));return c};
+const readyLabel=()=>{const c=todayKinds(),n=Object.values(c).reduce((a,b)=>a+b,0),all=nReady();return `今天要發 ${n} 則${n?`（${Object.entries(c).map(([k,v])=>k+" "+v).join("、")}）`:""}${all-n?`・之後的 ${all-n} 則收起來`:""}`};
 function readyBody(){
- return readyList().map(({t,r,im,K})=>{
+ const row=({t,r,im,K})=>{
   const say=K.map(k=>{const d=dayOf(t.id,k);return k.kind+(d?" "+(d===TODAYMD?"今天":d)+" ":"")+(k.got?"已發":k.rd?`你按了${k.rd}`:k.mi.length?`缺 ${k.mi.length} 樣`:"可以發")}).join("・");
   const lines=K.map(k=>{
    const st=k.got?`<div class="okt">IG 上發了（${esc(k.got.at)}）<a class="lnk" href="${esc(k.got.url)}" target="_blank" rel="noopener">看貼文</a></div>`
@@ -476,7 +476,16 @@ function readyBody(){
   const carV=!ca?"":`<div class="kl" style="--c:var(--desk)"><b>輪播動畫（每張接起來看）</b>${(WEB?(cid&&PV[cid]):localSrc(tt,ca.vid))?`<video src="${WEB?PV[cid]:localSrc(tt,ca.vid)}" controls playsinline muted style="width:100%;max-height:70vh;border-radius:10px;margin-top:6px;background:#000"></video>`:`<div class="mute">${!ca.pv?"還在放上看板，1–2 分鐘後出現":PV[cid]===""?"讀不到，重新整理":"讀取中…"}</div>`}</div>`;
   const body=`${carV}${T.some(x=>x.id===t.id)?`<button class="lnk" data-go="${esc(t.id)}">打開這題 ›</button>`:""}${lines}${mcBox}${(r.local||0)>im.length?`<div class="mute" style="font-size:13px">封面、輪播圖正在放進 Drive（${r.local-im.length} 個，幾分鐘內好）</div>`:""}`;
   return `<div class="xr${RT.has(t.id)?" on":""}"><button class="xh" data-rt="${esc(t.id)}"><span style="flex:1"><span class="t">${esc(lab(t.id))}</span><span class="s">${esc(say)}</span></span><span class="ar">${RT.has(t.id)?"▴":"›"}</span></button>${RT.has(t.id)?`<div class="xb">${body}</div>`:""}</div>`;
- }).join("")+(()=>{const c=todayKinds(),over=Object.entries(c).filter(([,v])=>v>1);return over.length?`<div class="warn"><b>今天${over.map(([k,v])=>k+" "+v+" 則").join("、")}：一天最多一支影片、一篇輪播，請 CEO 往後排</b></div>`:""})()+`<div class="mute" style="font-size:13px;margin-top:6px">影片、輪播各算一則；IG 上發了的不算。點一題才出下載、複製、我排好了。</div>`;
+ };
+ // Tae 12-21：今天要發的才攤開；按了排好／已發的收起來；之後的日子收起來
+ const RL=readyList(),pick=f=>RL.map(x=>({...x,K:x.K.filter(k=>f(k,x.t.id))})).filter(x=>x.K.length),open=k=>k.todo&&!k.rd;
+ const td=pick((k,id)=>open(k)&&dayOf(id,k)===TODAYMD),nd=pick((k,id)=>open(k)&&!dayOf(id,k)),lt=pick((k,id)=>open(k)&&dayOf(id,k)&&dayOf(id,k)!==TODAYMD),dn=pick(k=>!open(k));
+ const cnt=L=>L.reduce((a,x)=>a+x.K.length,0);
+ return (td.length?td.map(row).join(""):`<div class="mute" style="padding:8px 0">今天沒有要發的</div>`)
+  +(nd.length?`<div class="g">還沒排日子（${cnt(nd)}）</div>${nd.map(row).join("")}`:"")
+  +(lt.length?`<details class="more"><summary class="g" style="cursor:pointer">之後排好日子的（${cnt(lt)}）</summary>${lt.map(row).join("")}</details>`:"")
+  +(dn.length?`<details class="more"><summary class="g" style="cursor:pointer">你按了排好／已發的（${cnt(dn)}），不用再管</summary>${dn.map(row).join("")}</details>`:"")
+  +(()=>{const c=todayKinds(),over=Object.entries(c).filter(([,v])=>v>1);return over.length?`<div class="warn"><b>今天${over.map(([k,v])=>k+" "+v+" 則").join("、")}：一天最多一支影片、一篇輪播，請 CEO 往後排</b></div>`:""})()+`<div class="mute" style="font-size:13px;margin-top:6px">影片、輪播各算一則；IG 上發了的不算。點一題才出下載、複製、我排好了。</div>`;
 }
 
 /* 今天的新題（舊首頁選題那套：每天的急件＋每天的新題，送【選題回覆】）：一則一行，右邊小的要做／不要 */
@@ -612,7 +621,8 @@ function moving(t){
 const first=x=>{x=String(x||"").replace(/^(收到|做好了|問你|告知)[：:]\s*/,"");const m=x.match(/^[^。！？?]*[。！？?]/);return (m?m[0]:x).slice(0,80)};
 function openQ(t){   // CEO 最後問你、你還沒回的那題
  const ms=(M.talk||{})[t.id]||[];let q=null;
- ms.forEach(m=>{if(/^(Tae|Steven)/.test(m.from))q=null;else if(/^問你/.test(m.say))q=m});
+ const mn=x=>Date.parse((x||"").replace(" ","T"))||0;
+ ms.forEach(m=>{if(/^(Tae|Steven)/.test(m.from))q=null;else if(/^問你/.test(m.say))q=m;else if(q&&mn(m.at)-mn(q.at)>=300000)q=null});
  return q&&!ANS[t.id+"|"+q.at]?q:null;
 }
 function nowCard(t){
