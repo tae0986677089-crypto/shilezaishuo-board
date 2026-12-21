@@ -382,7 +382,7 @@ function works(t){
  const c=t.cutp,ims=carImgs(t),L=[];
  if((t.fmt||[]).length)L.push(`<div style="margin-bottom:6px">${fmtPills(t)}</div>`);
  const vDone=(t.fmt||[]).some(f=>f[0]==="影片"&&f[1]==="已發");
- if(c&&vDone)L.push(`<details><summary class="mute" style="cursor:pointer;padding:4px 0">影片已發，這部分結案（點了看成片）</summary>`);
+ if(c&&vDone)L.push(`<details ${c.pv&&(PV[c.pv.id]||PVL[c.pv.id])?"open":""}><summary class="mute" style="cursor:pointer;padding:4px 0">影片已發，這部分結案（點了看成片）</summary>`);
  if(c){
   L.push(`<div><b>剪片 ${c.pct}%</b><span class="pbar big"><i style="width:${c.pct}%"></i></span></div><div class="mute" style="font-size:13px">${c.steps.map(([n,ok])=>(ok?"✓ ":"○ ")+esc(n)).join("　")}</div>`);
   if(c.vid){const id=c.pv&&c.pv.id,src=WEB?(id&&PV[id]):localSrc(t,c.vid);
