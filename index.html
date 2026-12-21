@@ -406,6 +406,7 @@ function works(t){
 function bindWorks(V,t){
  const again=()=>{if(decodeURIComponent(location.hash).includes(t.id)){const y=scrollY;one(t.id);scrollTo(0,y)}};
  V.querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.pv.split("|");pvLoad(id,+n,"video/mp4",again)});
+ [t.car,t.cutp].forEach(c=>{if(WEB&&c&&c.pv&&PV[c.pv.id]==null&&!PVL[c.pv.id])pvLoad(c.pv.id,c.pv.n,"video/mp4",again)});
  V.querySelectorAll("[data-imgs]").forEach(b=>b.onclick=()=>{t._openImgs=1;carImgs(t).filter(e=>e.pv).forEach(e=>pvLoad(e.pv.id,e.pv.n,/png$/.test(e.p)?"image/png":"image/jpeg",again));again()});
 }
 const item=t=>`<button class="it" data-go="${t.id}">${thumb(t)}<span style="flex:1"><span class="t">${t.no}. ${esc(t.title)}</span><br><span class="s">${esc(t.type)}・${N[t.stage]}・${esc(isSent(t)?"已送出，等 CEO 收":t.who==="等你"?"要你："+short(t.need):t.who==="在跑"?t.now+" 在做":t.who==="等總窗口"?"電腦那邊要做："+short(t.desk[0]||"").slice(0,24):t.who==="排隊"?"等位子":short(t.state).slice(0,28))}</span>${fmtPills(t)}${t.cutp&&t.cutp.pct<100&&t.stage===4?`<span class="pbar"><i style="width:${t.cutp.pct}%"></i></span><span class="s">剪片 ${t.cutp.pct}%</span>`:""}${dots(t)}</span></button>`;
@@ -464,7 +465,10 @@ function readyBody(){
   const mcBox=`<details class="more"${mc.length?"":" open"}><summary>送的那份網址${g.url?(gOK?"（打得開）":`<b style="color:var(--stuck)">（打不開：${esc(String(g.code||"連不上"))}）</b>`):`<b style="color:var(--stuck)">（還沒有）</b>`}・ManyChat ${mc.length}／7 格${mc.length<7?`<b style="color:var(--stuck)">（缺）</b>`:""}</summary>
    ${g.url?`<pre class="cp">${esc(g.url)}</pre><div class="pills"><button class="pb" data-mc="${esc(t.id)}|url">複製網址</button><a class="pb" href="${esc(g.url)}" target="_blank" rel="noopener">打開</a></div>`:""}
    ${mc.map(([h,x],i)=>`<div style="border-top:1px solid var(--line);padding:8px 0;margin-top:8px"><div class="rth"><b style="font-size:14px">【${esc(h)}】</b><button class="pb" data-mc="${esc(t.id)}|${i}">複製</button></div><pre class="cp">${esc(x)}</pre></div>`).join("")||`<div class="mute" style="font-size:13px">還沒有 ManyChat 設定：寫手寫進 發文文案、排程員放進 待發/ManyChat設定.txt</div>`}</details>`;
-  const body=`${T.some(x=>x.id===t.id)?`<button class="lnk" data-go="${esc(t.id)}">打開這題 ›</button>`:""}${lines}${mcBox}${(r.local||0)>im.length?`<div class="mute" style="font-size:13px">封面、輪播圖正在放進 Drive（${r.local-im.length} 個，幾分鐘內好）</div>`:""}`;
+  const tt=T.find(x=>x.id===t.id),ca=tt&&tt.car,cid=ca&&ca.pv&&ca.pv.id;
+  if(ca&&RT.has(t.id)&&WEB&&cid&&PV[cid]==null&&!PVL[cid])setTimeout(()=>pvLoad(cid,ca.pv.n,"video/mp4",redraw),0);
+  const carV=!ca?"":`<div class="kl" style="--c:var(--desk)"><b>輪播動畫（每張接起來看）</b>${(WEB?(cid&&PV[cid]):localSrc(tt,ca.vid))?`<video src="${WEB?PV[cid]:localSrc(tt,ca.vid)}" controls playsinline muted style="width:100%;max-height:70vh;border-radius:10px;margin-top:6px;background:#000"></video>`:`<div class="mute">${!ca.pv?"還在放上看板，1–2 分鐘後出現":PV[cid]===""?"讀不到，重新整理":"讀取中…"}</div>`}</div>`;
+  const body=`${carV}${T.some(x=>x.id===t.id)?`<button class="lnk" data-go="${esc(t.id)}">打開這題 ›</button>`:""}${lines}${mcBox}${(r.local||0)>im.length?`<div class="mute" style="font-size:13px">封面、輪播圖正在放進 Drive（${r.local-im.length} 個，幾分鐘內好）</div>`:""}`;
   return `<div class="xr${RT.has(t.id)?" on":""}"><button class="xh" data-rt="${esc(t.id)}"><span style="flex:1"><span class="t">${esc(lab(t.id))}</span><span class="s">${esc(say)}</span></span><span class="ar">${RT.has(t.id)?"▴":"›"}</span></button>${RT.has(t.id)?`<div class="xb">${body}</div>`:""}</div>`;
  }).join("")+(()=>{const c=todayKinds(),over=Object.entries(c).filter(([,v])=>v>1);return over.length?`<div class="warn"><b>今天${over.map(([k,v])=>k+" "+v+" 則").join("、")}：一天最多一支影片、一篇輪播，請 CEO 往後排</b></div>`:""})()+`<div class="mute" style="font-size:13px;margin-top:6px">影片、輪播各算一則；IG 上發了的不算。點一題才出下載、複製、我排好了。</div>`;
 }
