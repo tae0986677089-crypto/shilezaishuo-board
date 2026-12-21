@@ -399,7 +399,7 @@ function works(t){
  return L.length?`<div class="card">${L.join("")}</div>`:"";
 }
 function bindWorks(V,t){
- const again=()=>{if(location.hash==="#c-"+t.id){const y=scrollY;one(t.id);scrollTo(0,y)}};
+ const again=()=>{if(decodeURIComponent(location.hash).includes(t.id)){const y=scrollY;one(t.id);scrollTo(0,y)}};
  V.querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.pv.split("|");pvLoad(id,+n,"video/mp4",again)});
  V.querySelectorAll("[data-imgs]").forEach(b=>b.onclick=()=>{t._openImgs=1;carImgs(t).filter(e=>e.pv).forEach(e=>pvLoad(e.pv.id,e.pv.n,/png$/.test(e.p)?"image/png":"image/jpeg",again));again()});
 }
