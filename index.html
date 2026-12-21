@@ -300,6 +300,9 @@ input[type=date],.num{font:inherit;font-size:16px;border:1.5px solid var(--line)
 .xb{padding:0 12px 12px}
 #v-now>.xr:not(.on)>.xh .t{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .pr{display:flex;align-items:center}.pr .xh{flex:1;min-width:0}.sm{display:flex;gap:4px;padding-right:8px;flex:none}.sm .pb{min-height:36px;padding:6px 10px;font-size:13px}
+.pbar{display:block;height:6px;border-radius:9px;background:var(--line);margin:6px 0 2px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--run)}.pbar.big{height:10px}
+.fmts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.fp{font-size:12px;border:1px solid var(--c);color:var(--c);border-radius:99px;padding:1px 8px}
+#acct{position:static!important;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:16px 12px 96px!important}
 </style></head><body><main id="main">
 <header><b>試了再說 看板</b><span class="me" id="me"></span></header>
 <div class="test" id="testbar" hidden>本機預覽：真的進度資料（<span id="gen"></span>），按鈕只記在這台，不會真的送出。</div>
@@ -367,7 +370,40 @@ const needKind=t=>short(t.need).split(/[，、；]/)[0]||"看";
 const ph=t=>`<span class="ph" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mute)">${t.no}</span>`;
 const thumb=t=>t.imgs[0]?`<img src="${t.imgs[0][0]}" alt="" data-no="${t.no}">`:ph(t);
 const dots=t=>`<div class="dots" style="--c:${W[t.who][0]}">${N.map((n,i)=>`<i class="${i<t.stage||t.who==="完成"?"d":i===t.stage?"n":""}"></i>`).join("")}</div>`;
-const item=t=>`<button class="it" data-go="${t.id}">${thumb(t)}<span style="flex:1"><span class="t">${t.no}. ${esc(t.title)}</span><br><span class="s">${esc(t.type)}・${N[t.stage]}・${esc(isSent(t)?"已送出，等 CEO 收":t.who==="等你"?"要你："+short(t.need):t.who==="在跑"?t.now+" 在做":t.who==="等總窗口"?"電腦那邊要做："+short(t.desk[0]||"").slice(0,24):t.who==="排隊"?"等位子":short(t.state).slice(0,28))}</span>${dots(t)}</span></button>`;
+// 12-21 Tae：影片、輪播分開看（影片發了先結案、只留輪播）；剪片進度條；剪好點進去就看片；輪播圖看得到
+const FC={"已發":"var(--ok)","排好了":"var(--run)","可以發":"var(--acc)","做中":"var(--mute)"};
+const fmtPills=t=>(t.fmt||[]).length?`<span class="fmts">${t.fmt.map(([k,st,w])=>`<span class="fp" style="--c:${FC[st]}">${k}：${st==="已發"?"已發 ✓":esc(st+(w?" "+w:""))}</span>`).join("")}</span>`:"";
+const PV={},PVL={};
+async function pvLoad(pid,n,type,cb){if(PV[pid]!=null||PVL[pid])return;PVL[pid]=1;cb&&cb();try{const parts=[];for(let i=0;i<n;i++){const r=await rpc("board_preview_get",{account:(window.TIF_LOGIN||{}).a,password:(window.TIF_LOGIN||{}).p,pid,n:i});if(!r||!r.ok)throw 0;parts.push(r.data)}
+ const b=atob(parts.join("")),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);PV[pid]=URL.createObjectURL(new Blob([u],{type}))}catch(e){PV[pid]=""}delete PVL[pid];cb&&cb()}
+const carImgs=t=>((D.files||{})[t.id]||[]).filter(e=>e.k==="img"&&/^素材\/(輪播\/)?\d{2}\.(png|jpe?g)$/.test(e.p)).sort((a,b)=>a.p<b.p?-1:1);
+const localSrc=(t,p)=>"../../../../試跑/"+encodeURIComponent(t.id)+"/"+p.split("/").map(encodeURIComponent).join("/");
+function works(t){
+ const c=t.cutp,ims=carImgs(t),L=[];
+ if((t.fmt||[]).length)L.push(`<div style="margin-bottom:6px">${fmtPills(t)}</div>`);
+ const vDone=(t.fmt||[]).some(f=>f[0]==="影片"&&f[1]==="已發");
+ if(c&&vDone)L.push(`<details><summary class="mute" style="cursor:pointer;padding:4px 0">影片已發，這部分結案（點了看成片）</summary>`);
+ if(c){
+  L.push(`<div><b>剪片 ${c.pct}%</b><span class="pbar big"><i style="width:${c.pct}%"></i></span></div><div class="mute" style="font-size:13px">${c.steps.map(([n,ok])=>(ok?"✓ ":"○ ")+esc(n)).join("　")}</div>`);
+  if(c.vid){const id=c.pv&&c.pv.id,src=WEB?(id&&PV[id]):localSrc(t,c.vid);
+   L.push(src?`<video src="${src}" controls playsinline style="width:100%;max-height:70vh;border-radius:10px;margin-top:8px;background:#000"></video><div class="mute" style="font-size:13px">最新一版：${esc(c.vid.split("/").pop())}（${esc(c.vat)}）</div>`
+    :!c.pv?`<div class="mute">最新一版（${esc(c.vat)}）還在放上看板，1–2 分鐘後會出現</div>`
+    :PV[id]===""?`<div class="mute">影片讀不到，網路好了再重新整理</div>`
+    :`<button class="go" data-pv="${esc(id)}|${c.pv.n}" style="margin-top:8px">${PVL[id]?"讀取中…":"▶ 看剪好的最新一版（"+esc(c.vat)+"）"}</button>`)}
+ }
+ if(c&&vDone)L.push(`</details>`);
+ if(ims.length){
+  L.push(`<div style="margin-top:8px"><b>輪播 ${ims.length} 張</b></div>`+(WEB&&!t._openImgs?`<button class="ghost" data-imgs>看輪播圖</button>`:
+   `<div class="imgs">${ims.map(e=>{const u=WEB?(e.pv&&PV[e.pv.id]):localSrc(t,e.p);return u?`<figure><img src="${u}" alt="">${esc(e.p.split("/").pop())}</figure>`:`<figure class="mute">${!e.pv?"還在放上看板":PV[e.pv.id]===""?"讀不到":"讀取中…"}</figure>`}).join("")}</div>`));
+ }
+ return L.length?`<div class="card">${L.join("")}</div>`:"";
+}
+function bindWorks(V,t){
+ const again=()=>{if(location.hash==="#c-"+t.id){const y=scrollY;one(t.id);scrollTo(0,y)}};
+ V.querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.pv.split("|");pvLoad(id,+n,"video/mp4",again)});
+ V.querySelectorAll("[data-imgs]").forEach(b=>b.onclick=()=>{t._openImgs=1;carImgs(t).filter(e=>e.pv).forEach(e=>pvLoad(e.pv.id,e.pv.n,/png$/.test(e.p)?"image/png":"image/jpeg",again));again()});
+}
+const item=t=>`<button class="it" data-go="${t.id}">${thumb(t)}<span style="flex:1"><span class="t">${t.no}. ${esc(t.title)}</span><br><span class="s">${esc(t.type)}・${N[t.stage]}・${esc(isSent(t)?"已送出，等 CEO 收":t.who==="等你"?"要你："+short(t.need):t.who==="在跑"?t.now+" 在做":t.who==="等總窗口"?"電腦那邊要做："+short(t.desk[0]||"").slice(0,24):t.who==="排隊"?"等位子":short(t.state).slice(0,28))}</span>${fmtPills(t)}${t.cutp&&t.cutp.pct<100&&t.stage===4?`<span class="pbar"><i style="width:${t.cutp.pct}%"></i></span><span class="s">剪片 ${t.cutp.pct}%</span>`:""}${dots(t)}</span></button>`;
 // 題號一律「號碼. 標題」（Tae 12-18）；CEO 寫的字裡的 T0010_xxx 換成「第 10 題」，拿掉 .md（照 測試版/模板.html plainStr）
 const nm=id=>{const t=T.find(x=>x.id===id);const s=(t&&t.title)||(M.names||{})[id]||(((M.schedule||{}).rows||[]).find(r=>r.id===id)||{}).title||"";return !s||/^T\d{4}_/.test(s)?"還沒取名":s.replace(/^T\d{4}_/,"")};
 const tidy=(s,n=18)=>{s=String(s).replace(/（[^）]*）|\([^)]*\)/g,"").replace(/\s+/g," ").trim();return s.length>n?s.slice(0,n)+"…":s};
@@ -554,11 +590,11 @@ function one(id){
  <h2>${t.no}. ${esc(t.title)}</h2><div class="mute">${esc(t.type)}・負責 ${esc(t.owner)}・<span class="badge" style="--c:${W[t.who][0]}">${W[t.who][1]}</span></div>
  <div class="step" style="--c:${W[t.who][0]}">${N.map((n,i)=>`<i class="${i<t.stage||t.who==="完成"?"d":i===t.stage?"n":""}"></i>`).join("")}</div>
  <div class="lb">${N.map(n=>`<span>${n}</span>`).join("")}</div>
- ${moving(t)}<div style="height:10px"></div>
+ ${moving(t)}${works(t)}<div style="height:10px"></div>
  ${N.map((n,i)=>seg(t,i)).join("")}
  <div class="card"><b>想交代這題什麼？</b><div class="mute">直接交給這題現在負責的人</div><textarea id="say" placeholder="例：這段重做、先等我問老闆、多拍一個特寫"></textarea><button class="go" id="saygo">交代出去</button><div class="sent" id="saysent" hidden></div></div>
  ${qi>=0&&qi<QUEUE.length-1?`<button class="ghost" data-next>下一題 →</button>`:""}`;
- const V=$("v-case");
+ const V=$("v-case");bindWorks(V,t);
  V.querySelector("[data-back]").onclick=()=>{QUEUE=[];history.length>1?history.back():location.hash=""};
  const nx=V.querySelector("[data-next]");if(nx)nx.onclick=()=>{location.hash="c-"+QUEUE[qi+1]};
  const nextQ=()=>{if(qi>=0&&qi<QUEUE.length-1)setTimeout(()=>location.hash="c-"+QUEUE[qi+1],600)};
@@ -859,7 +895,7 @@ if(D0){window.TIF_LOCAL=true;start(D0);
  // 本機預覽：每分鐘那支會重產這頁；閒著（沒在打字、沒在看圖、30 秒沒動）就重開讀新的（試用版不重開）
  if(!window.TIF_TRY)setInterval(()=>{if(!document.hidden&&!busy()){window.tifKeep&&window.tifKeep();location.reload()}},60000);
 }else if(window.TIF_LOGIN){
- const LG=window.TIF_LOGIN,pick=d=>d&&d.home&&d.home.v2&&d.home.v2.simple;
+ const LG=window.TIF_LOGIN,pick=d=>{const s=d&&d.home&&d.home.v2&&d.home.v2.simple;if(s)s.files=d.home.v2.files||{};return s};
  const go=()=>rpc("board_login",{account:LG.a,password:LG.p}).then(d=>{
   if(!d||d.error||!d.home)return window.tifFail&&window.tifFail(d&&d.error||"down");
   window.tifReady&&window.tifReady();
