@@ -597,6 +597,15 @@ function moving(t){
  J.forEach(j=>L.push(`<div>${esc(j.role)} ${jobLine(j)}${j.say?`<span class="mute">・${esc(j.say)}</span>`:""}</div>`));
  return `<div class="you" style="background:color-mix(in srgb,${W[t.who][0]} 10%,transparent)"><b style="color:${W[t.who][0]}">現在做到第 ${t.row||"?"} 步（共 ${t.rows||"?"} 步，做完 ${t.done||0}）</b>${L.join("")}</div>`;
 }
+// 12-21 Tae：通知點進來要看得到 CEO 說了什麼、直接在這裡回
+function talkCard(t){
+ const ms=((M.talk||{})[t.id]||[]).slice().reverse();if(!ms.length)return "";
+ const last=ms[0];
+ return `<div class="card" style="border-color:var(--acc)"><b>對話（新的在上面）</b>${ms.slice(0,OPENT.has(t.id)?8:3).map((m,i)=>`<div style="border-top:${i?"1px solid var(--line)":"0"};padding:8px 0"><div class="mute" style="font-size:12px">${esc(m.at.slice(5))}｜${esc(m.from)} → ${esc(m.to)}</div><div style="font-size:15px;${i?"":"font-weight:600"}">${esc(m.say)}</div></div>`).join("")}
+  ${ms.length>3&&!OPENT.has(t.id)?`<button class="ghost" data-topen="${esc(t.id)}">看前面的（共 ${ms.length} 則）</button>`:""}
+  <textarea data-qta="${esc(t.id)}" placeholder="回 CEO，例：可以／第 2 張再改／先等我"></textarea><button class="go" data-qsend="${esc(t.id)}|${esc(last.at)}">回給 CEO</button></div>`;
+}
+const OPENT=new Set();
 function one(id){
  const t=T.find(x=>x.id===id);if(!t){location.hash="";return}
  const qi=QUEUE.indexOf(id);
@@ -604,7 +613,7 @@ function one(id){
  <h2>${t.no}. ${esc(t.title)}</h2><div class="mute">${esc(t.type)}・負責 ${esc(t.owner)}・<span class="badge" style="--c:${W[t.who][0]}">${W[t.who][1]}</span></div>
  <div class="step" style="--c:${W[t.who][0]}">${N.map((n,i)=>`<i class="${i<t.stage||t.who==="完成"?"d":i===t.stage?"n":""}"></i>`).join("")}</div>
  <div class="lb">${N.map(n=>`<span>${n}</span>`).join("")}</div>
- ${moving(t)}${works(t)}<div style="height:10px"></div>
+ ${talkCard(t)}${moving(t)}${works(t)}<div style="height:10px"></div>
  ${N.map((n,i)=>seg(t,i)).join("")}
  <div class="card"><b>想交代這題什麼？</b><div class="mute">直接交給這題現在負責的人</div><textarea id="say" placeholder="例：這段重做、先等我問老闆、多拍一個特寫"></textarea><button class="go" id="saygo">交代出去</button><div class="sent" id="saysent" hidden></div></div>
  ${qi>=0&&qi<QUEUE.length-1?`<button class="ghost" data-next>下一題 →</button>`:""}`;
@@ -860,6 +869,7 @@ document.addEventListener("click",e=>{
  if(b=g("data-pseen")){((M.picks||{}).items||[]).filter(pickDone).forEach(i=>PSEEN.add(String(i.no)));LS("pickseen",[...PSEEN]);redraw();return}
  if(b=g("data-qsend")){const [k,at]=b.dataset.qsend.split("|"),ta=[...document.querySelectorAll("[data-qta]")].find(x=>x.dataset.qta===k),say=ta?ta.value.trim():"";if(!say){toast("先打你的回答");return ta&&ta.focus()}
   send(null,`【對話】${k==="CEO"?"不分題":k}\n給：CEO\n說：${say}`,"",b).then(s=>{if(!s)return;ANS[k+"|"+at]=1;LS("ans",ANS);ta.value="";toast("已送出，等 CEO 收");redraw()});return}
+ if(b=g("data-topen")){OPENT.add(b.dataset.topen);redraw();return}
  if(b=g("data-dfile")){const p=b.dataset.dfile;OPENF.has(p)?OPENF.delete(p):OPENF.add(p);redraw();return}
  if(b=g("data-dsay")){send(null,`【對話】不分題\n給：CEO\n說：${b.dataset.dsay}`,"",b).then(s=>{if(s){b.textContent="送出了，CEO 收";b.disabled=true}});return}
  if(b=g("data-goperf")){PF.p=b.dataset.goperf;location.hash="perf";return}
