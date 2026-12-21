@@ -475,6 +475,15 @@ function extras(){
  if(B.length)out.push(["支線等你們",B.length,B.map(b=>xrow("b-"+b.name,esc(pl(b.wait)),`支線・${esc(b.name)}`,`<button class="pb" data-brask="${esc(b.name)}">到交辦跟 CEO 說</button>`)).join("")]);
  return out;
 }
+// 12-21 Tae：交辦後要看得到做到哪、誰在做、預計幾點好（總帳 工單）
+const JOBS=()=>(M.jobs||[]),hm=x=>(x||"").slice(11,16);
+const jobLine=j=>j.state==="在做"?(j.eta?(j.late?`<b style="color:var(--stuck)">晚了</b>，原本 ${hm(j.eta)} 好`:`預計 <b>${hm(j.eta)}</b> 好`):"做中，沒寫預計"):j.state==="等接"?`等 CEO 接（${hm(j.at)} 講的）`:`排隊第 ${j.n}`;
+const jobName=j=>{const t=T.find(x=>x.id===j.id);return t?`${t.no}. ${t.title}`:(j.id==="不分題"?"CEO 那間":(N[j.id]||j.id))};
+function busyCard(){
+ const J=JOBS().filter(j=>j.state!=="排隊"||j.who==="Tae"||j.who==="Steven");if(!J.length)return "";
+ const row=j=>{const t=T.find(x=>x.id===j.id);const b=`<span style="flex:1"><span class="t">${esc(j.role)}｜${esc(jobName(j))}</span><span class="s">${jobLine(j)}${j.say?"・"+esc(j.say):""}</span></span>`;return t?`<button class="it" data-go="${t.id}">${b}<span class="ar">›</span></button>`:`<div class="it">${b}</div>`};
+ return `<div class="g">電腦正在做（${J.length}）</div>${J.map(row).join("")}`;
+}
 function now(){
  const mineT=T.filter(mine),cnt=k=>mineT.filter(t=>t.who===k).length,all=mineT.length||1;
  const you=mineT.filter(t=>t.who==="等你"&&!isSent(t)),gone=mineT.filter(isSent);
@@ -487,6 +496,7 @@ function now(){
  <div class="flow">${["等你","在跑","等總窗口","卡住","排隊","完成"].map(k=>`<i style="width:${cnt(k)/all*100}%;background:${W[k][0]}"></i>`).join("")}</div>
  <div class="legend">${["等你","在跑","等總窗口","卡住","排隊"].map(k=>`<span style="--c:${W[k][0]}">${W[k][1]} ${cnt(k)}</span>`).join("")}</div>
  ${top&&top[1].length>1?`<button class="go" data-run="${esc(top[0])}">一題一題看完「${esc(top[0])}」（${top[1].length} 題）</button>`:""}</div>
+ ${busyCard()}
  ${nr?entry("ready",`今天要發 ${nr} 則`,OPENB.ready?readyBody():""):""}
  ${np?entry("picks",picksLabel(),OPENB.picks?picksBody():""):""}
  ${X.filter(x=>x[3]).map(([g,k,h])=>`<div class="g">${g}（${k}）</div>${h}`).join("")}
@@ -529,13 +539,22 @@ function seg(t,i){
  }else inner=`<div class="mute">${esc(D.says[i])}</div>`;
  return `<details class="seg ${cls}" ${cur?"open":""} style="--c:${W[t.who][0]}"><summary><b>${i+1}. ${N[i]}</b><small>${esc(sub)}</small></summary><div class="in">${inner}</div></details>`;
 }
+function moving(t){
+ if(t.who==="完成")return "";
+ const J=JOBS().filter(j=>j.id===t.id),L=[];
+ if(t.now)L.push(`<div><b>#${t.row} ${esc(t.now)}</b>：${esc(short(t.state))}</div>`);
+ (t.also||[]).forEach(r=>L.push(`<div class="mute">同時：#${r[0]} ${esc(r[1])}：${esc(r[2])}</div>`));
+ J.forEach(j=>L.push(`<div>${esc(j.role)} ${jobLine(j)}${j.say?`<span class="mute">・${esc(j.say)}</span>`:""}</div>`));
+ return `<div class="you" style="background:color-mix(in srgb,${W[t.who][0]} 10%,transparent)"><b style="color:${W[t.who][0]}">現在做到第 ${t.row||"?"} 步（共 ${t.rows||"?"} 步，做完 ${t.done||0}）</b>${L.join("")}</div>`;
+}
 function one(id){
  const t=T.find(x=>x.id===id);if(!t){location.hash="";return}
  const qi=QUEUE.indexOf(id);
  $("v-case").innerHTML=`<button class="back" data-back>← 回去</button>${qi>=0?`<span class="mute" style="float:right;padding-top:12px">${qi+1} / ${QUEUE.length}</span>`:""}
  <h2>${t.no}. ${esc(t.title)}</h2><div class="mute">${esc(t.type)}・負責 ${esc(t.owner)}・<span class="badge" style="--c:${W[t.who][0]}">${W[t.who][1]}</span></div>
  <div class="step" style="--c:${W[t.who][0]}">${N.map((n,i)=>`<i class="${i<t.stage||t.who==="完成"?"d":i===t.stage?"n":""}"></i>`).join("")}</div>
- <div class="lb">${N.map(n=>`<span>${n}</span>`).join("")}</div><div style="height:10px"></div>
+ <div class="lb">${N.map(n=>`<span>${n}</span>`).join("")}</div>
+ ${moving(t)}<div style="height:10px"></div>
  ${N.map((n,i)=>seg(t,i)).join("")}
  <div class="card"><b>想交代這題什麼？</b><div class="mute">直接交給這題現在負責的人</div><textarea id="say" placeholder="例：這段重做、先等我問老闆、多拍一個特寫"></textarea><button class="go" id="saygo">交代出去</button><div class="sent" id="saysent" hidden></div></div>
  ${qi>=0&&qi<QUEUE.length-1?`<button class="ghost" data-next>下一題 →</button>`:""}`;
