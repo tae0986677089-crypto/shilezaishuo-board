@@ -343,7 +343,7 @@ input[type=date],.num{font:inherit;font-size:16px;border:1.5px solid var(--line)
 /* 12-22 改版樣張 */
 .hero{border:2px solid var(--acc)}.hero .hd{font-size:19px;font-weight:700;line-height:1.35;margin:2px 0 4px}
 .gates{display:flex;flex-wrap:wrap;gap:6px}
-.open-in{margin:-4px 6px 14px;border-left:3px solid #fff6;padding-left:8px}.bdw{width:112px;height:128px;margin:-14px -4px -14px 0}.bdw svg{width:100%;height:100%;overflow:visible}.wd{grid-template-columns:auto 1fr 112px}.sum{font-weight:800;font-size:20px;margin:6px 2px 12px}
+.open-in{margin:-4px 6px 14px;border-left:3px solid #fff6;padding-left:8px}.fpi{width:100%;border:0;border-radius:12px;background:#fff;display:block;margin-top:6px}.qc .q4:has(.fpi){grid-template-columns:1fr;gap:2px}.card:has(>.fpi),.card:has(.fpi){padding-left:8px;padding-right:8px}.bdw{width:112px;height:128px;margin:-14px -4px -14px 0}.bdw svg{width:100%;height:100%;overflow:visible}.wd{grid-template-columns:auto 1fr 112px}.sum{font-weight:800;font-size:20px;margin:6px 2px 12px}
 .wd{position:relative;display:grid;grid-template-columns:auto 1fr 64px;gap:10px;align-items:start;border-radius:24px;padding:14px;margin-bottom:12px;color:#1a1a1a;border:2px solid #1a1a1a22;cursor:pointer}
 /* 金屬光澤（Tae 12-22：不要死板的顏色）：斜向漸層做金屬反光＋上半透明亮面＋一道慢慢掃過的光 */
 .wd{overflow:hidden;isolation:isolate;box-shadow:0 1px 0 #fff8 inset,0 -2px 0 #0002 inset,0 6px 16px #0004;border:1px solid #0003}
@@ -678,7 +678,25 @@ function chat(t){
 }
 // 東西本身（問題、要你看都附）：稿頁、最新成片、圖，三選一，最新的那份
 // Tae 12-22：東西本身要是正式那份——重點單看 重點單.html、稿看 稿.html、輪播先看靜態圖（圖 OK 了才做動畫），不是看板自己排的版
-const FM=t=>(window.FORMAL||{})[t.id]||{};
+// 正式那份（Tae 12-22：重點單、稿一律照 工具/審查頁 的固定版型，直接攤在頁上，不用再點、不看純文字）
+// 樣張：window.FORMAL 塞好的 HTML；正式版：這題檔案清單裡的 重點單.html／稿.html／輪播稿.html（每分鐘放上雲）
+const FILEP=(t,p)=>((D.files||{})[t.id]||[]).find(e=>e.p===p);
+const FM=t=>{const w=(window.FORMAL||{})[t.id];if(w)return w;const o={},car=/輪播/.test((t.type||"")+(t.title||""));
+ const r=FILEP(t,"重點單.html");if(r)o.rd=r;
+ const g=car?(FILEP(t,"輪播稿.html")||FILEP(t,"稿.html")):(FILEP(t,"稿.html")||FILEP(t,"輪播稿.html"));if(g)o.gao=g;return o};
+const FPH={};
+window.fpFit=f=>{const go=()=>{try{const H=f.contentDocument.documentElement.scrollHeight;if(H>80){f.style.height=H+"px";FPH[f.dataset.fpk]=H}}catch(e){}};go();setTimeout(go,700);setTimeout(go,2500)};
+function fpage(t,k){const h=FM(t)[k],key=t.id+"|"+k;if(!h)return "";
+ const fr=a=>`<iframe class="fpi" data-fpk="${esc(key)}" title="${k==="rd"?"重點單":"稿"}（正式那份）" ${a} style="height:${FPH[key]||"75vh"}${FPH[key]?"px":""}" onload="fpFit(this)"></iframe>`;
+ if(typeof h==="string")return fr(`srcdoc="${esc(h)}"`);
+ if(!WEB)return fr(`src="${localSrc(t,h.p)}"`);
+ const id=h.pv&&h.pv.id;
+ if(!id)return `<div class="mute">正式那份還在放上看板，1–2 分鐘後會出現</div>`;
+ if(PV[id])return fr(`src="${PV[id]}"`);
+ if(PV[id]==="")return `<div class="mute">讀不到正式那份，網路好了再重新整理</div>`;
+ if(!PVL[id])setTimeout(()=>pvLoad(id,h.pv.n,"text/html;charset=utf-8",()=>redraw()),0);
+ return `<div class="mute">正式那份讀取中…</div>`;
+}
 function latest(t){
  const F=FM(t),g=gateOf(t),st=N[t.stage];
  const grid=a=>`<div class="stat">${a.map((u,i)=>`<a href="${u}" target="_blank"><img src="${u}" alt="第 ${i+1} 張"><span>${i+1}</span></a>`).join("")}</div>`;
@@ -692,6 +710,7 @@ function latest(t){
  if(c&&c.vid){const id=c.pv&&c.pv.id,src=WEB?(id&&PV[id]):localSrc(t,c.vid);
   return {label:`▶ 看最新成片（${c.vat}）`,html:src?`<video src="${src}" controls playsinline style="width:100%;max-height:70vh;border-radius:10px;background:#000"></video>`:`<button class="go" data-pv="${esc(id||"")}|${c.pv?c.pv.n:0}">${PVL[id]?"讀取中…":"▶ 讀取影片"}</button>`}}
  if(t.car){const a=t.car,id=a.pv&&a.pv.id,src=WEB?(id&&PV[id]):localSrc(t,a.vid);return {label:"▶ 看輪播動畫",html:src?`<video src="${src}" controls playsinline muted style="width:100%;max-height:70vh;border-radius:10px;background:#000"></video>`:`<button class="go" data-pv="${esc(id||"")}|${a.pv?a.pv.n:0}">▶ 讀取動畫</button>`}}
+ if(F.gao)return {label:"📄 稿（正式那份）",page:"gao"};
  if(t.gao)return {label:`📄 看稿（${t.gao.at} 版）`,gao:1};
  if(t.imgs.length)return {label:"看圖",html:`<div class="imgs">${t.imgs.map(([u,n])=>`<figure><img src="${u}" alt="">${esc(n)}</figure>`).join("")}</div>`};
  if(F.rd)return {label:"📄 看重點單（正式那份）",page:"rd"};
@@ -700,7 +719,7 @@ function latest(t){
 const LOPEN=new Set();
 function thing(t,key){
  const L=latest(t);if(!L)return `<div class="mute">這題還沒有成品可以看</div>`;
- if(L.page)return `<button class="go" data-page="${esc(t.id)}|${L.page}">${esc(L.label)}</button>`;
+ if(L.page)return fpage(t,L.page);
  if(L.inline)return L.html;
  if(L.gao)return `<button class="ghost" data-gao="${esc(t.id)}">${esc(L.label)}</button>`;
  return LOPEN.has(key)?`<div style="margin-top:8px">${L.html}</div>`:`<button class="ghost" data-lopen="${esc(key)}">${esc(L.label)}</button>`;
@@ -1174,7 +1193,7 @@ document.addEventListener("click",e=>{
  if(b=g("data-qsend")){const [k,at]=b.dataset.qsend.split("|"),ta=[...document.querySelectorAll("[data-qta]")].find(x=>x.dataset.qta===k),say=ta?ta.value.trim():"";if(!say){toast("先打你的回答");return ta&&ta.focus()}
   send(null,`【對話】${k==="CEO"?"不分題":k}\n給：CEO\n說：${say}`,"",b).then(s=>{if(!s)return;ANS[k+"|"+at]=1;LS("ans",ANS);ta.value="";toast("已送出，等 CEO 收");redraw()});return}
  if(b=g("data-page")){const[id,k]=b.dataset.page.split("|"),x=T.find(y=>y.id===id),h=x&&FM(x)[k];if(!h)return;let o=document.getElementById("pgv");if(!o){o=document.createElement("div");o.id="pgv";document.body.appendChild(o)}
-  o.hidden=false;o.innerHTML=`<div class="pgbar"><button class="back" data-pgx>← 關掉</button><span>${esc(x.no)}. ${esc(k==="rd"?"重點單":"稿")}</span></div><iframe title="正式那份"></iframe>`;o.querySelector("iframe").srcdoc=h;o.querySelector("[data-pgx]").onclick=()=>{o.hidden=true};return}
+  o.hidden=false;o.innerHTML=`<div class="pgbar"><button class="back" data-pgx>← 關掉</button><span>${esc(x.no)}. ${esc(k==="rd"?"重點單":"稿")}</span></div>${fpage(x,k)}`;o.querySelector("[data-pgx]").onclick=()=>{o.hidden=true};return}
  if(b=g("data-gao")){const x=T.find(y=>y.id===b.dataset.gao);if(!x||!x.gao)return;let o=document.getElementById("gaov");if(!o){o=document.createElement("div");o.id="gaov";document.body.appendChild(o)}
   o.innerHTML=`<div class="gaoin"><button class="back" data-gaox>← 關掉</button><div class="mute">${esc(x.no)}. ${esc(x.title)}・稿 ${esc(x.gao.at)} 版（改稿請在房間跟 CEO 說）</div><h1 style="margin:4px 0">${esc(x.gao.title)}</h1>${x.gao.body}</div>`;o.hidden=false;o.scrollTop=0;
   o.querySelector("[data-gaox]").onclick=()=>{o.hidden=true};return}
