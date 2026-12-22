@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 網址版（GitHub Pages）才有：頁面不含資料和密碼。打開先登入（帳號＋密碼，2026-12-01 Tae），這支手機會記住；
+     同一個帳號連錯 5 次鎖 15 分鐘（Supabase board_login 管）。右下角「登出」清掉這支手機記住的。 -->
+<!-- 裝成 App＋通知（Tae 12-17「好 可以」）：手機、iPad 加入主畫面、Mac 加入 Dock；右下角「開通知」，CEO 做好了、等你回答、等總窗口做會跳通知（工具/推播.py 送） -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="試了再說">
+<meta name="theme-color" content="#111111">
+<style>
+#gate{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:16px;background:#05090f}
+#gate form{width:min(360px,100%);border:1px solid #1d3a4a;background:#08121b;padding:26px 22px;font:14px/1.6 system-ui,-apple-system,"PingFang TC",sans-serif;color:#cfe6f2;position:relative}
+#gate form::before{content:"";position:absolute;left:-1px;top:-1px;width:12px;height:12px;border-left:2px solid #62e6ff;border-top:2px solid #62e6ff}
+#gate b{display:block;font-size:17px;margin-bottom:4px;color:#7fdcff;letter-spacing:.06em}
+#gate p{margin:0 0 16px;color:#8fb0c0;font-size:13px}
+#gate label{display:block;font-size:12px;color:#8fb0c0;letter-spacing:.08em;margin:12px 0 6px}
+#gate input{width:100%;box-sizing:border-box;padding:10px 12px;min-height:46px;border:1px solid #2a5064;background:#03070c;color:#e6f6ff;font:16px system-ui,-apple-system,sans-serif}
+#gate input:focus{outline:2px solid #62e6ff;outline-offset:1px;border-color:#62e6ff}
+#gate button{margin-top:18px;width:100%;min-height:46px;border:1px solid #39c6ff;background:rgba(98,230,255,.08);color:#7fdcff;font:inherit;font-size:15px;letter-spacing:.1em;cursor:pointer}
+#gate button:disabled{opacity:.5;cursor:default}
+#gate .err{color:#ff8a8a;min-height:1.4em;margin:10px 0 0;font-size:13px}
+#acct{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:40;display:flex;gap:6px}
+#acct button{font:12px system-ui,-apple-system,"PingFang TC",sans-serif;color:#86aebd;background:rgba(6,18,28,.88);border:1px solid #173d4f;min-height:34px;padding:0 11px;cursor:pointer;letter-spacing:.06em}
+#acct button:hover{color:#62e6ff;border-color:#62e6ff}
+@media(max-width:760px){#acct{position:static;justify-content:center;flex-wrap:wrap;padding:6px 12px calc(18px + env(safe-area-inset-bottom))}}   /* 手機：不浮在內容上，放頁面最下面 */
+#gate .ok{color:#47f0a8}
+#gate .x{position:absolute;right:8px;top:8px;width:36px;min-height:36px;margin:0;padding:0;border-color:#1d3a4a;background:none;font-size:14px;letter-spacing:0}
+</style>
+<script>
+(function () {
+  var KEY = "tif-board-login", me = null;
+  try { me = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  try { localStorage.removeItem("tif-board-k"); } catch (e) {}   // 舊的個人連結不用了
+  if (/[#&]k=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);   // 舊的密碼連結：拿掉；#排程 這種頁籤留著
+  window.TIF_LOGIN = me && me.a && me.p ? me : null;
+  function gate(msg, loading) {
+    var g = document.getElementById("gate");
+    if (!g) { g = document.createElement("div"); g.id = "gate"; document.body.appendChild(g); }
+    if (loading) { g.innerHTML = '<form><b>試了再說 指揮中心</b><p>讀取最新資料中…</p></form>'; return; }
+    g.innerHTML = '<form id="gf" autocomplete="on"><b>試了再說 指揮中心</b><p>登入一次，這支手機就會記住。</p>' +
+      '<label for="ga">帳號</label><input id="ga" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tae 或 steven" required>' +
+      '<label for="gp">密碼</label><input id="gp" name="password" type="password" autocomplete="current-password" required>' +
+      '<button type="submit">登入</button><p class="err" role="alert">' + (msg || "") + '</p></form>';
+    if (me && me.a) document.getElementById("ga").value = me.a;
+    document.getElementById(me && me.a ? "gp" : "ga").focus();
+    document.getElementById("gf").onsubmit = function (e) {
+      e.preventDefault();
+      var a = document.getElementById("ga").value.trim().toLowerCase(), p = document.getElementById("gp").value;
+      if (!a || !p) return;
+      try { localStorage.setItem(KEY, JSON.stringify({a: a, p: p})); } catch (err) {}
+      location.reload();
+    };
+  }
+  // 改密碼：舊密碼對了才換（Supabase board_set_password），新密碼直接送 Supabase，不經過任何人的電腦
+  function changePw() {
+    var g = document.createElement("div"); g.id = "gate"; document.body.appendChild(g);
+    g.innerHTML = '<form id="cf"><button type="button" class="x" aria-label="關閉">✕</button><b>改密碼</b><p>帳號 ' + me.a + '・新密碼至少 8 個字</p>' +
+      '<input type="text" name="username" autocomplete="username" value="' + me.a + '" hidden>' +
+      '<label for="co">現在的密碼</label><input id="co" type="password" autocomplete="current-password" required>' +
+      '<label for="cn">新密碼</label><input id="cn" type="password" autocomplete="new-password" minlength="8" required>' +
+      '<label for="cn2">新密碼再輸入一次</label><input id="cn2" type="password" autocomplete="new-password" minlength="8" required>' +
+      '<button type="submit">改密碼</button><p class="err" role="alert"></p></form>';
+    var f = document.getElementById("cf"), err = f.querySelector(".err");
+    f.querySelector(".x").onclick = function () { g.remove(); };
+    document.getElementById("co").focus();
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var o = document.getElementById("co").value, n = document.getElementById("cn").value;
+      err.className = "err";
+      if (n !== document.getElementById("cn2").value) { err.textContent = "兩次新密碼不一樣。"; return; }
+      if (n.length < 8) { err.textContent = "新密碼至少 8 個字。"; return; }
+      var btn = f.querySelector('button[type="submit"]'); btn.disabled = true; err.textContent = "改密碼中…";
+      fetch(window.TIF_SB + "/rest/v1/rpc/board_set_password", {method: "POST", cache: "no-store",
+          headers: {apikey: window.TIF_KEY, "Content-Type": "application/json"},
+          body: JSON.stringify({account: me.a, old_password: o, new_password: n})})
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          btn.disabled = false;
+          if (d && d.ok) {
+            me.p = n; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (x) {}
+            err.className = "err ok"; err.textContent = "改好了，之後用新密碼登入。";
+            setTimeout(function () { g.remove(); }, 1600);
+          } else err.textContent = d && d.error === "locked" ? "試錯太多次，這個帳號鎖 15 分鐘。" : d && d.error === "short" ? "新密碼至少 8 個字。" : "現在的密碼不對。";
+        })
+        .catch(function () { btn.disabled = false; err.textContent = "暫時連不上，再試一次。"; });
+    };
+  }
+  window.tifReady = function () {
+    var g = document.getElementById("gate"); if (g) g.remove();
+    if (!document.getElementById("acct")) {
+      var box = document.createElement("div"); box.id = "acct";
+      box.innerHTML = '<button type="button" id="cpw">改密碼</button><button type="button" id="lo">登出 ' + (me ? me.a : "") + '</button>';
+      document.body.appendChild(box);
+      document.getElementById("cpw").onclick = changePw;
+      document.getElementById("lo").onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+      pushSetup(box);
+    }
+  };
+  // ── 裝成 App＋通知（Tae 12-17）──
+  var PUB = "BJln428kcybcemR0mKFrlVLZm6ukFd6Cf4n2eKcBShBMuM_po-4XY97RwsLIVl30Rn2x5YsFTveE5Z93gKWcxVo";
+  var swReady = ("serviceWorker" in navigator) ? navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }) : null;
+  function u8(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  function b64u(buf) { var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function isApp() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function canPush() { return !!(swReady && window.PushManager && window.Notification); }
+  function saveSub(sub, on) {
+    return fetch(window.TIF_SB + "/rest/v1/rpc/board_push_sub", {method: "POST", cache: "no-store",
+      headers: {apikey: window.TIF_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify({account: me.a, password: me.p, endpoint: sub.endpoint, p256dh: b64u(sub.getKey("p256dh")), auth: b64u(sub.getKey("auth")), ua: navigator.userAgent.slice(0, 200), on: on})})
+      .then(function (r) { return r.json(); });
+  }
+  function popup(title, html) {
+    var g = document.createElement("div"); g.id = "gate"; document.body.appendChild(g);
+    g.innerHTML = '<form><button type="button" class="x" aria-label="關閉">✕</button><b>' + title + '</b><div style="font-size:14px;line-height:1.8">' + html + '</div></form>';
+    g.querySelector(".x").onclick = function () { g.remove(); };
+    g.querySelector("form").onsubmit = function (e) { e.preventDefault(); };
+  }
+  function howInstall() {
+    popup("裝成 App", isIOS()
+      ? "<p><b style='display:inline;font-size:14px'>方法一：從網頁下載</b><br>1. 用 Safari 按 <a href='app.mobileconfig' style='color:#7fdcff'>下載「試了再說」App</a>，跳出來按「允許」<br>2. 打開「設定」→ 最上面「已下載描述檔」→ 右上「安裝」（會寫「未驗證」，是我們自己做的，可以裝）<br>3. 主畫面會多一個「試了再說」，從那裡打開、登入一次</p><p><b style='display:inline;font-size:14px'>方法二：加入主畫面</b><br>Safari 按下面「分享」鈕 → 「加入主畫面」→ 新增，從主畫面打開、登入一次。</p><p>裝好以後右下角按「開通知」→ 允許。iOS 16.4 以上才收得到通知。</p>"
+      : "<p><b style='display:inline;font-size:14px'>Mac Safari</b>：上面選單「檔案」→「加入 Dock」。<br><b style='display:inline;font-size:14px'>Chrome</b>：網址列右邊的「安裝」圖示（或選單 →「投放、儲存及分享」→「安裝網頁應用程式」）。</p><p>裝好從 Dock 打開，右下角按「開通知」→ 允許。</p>");
+  }
+  function pushSetup(box) {
+    if (!isApp()) { var ib = document.createElement("button"); ib.type = "button"; ib.textContent = "裝成 App"; ib.onclick = howInstall; box.insertBefore(ib, box.firstChild); }
+    if (!canPush()) return;   // iPhone 沒加入主畫面時沒有推播，按「裝成 App」看怎麼裝
+    var nb = document.createElement("button"); nb.type = "button"; nb.id = "notif"; nb.textContent = "開通知"; nb.disabled = true; box.insertBefore(nb, box.firstChild);
+    // Apple 規定：按下去那一下就要馬上叫訂閱（會跳權限視窗），不能先等別的事。所以先把 reg、目前狀態準備好，按的時候直接 subscribe。
+    var REG = null, CUR = null;
+    function done(d) {
+      nb.disabled = false;
+      if (d && d.ok) { nb.textContent = "通知已開"; popup("通知開好了", "<p>之後 CEO 回「做好了」、有事「等你回答」，這台會跳通知，點下去直接開那一題。「收到」不會吵你。</p>"); }
+      else { nb.textContent = "開通知"; popup("沒開成", "<p>" + (d && d.error === "locked" ? "帳號鎖住了，15 分鐘後再試。" : "登入的密碼不對，登出再登入一次。") + "</p>"); }
+    }
+    function fail(e) {
+      nb.disabled = false; nb.textContent = "開通知";
+      if (window.Notification && Notification.permission === "denied") popup("通知沒開", "<p>這台沒允許通知。iPhone：設定 → 通知 → 試了再說 → 允許。Mac：系統設定 → 通知 → 找「試了再說」或瀏覽器 → 允許。改好再按一次。</p>");
+      else popup("沒開成", "<p>暫時連不上推播服務，等一下再按一次。（" + String(e && e.message || e).slice(0, 80).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }) + "）</p>");
+    }
+    nb.onclick = function () {
+      if (!REG) return;
+      if (CUR && Notification.permission === "granted") {
+        if (!confirm("這台的通知要關掉嗎？")) return;
+        var c = CUR; nb.disabled = true;
+        saveSub(c, false).then(function () { return c.unsubscribe(); }).then(function () { CUR = null; nb.disabled = false; nb.textContent = "開通知"; }, fail);
+        return;
+      }
+      nb.disabled = true; nb.textContent = "開通知中…";
+      REG.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8(PUB)})   // 第一個動作就是訂閱
+        .then(function (s) { CUR = s; return saveSub(s, true); }).then(done, fail);
+    };
+    swReady.then(function (reg) {
+      REG = reg;
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub && Notification.permission === "granted") { CUR = sub; nb.textContent = "通知已開"; saveSub(sub, true).catch(function () {}); }
+        nb.disabled = false;
+      });
+    }).catch(function () { nb.remove(); });
+  }
+
+  window.tifFail = function (why) {
+    var a = me && me.a;
+    try { localStorage.setItem(KEY, JSON.stringify({a: a || ""})); } catch (e) {}
+    me = {a: a};
+    gate(why === "locked" ? "試錯太多次，這個帳號鎖 15 分鐘，等一下再試。" : why === "bad" ? "帳號或密碼不對，再試一次。" : (a ? "暫時連不上，再試一次。" : ""));
+  };
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.TIF_LOGIN) gate(""); else if (!document.getElementById("gate")) gate("", true);
+  });
+})();
+</script>
+<title>試了再說 看板</title>
+<meta name="claude:search" content="短影音頻道的工作看板（簡易版和舊首頁合併成一個）：底下 5 個按鈕。現在頁有今天要發（下載、複製文案）、今天的新題（要做／不要）、要你看的清單；案件每題分 6 段；交辦給 CEO 或叫剪輯師剪片；行事曆；成效只放數字。像任務收件匣加專案進度表。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#151619);--card:light-dark(#fff,#212327);--ink:light-dark(#1a1a1a,#ededed);--mute:light-dark(#6f6f6f,#9a9a9a);--line:light-dark(#e4e2dc,#33363b);--acc:#d0521b;--ok:#2b8a3e;--run:#1f6fd1;--q:#8a8a8a;--stuck:#b42318;--desk:#7a4fd1;--dark:light-dark(#1a1a1a,#f0f0f0);--on:light-dark(#fff,#111)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:12px 14px 96px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+header b{font-size:18px}.me button{font:inherit;font-size:14px;border:0;border-radius:99px;padding:7px 12px;background:var(--line);color:var(--ink);min-height:36px}.me button.on{background:var(--dark);color:var(--on)}
+.test{font-size:13px;background:#fff3cd;color:#6b4e00;border-radius:8px;padding:6px 10px;margin-bottom:10px}
+h1{font-size:24px;line-height:1.2;margin:8px 0 4px}h2{font-size:21px;line-height:1.25;margin:4px 0}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}
+.flow{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px}.flow i{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+.big{font-size:17px;font-weight:600;margin-bottom:6px}.big em{font-style:normal;color:var(--acc)}
+.go{display:block;width:100%;font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px;background:var(--dark);color:var(--on);cursor:pointer;margin-top:8px;min-height:46px}
+.ghost{display:block;width:100%;font:inherit;border:0;border-radius:12px;padding:11px;background:var(--line);color:inherit;cursor:pointer;margin-top:8px;min-height:44px}
+.g{font-size:14px;color:var(--mute);font-weight:600;margin:16px 0 6px}
+.it{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.it img,.it .ph{width:52px;height:52px;border-radius:8px;object-fit:cover;object-position:top;flex:none;background:var(--line)}
+.it .t{font-weight:600;line-height:1.35}.it .s{font-size:13px;color:var(--mute)}
+.dots{display:flex;gap:3px;margin-top:5px}.dots i{width:18px;height:5px;border-radius:3px;background:var(--line)}.dots .d{background:var(--ok)}.dots .n{background:var(--c,var(--acc))}
+.badge{font-size:12px;border-radius:6px;padding:1px 7px;color:#fff;background:var(--c);white-space:nowrap}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.chips button{font:inherit;font-size:14px;border:0;border-radius:99px;padding:7px 12px;background:var(--line);color:inherit;white-space:nowrap;min-height:38px;cursor:pointer}.chips button.on{background:var(--dark);color:var(--on)}
+.back{border:0;background:none;font:inherit;color:var(--mute);padding:8px 0;min-height:44px;cursor:pointer}
+.step{display:flex;gap:3px;margin:10px 0 2px}.step i{flex:1;height:6px;border-radius:3px;background:var(--line)}.step .d{background:var(--ok)}.step .n{background:var(--c)}
+.lb{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+details.seg{background:var(--card);border-radius:12px;margin-bottom:8px}
+details.seg>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;min-height:48px}
+details.seg>summary::-webkit-details-marker{display:none}
+details.seg>summary small{color:var(--mute);font-size:13px}
+details.seg.done>summary b::before{content:"✓ ";color:var(--ok)}
+details.seg.fut>summary{color:var(--mute)}
+details.seg.cur{border:2px solid var(--c)}
+.in{padding:0 14px 14px}
+.kv{margin:6px 0;font-size:15px}.kv strong{font-weight:700}.kv b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.imgs{display:flex;gap:6px;overflow-x:auto;margin:8px 0;scroll-snap-type:x mandatory}.imgs figure{margin:0;flex:0 0 46%;scroll-snap-align:start;font-size:12px;text-align:center;color:var(--mute)}.imgs img{width:100%;height:170px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.you{border-radius:10px;padding:10px 12px;background:color-mix(in srgb,var(--acc) 10%,transparent);margin:10px 0}
+.you b{color:var(--acc)}
+.two{display:flex;gap:8px}.two>*{flex:1}
+textarea{width:100%;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-height:76px;background:var(--bg);color:inherit;margin-top:6px}
+.steps{font-size:13px;color:var(--mute);margin:6px 0 0;padding-left:18px}
+.sent{font-weight:600;color:var(--ok);margin-top:8px}.why li{margin-bottom:10px}.why b{display:block}
+nav.bar{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.bar button{flex:1;font:inherit;font-size:15px;border:0;background:none;color:var(--mute);padding:10px 0;min-height:56px;cursor:pointer;position:relative}
+nav.bar button.on{color:var(--ink);font-weight:700}
+nav.bar sup{background:var(--acc);color:#fff;border-radius:99px;font-size:11px;padding:0 6px;margin-left:2px}
+.toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--dark);color:var(--on);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;display:none;z-index:9}
+.zoom{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;padding:12px;z-index:8}.zoom img{max-width:100%;max-height:100%;border-radius:8px}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 12-21 合併成一個（第 35 輪）：舊首頁搬進來的幾塊，用簡易版同一套字、卡片、顏色 */
+nav.bar button{font-size:14px;padding:10px 2px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pb{display:inline-flex;align-items:center;font:inherit;font-size:14px;border:0;border-radius:99px;padding:8px 12px;background:var(--line);color:inherit;min-height:40px;cursor:pointer;text-decoration:none;line-height:1.3}
+.pb.dk{background:var(--dark);color:var(--on);font-weight:600}
+.lnk{border:0;background:none;font:inherit;font-size:14px;color:var(--run);padding:6px 0;cursor:pointer;text-decoration:none;min-height:36px}
+.blk{border-top:4px solid var(--c)}
+.bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}.bh b{font-size:17px}.bh small{font-size:13px;color:var(--mute)}
+.rt{border-top:1px solid var(--line);padding:10px 0 2px}.rt:first-of-type{border-top:0}
+.rth{display:flex;justify-content:space-between;align-items:center;gap:8px}.rth b{font-weight:600;line-height:1.35}
+.kl{border-left:4px solid var(--c);padding:2px 0 4px 10px;margin:8px 0}
+#gaov{position:fixed;inset:0;z-index:50;background:#faf8f4;color:#1b1b1b;overflow:auto}#gaov .gaoin{max-width:720px;margin:0 auto;padding:12px 16px 80px;font-size:16px;line-height:1.7}
+#gaov h3{font-size:16px;margin:22px 0 6px;color:#7a5a00}#gaov .li{margin:4px 0;padding-left:12px;border-left:3px solid #e6dcc8}#gaov .li.sub{margin-left:16px;color:#555;font-size:14px}
+#gaov .lines{background:#fff;border-radius:12px;padding:6px 14px 12px}#gaov .seg{margin:18px 0 4px;font-weight:700;color:#b04a1a;font-size:14px}
+#gaov .say{font-size:21px;line-height:1.6;font-weight:600;margin:6px 0}#gaov .card{background:#fff3cf;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:15px}
+#gaov .scene{color:#46617a;font-size:14px;margin:4px 0}#gaov .ask{background:#fdeee6;border-radius:12px;padding:4px 14px;margin-top:14px}
+#gaov details.low summary{cursor:pointer;color:#888;padding:8px 0}#gaov table{border-collapse:collapse;font-size:13px;display:block;overflow:auto}#gaov td,#gaov th{border:1px solid #ddd;padding:4px 6px;vertical-align:top}
+.okt{color:var(--ok);font-weight:600;font-size:15px;margin:2px 0}
+.warn{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px}.warn b{color:var(--acc)}.warn ul{margin:4px 0 0;padding-left:18px}
+pre.cp{white-space:pre-wrap;word-break:break-all;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border-radius:8px;padding:8px;margin:6px 0 0}
+details.more>summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0;min-height:36px}
+.xi .s,.pk .s{font-size:13px;color:var(--mute)}.xi .t,.pk .t{font-weight:600;line-height:1.4;margin:2px 0}
+.pk{border-top:1px solid var(--line);padding:10px 0 4px}.pk:first-of-type{border-top:0}
+.new{color:var(--acc)}
+.kv3{font-size:14px;margin:4px 0}.kv3 b{color:var(--mute);font-weight:600;margin-right:4px}
+.sub2{font-size:13px;color:var(--mute);font-weight:600;margin:10px 0 2px}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+/* 交辦剪片 */
+.fq{border-top:1px solid var(--line);padding:12px 0 4px}
+.fh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600;margin:4px 0}.fh small{font-weight:400;color:var(--mute);font-size:13px;flex-basis:100%}
+.fn{width:24px;height:24px;border-radius:50%;background:var(--dark);color:var(--on);display:inline-grid;place-items:center;font-size:13px;flex:none}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.op{font:inherit;cursor:pointer;text-align:left;border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:7px 12px;display:grid;min-height:40px}.op b{font-size:14px;font-weight:600}.op small{font-size:12px;color:var(--mute)}
+.op.on{border-color:var(--dark);background:var(--dark);color:var(--on)}.op.on small{color:inherit;opacity:.75}
+.ops.col{display:grid;grid-template-columns:1fr}
+input[type=date],.num{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--bg);color:inherit;min-height:42px}
+.att{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.af{position:relative;display:grid;justify-items:center;width:70px;font-size:11px;color:var(--mute)}
+.af img,.af i{width:60px;height:60px;border-radius:10px;object-fit:cover;display:grid;place-items:center;background:var(--line);font-style:normal;font-size:12px;font-weight:700}
+.af span{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.af button{position:absolute;top:-6px;right:0;width:24px;height:24px;border-radius:50%;border:0;background:var(--dark);color:var(--on);cursor:pointer}
+/* 行事曆 */
+.calnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.calnav b{font-size:18px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal .h{text-align:center;font-size:12px;color:var(--mute);font-weight:600}
+.cal .d{font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:64px;padding:3px;font-size:11px;cursor:pointer;overflow:hidden;display:block}
+.cal .d b{font-size:13px;font-weight:600}.cal .d.we{background:color-mix(in srgb,var(--card) 80%,var(--line))}.cal .d.past{opacity:.5}
+.cal .d.today{border:2px solid var(--acc)}.cal .d.sel{outline:2px solid var(--dark);outline-offset:1px}
+.ev{display:block;border-radius:4px;padding:0 3px;margin-top:2px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.ev.old{outline:1px dashed var(--mute);outline-offset:-1px}.cal .more{display:block;font-size:10px;color:var(--mute)}
+.evl{list-style:none;margin:6px 0 0;padding:0}.evl li{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:15px}.evl li:first-child{border-top:0}
+.tag{font-size:12px;border-radius:6px;padding:1px 7px;background:color-mix(in srgb,var(--c) 18%,transparent);white-space:nowrap;flex:none}
+@media(min-width:700px){.cal .d{min-height:90px;font-size:12px}.ev{font-size:12px}}
+/* 成效（只放數字） */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.kpis.six{grid-template-columns:repeat(3,minmax(0,1fr))}.pf2col{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}main.wide{max-width:980px}}
+.kc{font:inherit;color:inherit;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;position:relative;overflow:hidden;display:block;width:100%}
+.kc::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c);opacity:.35}.kc.on{border-color:var(--c)}.kc.on::before{opacity:1}.kc[disabled]{cursor:default}
+.kc small{display:block;font-size:13px;color:var(--mute)}.kc b{display:block;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}.kc em{font-style:normal;font-size:12px;color:var(--mute)}
+.up{color:var(--ok)}.dn{color:var(--stuck)}
+.chart svg{width:100%;height:auto;display:block}.chart .ax{font-size:12px;fill:var(--mute)}.chart .gd{stroke:var(--line)}
+.lg{font-size:12px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 0}.lg i{display:inline-block;width:18px;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.tw{overflow-x:auto;margin-top:8px}.tw table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.tw th,.tw td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tw th{color:var(--mute);font-weight:600;cursor:pointer;user-select:none}.tw th:first-child,.tw td:first-child{text-align:left;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.tw th.on{color:var(--ink)}.tw th.on::after{content:" ▼"}.tw th.on.asc::after{content:" ▲"}.tw tr.y td{opacity:.45}.tw td a{color:var(--run);text-decoration:none}
+.cell{display:flex;align-items:center;gap:5px;justify-content:flex-end}.cell i{height:5px;border-radius:3px;background:color-mix(in srgb,var(--acc) 45%,transparent);display:inline-block}
+.st{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid}.st.on{color:var(--ok)}.st.off{color:var(--mute)}.st.bad{color:var(--stuck)}
+.fun2{display:grid;gap:8px}.fr{display:grid;grid-template-columns:96px 1fr 56px;gap:8px;align-items:center;font-size:13px}.fr .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.fr .bar i{display:block;height:100%;background:var(--acc)}.fr b{text-align:right}
+.adf2{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}.adf2 label{font-size:12px;color:var(--mute);display:grid;gap:2px}.adf2 .num{width:76px}
+#pftip{position:fixed;pointer-events:none;background:var(--dark);color:var(--on);font-size:12px;padding:6px 9px;border-radius:8px;display:none;z-index:99;max-width:260px}
+.seg2{display:flex;gap:4px;background:var(--line);border-radius:99px;padding:3px;width:max-content}.seg2 button{font:inherit;font-size:14px;border:0;border-radius:99px;padding:6px 16px;background:none;color:inherit;cursor:pointer;min-height:36px}.seg2 button.on{background:var(--card);font-weight:700}
+/* 現在頁收合（12-21 總窗口）：入口兩行、要你看一行一件 */
+.ent{background:var(--card);border-radius:12px;margin-bottom:8px;border-left:4px solid var(--acc)}.ent:first-of-type{border-left-color:var(--ok)}
+.eh{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font:inherit;color:inherit;background:none;border:0;padding:12px 14px;min-height:50px;cursor:pointer;text-align:left}.eh b{font-weight:600}
+.eb{padding:0 10px 10px}
+.ar{color:var(--mute);font-size:14px;white-space:nowrap}
+.xr{background:var(--card);border-radius:12px;margin-bottom:8px}.eb .xr{background:var(--bg)}
+.xh{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:10px 12px;cursor:pointer;min-height:52px}
+.xh .t{font-weight:600;line-height:1.35;display:block}.xh .s{font-size:13px;color:var(--mute);display:block}
+.xb{padding:0 12px 12px}
+#v-now>.xr:not(.on)>.xh .t{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.pr{display:flex;align-items:center}.pr .xh{flex:1;min-width:0}.sm{display:flex;gap:4px;padding-right:8px;flex:none}.sm .pb{min-height:36px;padding:6px 10px;font-size:13px}
+.pbar{display:block;height:6px;border-radius:9px;background:var(--line);margin:6px 0 2px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--run)}.pbar.big{height:10px}
+.fmts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.fp{font-size:12px;border:1px solid var(--c);color:var(--c);border-radius:99px;padding:1px 8px}
+#acct{position:static!important;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:16px 12px 96px!important}
+</style></head><body><main id="main">
+<header><b>試了再說 看板</b><span class="me" id="me"></span></header>
+<div class="test" id="testbar" hidden>本機預覽：真的進度資料（<span id="gen"></span>），按鈕只記在這台，不會真的送出。</div>
+<section id="v-now"></section>
+<section id="v-list" hidden></section>
+<section id="v-case" hidden></section>
+<section id="v-ask" hidden>
+<h1>交辦</h1><div class="mute">新的事丟這裡。哪一題的事，到那題最下面打字更快。</div>
+<div class="card"><div class="chips" id="askto"><button class="on">給 CEO</button><button>叫剪輯師剪片</button></div>
+<div class="fh" id="asklab" hidden><span class="fn">1</span>素材在哪？<small>貼 Drive 連結，或寫「Steven 素材／12-16 ○○」；大的影片放 Drive 貼連結就好</small></div>
+<textarea id="asktxt" placeholder="打字、貼連結都可以"></textarea>
+<div class="att" id="att"></div>
+<div class="pills"><label class="pb">＋ 加檔案／照片<input type="file" id="askfile" multiple hidden accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.zip"></label></div>
+<div class="mute" style="font-size:13px;margin-top:4px">檔案只會交出檔名（看板傳不了檔），要給的檔請放 Drive。</div>
+<div id="ceox" style="margin-top:10px"><label class="fh" style="font-weight:400">哪天做？<input type="date" id="askday"><small>要排進行事曆的填；沒填 CEO 會回頭問你</small></label></div>
+<div id="cutform" hidden></div>
+<button class="go" id="askgo">交出去</button>
+<div class="mute" id="askafter" style="margin-top:8px">交出去後：CEO 回「收到＋預計幾點好」，做好了會出現在「現在」頁。</div>
+<div class="sent" id="asksent" hidden></div></div>
+<p style="text-align:center;margin-top:18px"><a href="#why" class="lnk">為什麼這樣排</a></p>
+</section>
+<section id="v-cal" hidden></section>
+<section id="v-perf" hidden></section>
+<section id="v-why" hidden></section>
+</main>
+<nav class="bar" id="bar"><button data-v="now">現在</button><button data-v="list">案件</button><button data-v="ask">交辦</button><button data-v="cal">行事曆</button><button data-v="perf">成效</button></nav>
+<div class="zoom" id="zoom"><img alt=""></div><div class="toast" id="toast"></div><div id="pftip"></div>
+<script>
+// 通知點開、看板本來就開著：背景程式傳網址過來就換 #（同 測試版/模板.html，舊的 #room=、#perf 照樣認得）
+if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("message",e=>{const u=e.data&&e.data.go;if(!u)return;let h="";try{h=new URL(u).hash}catch(x){return}if(location.hash!==h)location.hash=h})}
+const D0=/*DATA*/null;
+// 接上真的（12-21 改法_1221_接上真的.md）：網址版登入的帳號就是「你」，按鈕送 Supabase board_ask；本機預覽（資料在頁裡）只記這台 outbox。照 測試版/模板.html ask()
+// 12-21 合併成一個（改法_1221_合併成一個.md）：舊首頁要用的（今天要發、今天新題、CEO 問你的、行事曆、成效、交辦剪片的欄位）搬進來，送的字照舊首頁
+const SBURL="https://nbxjsdrkhjiwffdbikoq.supabase.co",SBKEY="sb_publishable_8-iE_-hMejMIFWOSaSK6FA_dfu-lxCG";
+const rpc=(fn,body)=>fetch(`${SBURL}/rest/v1/rpc/${fn}`,{method:"POST",cache:"no-store",headers:{apikey:SBKEY,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json());
+let ACT=0;["scroll","touchstart","pointerdown","keydown","wheel"].forEach(t=>addEventListener(t,()=>{ACT=Date.now()},{capture:true,passive:true}));
+const busy=()=>/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"")||[...document.querySelectorAll("textarea")].some(e=>e.value.trim())||document.getElementById("zoom").style.display==="flex"||!!document.getElementById("gate")||Date.now()-ACT<30000;
+function start(D){
+const WEB=!window.TIF_LOCAL,LOGIN=window.TIF_LOGIN||{},TRY=!!window.TIF_TRY;
+const $=i=>document.getElementById(i);
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const toast=s=>{const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(t._);t._=setTimeout(()=>t.style.display="none",2600)};
+const W={"等你":["var(--acc)","要你看"],"在跑":["var(--run)","在跑"],"等總窗口":["var(--desk)","等電腦那邊做"],"卡住":["var(--stuck)","卡住"],"排隊":["var(--q)","排隊"],"完成":["var(--ok)","完成"]};
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem("tif-simple-"+k)||"null");localStorage.setItem("tif-simple-"+k,JSON.stringify(v))}catch(e){return null}};
+let ME="Tae";if(WEB)ME={tae:"Tae",steven:"Steven"}[LOGIN.a]||"Tae";else{try{ME=localStorage.getItem("tif-simple-me")||"Tae"}catch(e){}}
+function ask(text){
+ if(!WEB){const one={at:new Date().toLocaleString("sv").slice(0,16),who:ME,text},q=LS("outbox")||[];q.push(one);LS("outbox",q);(window.TIF_OUT=window.TIF_OUT||[]).push(one);return Promise.resolve(true)}
+ return rpc("board_ask",{account:LOGIN.a,password:LOGIN.p,ask:text}).then(r=>!!(r&&r.ok),()=>false);
+}
+// 送出後那題標「已送出，等 CEO 收」：鍵＝題目＋現在的狀態，CEO 改了 00_狀態 就自己消失
+let SENT=LS("sent")||{};
+const sk=t=>t.id+"|"+t.state,isSent=t=>t.who==="等你"&&!!SENT[sk(t)];
+function send(t,text,what,btn){
+ if(btn)btn.disabled=true;
+ return ask(text).then(ok=>{if(btn)btn.disabled=false;if(!ok){toast("沒送出去，網路好了再按一次");return false}
+  if(t){SENT[sk(t)]={at:new Date().toLocaleString("sv").slice(5,16),what};const live=new Set(T.map(sk));Object.keys(SENT).forEach(k=>live.has(k)||delete SENT[k]);LS("sent",SENT)}
+  return true});
+}
+const mine=t=>ME==="Tae"?!/^Steven/.test(t.owner):/^Steven/.test(t.owner);
+// 不是題的東西（排程表其他事項、支線）誰的：寫 Steven → Steven；寫一起／兩位 → 兩個人；沒寫 → Tae（同舊首頁 mine）
+const mineO=o=>{const m=(String(o||"").match(/^(Tae|Steven)/)||[])[1];return m?m===ME:/^(一起|兩位)/.test(String(o||""))||ME==="Tae"};
+let T=D.topics;const N=D.names;let M=D.more||{};
+const short=s=>String(s).replace(/（[^）]*）/g,"").trim();
+const needKind=t=>short(t.need).split(/[，、；]/)[0]||"看";
+const ph=t=>`<span class="ph" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mute)">${t.no}</span>`;
+const thumb=t=>t.imgs[0]?`<img src="${t.imgs[0][0]}" alt="" data-no="${t.no}">`:ph(t);
+const dots=t=>`<div class="dots" style="--c:${W[t.who][0]}">${N.map((n,i)=>`<i class="${i<t.stage||t.who==="完成"?"d":i===t.stage?"n":""}"></i>`).join("")}</div>`;
+// 12-21 Tae：影片、輪播分開看（影片發了先結案、只留輪播）；剪片進度條；剪好點進去就看片；輪播圖看得到
+const FC={"已發":"var(--ok)","排好了":"var(--run)","可以發":"var(--acc)","做中":"var(--mute)"};
+const fmtPills=t=>(t.fmt||[]).length?`<span class="fmts">${t.fmt.map(([k,st,w])=>`<span class="fp" style="--c:${FC[st]}">${k}：${st==="已發"?"已發 ✓":esc(st+(w?" "+w:""))}</span>`).join("")}</span>`:"";
+const PV={},PVL={};
+async function pvLoad(pid,n,type,cb){if(PV[pid]!=null||PVL[pid])return;PVL[pid]=1;cb&&cb();try{const parts=[];for(let i=0;i<n;i++){const r=await rpc("board_preview_get",{account:(window.TIF_LOGIN||{}).a,password:(window.TIF_LOGIN||{}).p,pid,n:i});if(!r||!r.ok)throw 0;parts.push(r.data)}
+ const b=atob(parts.join("")),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);PV[pid]=URL.createObjectURL(new Blob([u],{type}))}catch(e){PV[pid]=""}delete PVL[pid];cb&&cb()}
+const carImgs=t=>((D.files||{})[t.id]||[]).filter(e=>e.k==="img"&&/^素材\/(輪播\/)?\d{2}\.(png|jpe?g)$/.test(e.p)).sort((a,b)=>a.p<b.p?-1:1);
+const localSrc=(t,p)=>"../../../../試跑/"+encodeURIComponent(t.id)+"/"+p.split("/").map(encodeURIComponent).join("/");
+function works(t){
+ const c=t.cutp,ims=carImgs(t),L=[];
+ if((t.fmt||[]).length)L.push(`<div style="margin-bottom:6px">${fmtPills(t)}</div>`);
+ const vDone=(t.fmt||[]).some(f=>f[0]==="影片"&&f[1]==="已發");
+ if(c&&vDone)L.push(`<details ${c.pv&&(PV[c.pv.id]||PVL[c.pv.id])?"open":""}><summary class="mute" style="cursor:pointer;padding:4px 0">影片已發，這部分結案（點了看成片）</summary>`);
+ if(c){
+  L.push(`<div><b>剪片 ${c.pct}%</b><span class="pbar big"><i style="width:${c.pct}%"></i></span></div><div class="mute" style="font-size:13px">${c.steps.map(([n,ok])=>(ok?"✓ ":"○ ")+esc(n)).join("　")}</div>`);
+  if(c.vid){const id=c.pv&&c.pv.id,src=WEB?(id&&PV[id]):localSrc(t,c.vid);
+   L.push(src?`<video src="${src}" controls playsinline style="width:100%;max-height:70vh;border-radius:10px;margin-top:8px;background:#000"></video><div class="mute" style="font-size:13px">最新一版：${esc(c.vid.split("/").pop())}（${esc(c.vat)}）</div>`
+    :!c.pv?`<div class="mute">最新一版（${esc(c.vat)}）還在放上看板，1–2 分鐘後會出現</div>`
+    :PV[id]===""?`<div class="mute">影片讀不到，網路好了再重新整理</div>`
+    :`<button class="go" data-pv="${esc(id)}|${c.pv.n}" style="margin-top:8px">${PVL[id]?"讀取中…":"▶ 看剪好的最新一版（"+esc(c.vat)+"）"}</button>`)}
+ }
+ if(c&&vDone)L.push(`</details>`);
+ const a=t.car;
+ if(a){const id=a.pv&&a.pv.id,src=WEB?(id&&PV[id]):localSrc(t,a.vid);
+  L.push(`<div style="margin-top:8px"><b>輪播動畫版</b><span class="mute">（${esc(a.vid.split("/").pop())}，${esc(a.vat)}）</span></div>`+(src?`<video src="${src}" controls playsinline style="width:100%;max-height:70vh;border-radius:10px;margin-top:6px;background:#000"></video>`
+   :!a.pv?`<div class="mute">動畫版還在放上看板，1–2 分鐘後會出現</div>`:PV[id]===""?`<div class="mute">讀不到，網路好了再重新整理</div>`
+   :`<button class="go" data-pv="${esc(id)}|${a.pv.n}" style="margin-top:6px">${PVL[id]?"讀取中…":"▶ 看動畫版（每張接起來）"}</button>`))}
+ if(ims.length){
+  L.push(`<div style="margin-top:8px"><b>輪播 ${ims.length} 張${a?"（靜態備用圖）":""}</b></div>`+(WEB&&!t._openImgs?`<button class="ghost" data-imgs>看輪播圖</button>`:
+   `<div class="imgs">${ims.map(e=>{const u=WEB?(e.pv&&PV[e.pv.id]):localSrc(t,e.p);return u?`<figure><img src="${u}" alt="">${esc(e.p.split("/").pop())}</figure>`:`<figure class="mute">${!e.pv?"還在放上看板":PV[e.pv.id]===""?"讀不到":"讀取中…"}</figure>`}).join("")}</div>`));
+ }
+ return L.length?`<div class="card">${L.join("")}</div>`:"";
+}
+function bindWorks(V,t){
+ const again=()=>{if(decodeURIComponent(location.hash).includes(t.id)){const y=scrollY;one(t.id);scrollTo(0,y)}};
+ V.querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.pv.split("|");pvLoad(id,+n,"video/mp4",again)});
+ [t.car,t.cutp].forEach(c=>{if(WEB&&c&&c.pv&&PV[c.pv.id]==null&&!PVL[c.pv.id])pvLoad(c.pv.id,c.pv.n,"video/mp4",again)});
+ V.querySelectorAll("[data-imgs]").forEach(b=>b.onclick=()=>{t._openImgs=1;carImgs(t).filter(e=>e.pv).forEach(e=>pvLoad(e.pv.id,e.pv.n,/png$/.test(e.p)?"image/png":"image/jpeg",again));again()});
+}
+const item=t=>`<button class="it" data-go="${t.id}">${thumb(t)}<span style="flex:1"><span class="t">${t.no}. ${esc(t.title)}</span><br><span class="s">${esc(t.type)}・${N[t.stage]}・${esc(isSent(t)?"已送出，等 CEO 收":t.who==="等你"?"要你："+short(t.need):t.who==="在跑"?t.now+" 在做":t.who==="等總窗口"?"電腦那邊要做："+short(t.desk[0]||"").slice(0,24):t.who==="排隊"?"等位子":short(t.state).slice(0,28))}</span>${fmtPills(t)}${openQ(t)?`<span class="fp" style="--c:var(--acc)">CEO 問你</span>`:""}${t.unrep?`<span class="fp" style="--c:var(--stuck)">有新東西沒回報</span>`:""}${t.cutp&&t.cutp.draft?`<span class="fp" style="--c:var(--stuck)">草剪</span>`:""}${t.cutp&&t.cutp.pct<100&&t.stage===4?`<span class="pbar"><i style="width:${t.cutp.pct}%"></i></span><span class="s">剪片 ${t.cutp.pct}%</span>`:""}${dots(t)}</span></button>`;
+// 題號一律「號碼. 標題」（Tae 12-18）；CEO 寫的字裡的 T0010_xxx 換成「第 10 題」，拿掉 .md（照 測試版/模板.html plainStr）
+const nm=id=>{const t=T.find(x=>x.id===id);const s=(t&&t.title)||(M.names||{})[id]||(((M.schedule||{}).rows||[]).find(r=>r.id===id)||{}).title||"";return !s||/^T\d{4}_/.test(s)?"還沒取名":s.replace(/^T\d{4}_/,"")};
+const tidy=(s,n=18)=>{s=String(s).replace(/（[^）]*）|\([^)]*\)/g,"").replace(/\s+/g," ").trim();return s.length>n?s.slice(0,n)+"…":s};
+const lab=id=>/^T\d{4}_/.test(id)?`${+id.slice(1,5)}. ${tidy(nm(id))}`:id==="CEO"?"CEO":String(id);
+const pl=v=>String(v??"").replace(/`|\*\*/g,"").replace(/(^|[^\w\/\-.:])T(\d{4})(?:_[A-Za-z0-9-]+)?(?![\w\/.\-:])/g,(m,a,n)=>`${a}第 ${+n} 題`).replace(/(^|[\s（「：:，、(])([^\s\/（「`]+)\.md(?![\w\/.])/g,"$1$2");
+const copyTxt=(txt,b)=>{const ok=()=>{b.textContent="複製好了"},bad=()=>{b.textContent="請長按文字複製"};
+ const fb=()=>{const x=document.createElement("textarea");x.value=txt;x.setAttribute("readonly","");x.style.cssText="position:fixed;opacity:0;top:0";document.body.appendChild(x);x.select();let r=false;try{r=document.execCommand("copy")}catch(e){}x.remove();r?ok():bad()};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,fb);else fb()};
+let QUEUE=[];
+
+/* ---------- 現在頁（12-21 總窗口：太長又變雜）：最上面一定是總結卡；下面兩行入口「今天要發」「今天的新題」平常收著，點了才展開；
+   要你看的全部一行一件，點那行才出按鈕和回答框 ---------- */
+const OPENB={},RT=new Set(),XO=new Set();
+const xrow=(key,title,sub,body,extra)=>`<div class="xr${XO.has(key)?" on":""}"><button class="xh" data-xo="${esc(key)}"><span style="flex:1"><span class="t">${title}</span>${sub?`<span class="s">${sub}</span>`:""}</span><span class="ar">${XO.has(key)?"▴":"›"}</span></button>${extra||""}${XO.has(key)?`<div class="xb">${body}</div>`:""}</div>`;
+const entry=(k,label,body)=>`<div class="ent${OPENB[k]?" on":""}"><button class="eh" data-ent="${k}"><b>${label}</b><span class="ar">${OPENB[k]?"▴ 收起":"›"}</span></button>${OPENB[k]?`<div class="eb">${body}</div>`:""}</div>`;
+
+/* 今天要發（舊首頁「要發的」，Tae 12-18、12-20）：一題一行＋一句狀態，點那行才出下載、複製、我排好了 */
+const RDONE=LS("rdone")||{};
+const dv=id=>`https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+const car_=/輪播/;
+function readyList(){
+ const when=(id,kind)=>{const rs=((M.schedule||{}).rows||[]).filter(r=>r.id===id),n=((rs.find(r=>r.post)||rs[0])||{}).postNote||"";return n.includes(kind)||(kind==="影片"&&!/輪播/.test(n))?n:""};   // 排程表的發文日預設是影片的；輪播要寫「輪播」才算（研發主管 12-20）
+ return (M.ready||[]).map(t=>{
+  const r=t.ready,v=(r.videos||[])[0],im=r.imgs||[],miss=r.miss||[],post=t.post||{},got=r.posted||{};
+  const cov=im.find(x=>/^封面/.test(x.name)),th=im.find(x=>/^縮圖/.test(x.name)),car=im.filter(x=>/^輪播_/.test(x.name)),pics=car.filter(x=>!x.anim).length,anim=car.filter(x=>x.anim).length;
+  const pv=Object.keys(post).filter(k=>!car_.test(k)),pc=Object.keys(post).filter(k=>car_.test(k));
+  const cp=k=>`<button class="pb" data-copy="${esc(t.id)}|${esc(k)}">複製${esc(k.replace("版",""))}文案</button>`;
+  const K=[["影片",v||pv.length,[v?`<a class="pb" href="${dv(v.id)}" target="_blank" rel="noopener">下載影片（${esc(v.name)}）</a>`:"",cov?`<a class="pb" href="${dv(cov.id)}" target="_blank" rel="noopener">下載 IG／TikTok 封面（直）</a>`:"",th?`<a class="pb" href="${dv(th.id)}" target="_blank" rel="noopener">下載 YouTube 縮圖（橫）</a>`:"",...pv.map(cp)],miss.filter(([x,,s])=>s==="both"||!car_.test(x))],
+   ["輪播",car.length||pc.length,[car.length&&r.folder?`<a class="pb" href="https://drive.google.com/drive/folders/${encodeURIComponent(r.folder)}" target="_blank" rel="noopener">輪播圖 ${pics} 張${anim?`＋動畫 ${anim} 支`:""}（Drive 資料夾）</a>`:"",...pc.map(cp)],miss.filter(([x,,s])=>s==="both"||car_.test(x))]]
+   .filter(([kind,has])=>has&&!(r.logged||[]).includes(kind)).map(([kind,,btns,mi])=>{const key="rd-"+t.id+"-"+kind;   // 發文紀錄寫了這一種＝發完了，不列
+    return {kind,btns,mi,key,w:when(t.id,kind),got:got[kind],rd:RDONE[key],todo:!got[kind]}});
+  return {t,r,im,K};
+ }).filter(x=>x.K.length);
+}
+const nReady=()=>readyList().reduce((a,x)=>a+x.K.filter(k=>k.todo&&!k.rd).length,0);
+const TODAYMD=(()=>{const d=new Date();return (d.getMonth()+1)+"/"+d.getDate()})();
+const dayFor=(w,kind)=>{w=String(w||"");const m=w.match(new RegExp(kind+"[^；。]*?(\\d{1,2}/\\d{1,2})"))||w.match(/(\d{1,2}\/\d{1,2})/);return m?m[1]:""};
+const dayOf=(id,k)=>{const f=((T.find(x=>x.id===id)||{}).fmt||[]).find(x=>x[0]===k.kind);return dayFor(k.w,k.kind)||(f&&f[2]?dayFor(f[2],""):"")};
+const todayKinds=()=>{const c={};readyList().forEach(x=>x.K.filter(k=>k.todo&&!k.rd&&dayOf(x.t.id,k)===TODAYMD).forEach(k=>c[k.kind]=(c[k.kind]||0)+1));return c};
+const readyLabel=()=>{const c=todayKinds(),n=Object.values(c).reduce((a,b)=>a+b,0),all=nReady();return `今天要發 ${n} 則${n?`（${Object.entries(c).map(([k,v])=>k+" "+v).join("、")}）`:""}${all-n?`・之後的 ${all-n} 則收起來`:""}`};
+function readyBody(){
+ const row=({t,r,im,K})=>{
+  const say=K.map(k=>{const d=dayOf(t.id,k);return k.kind+(d?" "+(d===TODAYMD?"今天":d)+" ":"")+(k.got?"已發":k.rd?`你按了${k.rd}`:k.mi.length?`缺 ${k.mi.length} 樣`:"可以發")}).join("・");
+  const lines=K.map(k=>{
+   const st=k.got?`<div class="okt">IG 上發了（${esc(k.got.at)}）<a class="lnk" href="${esc(k.got.url)}" target="_blank" rel="noopener">看貼文</a></div>`
+    :k.rd?`<div class="okt">你按了：${esc(k.rd)}</div><div class="mute" style="font-size:13px">CEO 改狀態；IG 發出去後這裡會自動標發了</div>`
+    :k.mi.length?`<div class="warn"><b>還缺 ${k.mi.length} 樣</b><ul>${k.mi.map(([x,who])=>`<li>${esc(pl(x))}<span class="mute">｜${esc(who)}</span></li>`).join("")}</ul></div>`
+    :`<div class="okt">東西都齊了，可以發</div>`;
+   const done=k.got||k.rd?"":`<button class="pb dk" data-rdone="${esc(t.id)}|${k.kind}|排好了" data-when="${esc(k.w)}">我排好了${k.w?`（${esc((x=>x.length>30?x.slice(0,30)+"…":x)(k.w.replace(/\*/g,"").trim()))}）`:""}</button><button class="pb" data-rdone="${esc(t.id)}|${k.kind}|已經發了">已經發了</button>`;
+   return `<div class="kl" style="--c:${k.kind==="影片"?"var(--run)":"var(--desk)"}"><b>發${k.kind}</b>${st}<div class="pills">${k.btns.filter(Boolean).join("")}${done}</div></div>`}).join("");
+  // ManyChat 7 格＋送的那份網址（CEO 派工單 12-20）：影片、輪播同一個關鍵字、送同一份
+  const g=r.gift||{},mc=r.mc||[],gOK=g.code===200;
+  const mcBox=`<details class="more"${mc.length?"":" open"}><summary>送的那份網址${g.url?(gOK?"（打得開）":`<b style="color:var(--stuck)">（打不開：${esc(String(g.code||"連不上"))}）</b>`):`<b style="color:var(--stuck)">（還沒有）</b>`}・ManyChat ${mc.length}／7 格${mc.length<7?`<b style="color:var(--stuck)">（缺）</b>`:""}</summary>
+   ${g.url?`<pre class="cp">${esc(g.url)}</pre><div class="pills"><button class="pb" data-mc="${esc(t.id)}|url">複製網址</button><a class="pb" href="${esc(g.url)}" target="_blank" rel="noopener">打開</a></div>`:""}
+   ${mc.map(([h,x],i)=>`<div style="border-top:1px solid var(--line);padding:8px 0;margin-top:8px"><div class="rth"><b style="font-size:14px">【${esc(h)}】</b><button class="pb" data-mc="${esc(t.id)}|${i}">複製</button></div><pre class="cp">${esc(x)}</pre></div>`).join("")||`<div class="mute" style="font-size:13px">還沒有 ManyChat 設定：寫手寫進 發文文案、排程員放進 待發/ManyChat設定.txt</div>`}</details>`;
+  const tt=T.find(x=>x.id===t.id),ca=tt&&tt.car,cid=ca&&ca.pv&&ca.pv.id;
+  if(ca&&RT.has(t.id)&&WEB&&cid&&PV[cid]==null&&!PVL[cid])setTimeout(()=>pvLoad(cid,ca.pv.n,"video/mp4",redraw),0);
+  const carV=!ca?"":`<div class="kl" style="--c:var(--desk)"><b>輪播動畫（每張接起來看）</b>${(WEB?(cid&&PV[cid]):localSrc(tt,ca.vid))?`<video src="${WEB?PV[cid]:localSrc(tt,ca.vid)}" controls playsinline muted style="width:100%;max-height:70vh;border-radius:10px;margin-top:6px;background:#000"></video>`:`<div class="mute">${!ca.pv?"還在放上看板，1–2 分鐘後出現":PV[cid]===""?"讀不到，重新整理":"讀取中…"}</div>`}</div>`;
+  const body=`${carV}${T.some(x=>x.id===t.id)?`<button class="lnk" data-go="${esc(t.id)}">打開這題 ›</button>`:""}${lines}${mcBox}${(r.local||0)>im.length?`<div class="mute" style="font-size:13px">封面、輪播圖正在放進 Drive（${r.local-im.length} 個，幾分鐘內好）</div>`:""}`;
+  return `<div class="xr${RT.has(t.id)?" on":""}"><button class="xh" data-rt="${esc(t.id)}"><span style="flex:1"><span class="t">${esc(lab(t.id))}</span><span class="s">${esc(say)}</span></span><span class="ar">${RT.has(t.id)?"▴":"›"}</span></button>${RT.has(t.id)?`<div class="xb">${body}</div>`:""}</div>`;
+ };
+ // Tae 12-21：今天要發的才攤開；按了排好／已發的收起來；之後的日子收起來
+ const RL=readyList(),pick=f=>RL.map(x=>({...x,K:x.K.filter(k=>f(k,x.t.id))})).filter(x=>x.K.length),open=k=>k.todo&&!k.rd;
+ const td=pick((k,id)=>open(k)&&dayOf(id,k)===TODAYMD),nd=pick((k,id)=>open(k)&&!dayOf(id,k)),lt=pick((k,id)=>open(k)&&dayOf(id,k)&&dayOf(id,k)!==TODAYMD),dn=pick(k=>!open(k));
+ const cnt=L=>L.reduce((a,x)=>a+x.K.length,0);
+ return (td.length?td.map(row).join(""):`<div class="mute" style="padding:8px 0">今天沒有要發的</div>`)
+  +(nd.length?`<div class="g">還沒排日子（${cnt(nd)}）</div>${nd.map(row).join("")}`:"")
+  +(lt.length?`<details class="more"><summary class="g" style="cursor:pointer">之後排好日子的（${cnt(lt)}）</summary>${lt.map(row).join("")}</details>`:"")
+  +(dn.length?`<details class="more"><summary class="g" style="cursor:pointer">你按了排好／已發的（${cnt(dn)}），不用再管</summary>${dn.map(row).join("")}</details>`:"")
+  +(()=>{const c=todayKinds(),over=Object.entries(c).filter(([,v])=>v>1);return over.length?`<div class="warn"><b>今天${over.map(([k,v])=>k+" "+v+" 則").join("、")}：一天最多一支影片、一篇輪播，請 CEO 往後排</b></div>`:""})()+`<div class="mute" style="font-size:13px;margin-top:6px">影片、輪播各算一則；IG 上發了的不算。點一題才出下載、複製、我排好了。</div>`;
+}
+
+/* 今天的新題（舊首頁選題那套：每天的急件＋每天的新題，送【選題回覆】）：一則一行，右邊小的要做／不要 */
+const PICK=LS("pick")||{},PSEEN=new Set(LS("pickseen")||[]),PST={},UVID={};
+const pickDone=i=>(i.opened||[]).length||Object.keys(i.picks||{}).length||PICK[i.no];
+const LOADN=()=>((M.load||{}).ids||[]).length,LOADCAP=()=>(M.load||{}).cap||7;
+function pickSteps(i){
+ const no=i.no,angles=i.angles||[],st=PST[no]||{},b=(f,v,t2)=>`<button class="op${st[f]===v?" on":""}" data-ps="${esc(no)}|${f}|${esc(v)}"><b>${esc(t2||v)}</b></button>`;
+ let h=`<div class="sub2">做什麼？</div><div class="ops">${b("what","只做輪播")}${b("what","只拍影片")}${b("what","兩個都做")}</div>`;
+ const vid=/影片|兩個/.test(st.what||"");
+ if(vid)h+=`<div class="sub2">影片誰拍？</div><div class="ops">${b("who","Tae 拍")}${b("who","一起拍")}${b("who","Steven 拍")}</div>`;
+ if(vid&&angles.length>1)h+=`<div class="sub2">影片拍哪一種？</div><div class="ops col">${angles.map(a=>b("ang",a.type,`${a.type}：${a.title}`)).join("")}</div>`;
+ const ok=st.what==="只做輪播"||(vid&&st.who&&(angles.length<2||st.ang));
+ return h+`<div class="pills">${ok?`<button class="pb dk" data-ps="${esc(no)}|ok|">確定</button>`:""}<button class="pb" data-ps="${esc(no)}|redo|">收回</button></div>`;
+}
+const pickTodo=()=>((M.picks||{}).items||[]).filter(i=>!pickDone(i)).sort((a,b)=>(b.new?1:0)-(a.new?1:0)||(a.order||99)-(b.order||99));
+const urgLeft=()=>{const U=M.urgent||{};return (U.items||[]).filter(u=>!PICK["U"+U.date+u.no])};
+function picksLabel(){const todo=pickTodo(),nw=todo.filter(i=>i.new).length,ul=urgLeft().length;
+ return (todo.length?(nw?`今天的新題 ${nw} 則${todo.length-nw?`（之前沒按 ${todo.length-nw}）`:""}`:`還沒按的題 ${todo.length} 則`):"今天的新題")+(ul?`・急件 ${ul}`:"")}
+function picksBody(){
+ const U=M.urgent||{},items=(M.picks||{}).items||[],todo=pickTodo(),gone=items.filter(i=>pickDone(i)&&!PSEEN.has(String(i.no))),full=LOADN()>=LOADCAP();
+ const sm=(no,a,b)=>`<span class="sm"><button class="pb dk" data-ps="${esc(no)}|${a}">要做</button><button class="pb" data-ps="${esc(no)}|${b}">不要</button></span>`;
+ const urg=urgLeft().map(u=>{const no="U"+U.date+u.no,v=UVID[no],k="u-"+no;
+  return `<div class="xr${XO.has(k)?" on":""}"><div class="pr"><button class="xh" data-xo="${esc(k)}"><span style="flex:1"><span class="t"><b class="new">急</b> ${esc(u.title)}</span><span class="s">時事有期限・點開看為什麼急</span></span></button><span class="sm"><button class="pb dk" data-ups="${esc(no)}|做輪播">做輪播</button><button class="pb" data-ups="${esc(no)}|不做">不做</button></span></div>
+   ${XO.has(k)?`<div class="xb"><div class="kv3"><b>為什麼急</b>${esc(u.why)}</div><div class="kv3"><b>研究員建議</b>${esc(u.how)}</div><button class="lnk" data-uvid="${esc(no)}">${v!=null?"▾ ":""}也想拍影片</button>${v!=null?`<div class="sub2">影片比輪播多給觀眾什麼？（沒填不能加）</div><textarea data-uvt="${esc(no)}">${esc(v)}</textarea><button class="go" data-ups="${esc(no)}|輪播＋加做影片">輪播先做，再加做影片</button>`:""}</div>`:""}</div>`}).join("");
+ const row=i=>{const no=i.no,k="p-"+no,st=PST[no]||{},vid=(i.angles||[]).find(a=>a.first)||(i.angles||[])[0],other=(i.picks||{})["Steven"],open=XO.has(k)||st.go==="要做";
+  return `<div class="xr${open?" on":""}"><div class="pr"><button class="xh" data-xo="${esc(k)}"><span style="flex:1"><span class="t">${esc(i.short||"")}｜${esc(i.title)}</span><span class="s">${i.new?"今天新的":`${esc(String(i.day||"").slice(5).replace("-","/"))} 找的`}・${i.until==="長青"?"不會過期":i.left<=1?`${i.left<=0?"今天":"明天"}過期`:`還能放 ${esc(i.left)} 天`}</span></span></button>${st.go==="要做"?"":sm(no,"go|要做","no|")}</div>
+   ${open?`<div class="xb">${vid?`<div class="kv3"><b>影片會叫</b>「${esc(vid.title)}」（${esc(vid.type)}）</div>`:""}<div class="kv3"><b>給誰</b>${esc(i.forWho)}</div><div class="kv3"><b>他的困擾</b>${esc(i.pain)}</div><div class="kv3"><b>為什麼現在</b>${esc(i.why)}</div><div class="kv3"><b>我們會測</b>${esc(i.test)}</div>${other?`<div class="mute" style="font-size:13px">Steven 按了：${esc(typeof other==="string"?other:other.say||"")}</div>`:""}${st.go==="要做"?pickSteps(i):""}</div>`:""}</div>`};
+ const what=i=>{const o=i.opened||[],no2=PICK[i.no]==="不要"||Object.values(i.picks||{}).some(p=>p&&p.say==="不要");return no2?"不做":o.length?o.map(x=>`${esc(lab(x.id))}（${esc(x.type)}${x.wait?"，候補：在做的題滿了，空出位子就開工":"，開題了"}）`).join("、"):PICK[i.no]?`你按了「${esc(PICK[i.no])}」，1 分鐘內開題`:"送出了，1 分鐘內開題"};
+ return `<div class="mute" style="font-size:13px;margin-bottom:4px">一個人按就算，不用等另一位。在做的題 ${LOADN()}／${LOADCAP()}${full?"，滿了，新選的先進候補":`，還能開 ${LOADCAP()-LOADN()} 則`}</div>${urg}${todo.map(row).join("")}
+  ${gone.length?`<details class="more"><summary>選過的 ${gone.length} 則：已經送出去做了</summary><ul style="margin:4px 0;padding-left:18px;font-size:14px">${gone.map(i=>`<li style="margin:4px 0">${esc(i.short||"")}｜${esc(i.title)} → ${what(i)}</li>`).join("")}</ul><button class="pb" data-pseen="*">全部看過，收起來</button></details>`:""}`;
+}
+
+/* 要你看的其他事（CEO 問你的、排程員今天那一頁、排今天的其他事項、投廣要決定、支線等你）：一行一件，點那行才出按鈕和回答框 */
+const ANS=LS("ans")||{};const OPENF=new Set();
+function extras(){
+ const out=[],td=new Date(),md=`${td.getMonth()+1}/${td.getDate()}`;
+ const A=(M.asks||[]).filter(a=>a.to===ME&&!ANS[a.k+"|"+a.at]);
+ if(A.length)out.push(["要你回答 CEO",A.length,A.map(a=>xrow("a-"+a.k+"|"+a.at,esc(pl(a.q)),`CEO 問・${esc(a.k==="CEO"?"不分題":lab(a.k))}`,
+  `${a.say&&a.say.length>a.q.length+4?`<div class="mute" style="font-size:14px">CEO 整段原話：${esc(pl(a.say))}</div>`:""}${T.some(x=>x.id===a.k)?`<button class="lnk" data-go="${esc(a.k)}">看這題 ›</button>`:""}
+  <textarea data-qta="${esc(a.k)}" placeholder="直接在這裡回答（可以用講的）"></textarea><button class="go" data-qsend="${esc(a.k)}|${esc(a.at)}">回答</button>`)).join(""),1]);   // 第 4 格＝排在題目前面
+ const Dy=M.daily;
+ if(Dy&&(Dy.do||[]).length){const nm2=p=>p.split("/").pop().replace(/^\d{4}-\d{2}-\d{2}_?/,"").replace(".md","")||"那一頁";
+  out.push(["排程員排今天的",Dy.do.length,Dy.do.map((x,i)=>xrow("d-"+i,`${"①②③④⑤⑥⑦⑧⑨"[i]||""} ${esc(pl(x.what))}`,esc(Dy.head||""),
+   `${(x.more||[]).map(m=>`<div class="mute" style="font-size:14px">${esc(pl(m))}</div>`).join("")}<div class="pills">${(x.files||[]).map(p=>`<button class="pb" data-dfile="${esc(p)}">${OPENF.has(p)?"收起":"看"+esc(nm2(p))}</button>`).join("")}${/^拍(?!前)/.test(x.what)?`<button class="pb dk" data-dsay="今天拍的素材進了（${esc(x.what)}）">拍好了，素材進了</button>`:""}</div>
+   ${(x.files||[]).filter(p=>OPENF.has(p)).map(p=>`<pre class="cp" style="max-height:60vh;overflow:auto">${esc((Dy.files||{})[p]||"讀不到")}</pre>`).join("")}`)).join("")
+   +((Dy.miss||[]).length?xrow("d-miss",`3 天內要發、還缺的 ${Dy.miss.length} 件`,"",`<ul style="margin:4px 0;padding-left:18px;font-size:14px">${Dy.miss.map(m=>`<li>${esc(pl(m))}</li>`).join("")}</ul>`):"")]);}
+ const O=((M.schedule||{}).other||[]).filter(o=>o.date===md&&mineO(o.who));
+ if(O.length)out.push(["排今天的其他事項",O.length,O.map((o,i)=>`<div class="xr"><div class="xh" style="cursor:default"><span style="flex:1"><span class="t">${esc(o.what)}</span><span class="s">${esc(o.who)}${o.note?"｜"+esc(o.note):""}</span></span></div></div>`).join("")]);
+ const ad=M.ads;if(ad&&(ad.decide||[]).length)out.push(["19+1 投廣要決定",1,`<div class="xr"><button class="xh" data-goperf="ad"><span style="flex:1"><span class="t">${ad.decide.map(esc).join("；")}</span><span class="s">${esc(ad.updated)} 的數字・點了看投廣</span></span><span class="ar">›</span></button></div>`]);
+ const B=(M.branches||[]).filter(b=>!(/暫停/.test(b.now)||!/兩位|Tae|Steven/.test(b.wait)||/都說可以/.test(b.wait)||(ME==="Steven"&&!/Steven/.test(b.wait))));
+ if(B.length)out.push(["支線等你們",B.length,B.map(b=>xrow("b-"+b.name,esc(pl(b.wait)),`支線・${esc(b.name)}`,`<button class="pb" data-brask="${esc(b.name)}">到交辦跟 CEO 說</button>`)).join("")]);
+ return out;
+}
+// 12-21 Tae：交辦後要看得到做到哪、誰在做、預計幾點好（總帳 工單）
+const JOBS=()=>(M.jobs||[]),hm=x=>(x||"").slice(11,16);
+const jobLine=j=>j.state==="在做"?(j.eta?(j.late?`<b style="color:var(--stuck)">晚了</b>，原本 ${hm(j.eta)} 好`:`預計 <b>${hm(j.eta)}</b> 好`):"做中，沒寫預計"):j.state==="等接"?`等 CEO 接（${hm(j.at)} 講的）`:`排隊第 ${j.n}`;
+const jobName=j=>{const t=T.find(x=>x.id===j.id);return t?`${t.no}. ${t.title}`:(j.id==="不分題"?"CEO 那間":(N[j.id]||j.id))};
+function busyCard(){
+ const J=JOBS().filter(j=>j.state!=="排隊"||j.who==="Tae"||j.who==="Steven");if(!J.length)return "";
+ const row=j=>{const t=T.find(x=>x.id===j.id);const b=`<span style="flex:1"><span class="t">${esc(j.role)}｜${esc(jobName(j))}</span><span class="s">${jobLine(j)}${j.say?"・"+esc(j.say):""}</span></span>`;return t?`<button class="it" data-go="${t.id}">${b}<span class="ar">›</span></button>`:`<div class="it">${b}</div>`};
+ return `<div class="g">電腦正在做（${J.length}）</div>${J.map(row).join("")}`;
+}
+const parked=t=>(t.fmt||[]).length&&t.fmt.every(f=>f[1]==="已發"||f[1]==="排好了")&&!openQ(t);
+const parkedCard=()=>{const P=T.filter(mine).filter(parked);return P.length?`<details class="more"><summary class="g" style="cursor:pointer">排好待發、已發結案（${P.length}）・不用你做</summary>${P.map(item).join("")}</details>`:""};
+function now(){
+ const mineT=T.filter(mine).filter(t=>!parked(t)),cnt=k=>mineT.filter(t=>t.who===k).length,all=mineT.length||1;
+ const asked=mineT.filter(t=>t.who!=="等你"&&openQ(t));
+ const you=mineT.filter(t=>t.who==="等你"&&!isSent(t)),gone=mineT.filter(isSent);
+ const groups={};you.forEach(t=>(groups[needKind(t)]=groups[needKind(t)]||[]).push(t));
+ const gs=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length);
+ const top=gs[0],X=extras(),n=you.length+X.reduce((a,x)=>a+x[1],0);
+ const nr=nReady(),np=ME==="Tae"?pickTodo().length+urgLeft().length:0;
+ $("v-now").innerHTML=`<h1>現在</h1>
+ <div class="card"><div class="big">${n?`<em>${n} 件</em>在等你`:"沒有等你的事"}${top?`，最多是「${esc(top[0])}」${top[1].length} 題`:""}</div>
+ <div class="flow">${["等你","在跑","等總窗口","卡住","排隊","完成"].map(k=>`<i style="width:${cnt(k)/all*100}%;background:${W[k][0]}"></i>`).join("")}</div>
+ <div class="legend">${["等你","在跑","等總窗口","卡住","排隊"].map(k=>`<span style="--c:${W[k][0]}">${W[k][1]} ${cnt(k)}</span>`).join("")}</div>
+ ${top&&top[1].length>1?`<button class="go" data-run="${esc(top[0])}">一題一題看完「${esc(top[0])}」（${top[1].length} 題）</button>`:""}</div>
+ ${asked.length?`<div class="g">CEO 問你（${asked.length}）</div>${asked.map(item).join("")}`:""}
+ ${busyCard()}
+ ${nr?entry("ready",readyLabel(),OPENB.ready?readyBody():""):""}
+ ${np?entry("picks",picksLabel(),OPENB.picks?picksBody():""):""}
+ ${X.filter(x=>x[3]).map(([g,k,h])=>`<div class="g">${g}（${k}）</div>${h}`).join("")}
+ ${gs.map(([k,ts])=>`<div class="g">要你${esc(k)}（${ts.length}）</div>${ts.map(item).join("")}`).join("")}
+ ${X.filter(x=>!x[3]).map(([g,k,h])=>`<div class="g">${g}（${k}）</div>${h}`).join("")}
+ ${gone.length?`<div class="g">已送出，等 CEO 收（${gone.length}）</div>${gone.map(item).join("")}`:""}
+ ${cnt("等總窗口")?`<div class="g">電腦那邊要做的（${cnt("等總窗口")}）<span style="font-weight:400">：背景不准下載、剪片、開瀏覽器，要開著電腦的那邊做</span></div>${mineT.filter(t=>t.who==="等總窗口").map(item).join("")}`:""}
+ ${cnt("卡住")?`<div class="g">卡住（${cnt("卡住")}）</div>${mineT.filter(t=>t.who==="卡住").map(item).join("")}`:""}
+ ${parkedCard()}`;
+ bindGo($("v-now"));
+ $("v-now").querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>{QUEUE=groups[b.dataset.run].map(t=>t.id);location.hash="c-"+QUEUE[0]});
+ return n;
+}
+let F="全部";
+function list(){
+ const fs=["全部","等你","在跑","等總窗口","卡住","排隊","完成"],ts=T.filter(mine).filter(t=>!parked(t)).filter(t=>F==="全部"?t.who!=="完成":t.who===F);
+ $("v-list").innerHTML=`<h1>案件</h1><div class="mute">每題 6 段：${N.join("→")}。點進去只展開現在那段。</div>
+ <div class="chips" style="margin:10px 0">${fs.map(f=>`<button class="${f===F?"on":""}" data-f="${f}">${f==="全部"?"全部在做的":W[f][1]} ${f==="全部"?T.filter(mine).filter(t=>t.who!=="完成").length:T.filter(mine).filter(t=>t.who===f).length}</button>`).join("")}</div>
+ ${ts.map(item).join("")||`<div class="mute">沒有</div>`}${parkedCard()}`;
+ $("v-list").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{F=b.dataset.f;list()});
+ bindGo($("v-list"));
+}
+function seg(t,i){
+ const s=t.stages[i],cur=i===t.stage&&t.who!=="完成",done=i<t.stage||t.who==="完成",cls=cur?"cur":done?"done":"fut";
+ const sub=s.skip?"這題跳過":cur?W[t.who][1]:done?(s.file||"做完了"):"還沒到";
+ let inner="";
+ if(cur||done){
+  inner+=`<div class="mute">${esc(D.says[i])}${s.file?`｜成品：${esc(s.file)}`:""}</div>`;
+  const isAsk=k=>/要兩位決定|要你們決定/.test(k),pri=k=>{const r=["大方向","看完會做到","結論","重點 1","重點 2","重點 3","官方說了什麼","他要做什麼"].findIndex(x=>k.includes(x));return r<0?99:r};
+  const hi=v=>{v=v.length>110?v.slice(0,110)+"…":v;const m=v.match(/^(.{4,34}?)([，；（(]|$)/);const h=m?m[1]:"";return (h?`<strong>${esc(h)}</strong>`:"")+esc(v.slice(h.length)).replace(/(「[^」]{1,20}」|\d[\d,.]*\s?(倍|秒|分鐘|天|則|張|支|點|%|萬|千))/g,"<strong>$1</strong>")};
+  const kv=([k,v])=>`<div class="kv">${k?`<b>${esc(k)}</b>`:""}${hi(v)}</div>`;
+  const rest=s.top.filter(x=>!isAsk(x[0])),main=[...rest].sort((a,b)=>pri(a[0])-pri(b[0])).slice(0,cur?5:3),more=rest.filter(x=>!main.includes(x));
+  inner+=main.map(kv).join("")+(more.length?`<details><summary class="mute" style="cursor:pointer;padding:4px 0">看其他 ${more.length} 行</summary>${more.map(kv).join("")}</details>`:"");
+  const ask=s.top.find(x=>isAsk(x[0])&&!/^沒有/.test(x[1]));
+  if(cur&&t.imgs.length)inner+=`<div class="imgs">${t.imgs.map(([u,n])=>`<figure><img src="${u}" alt="">${esc(n)}</figure>`).join("")}</div>`;
+  if(false)inner+=`<div class="you"><b>要你：${esc(short(t.need))}</b>${ask?`<div style="margin-top:4px">還要你決定：${esc(ask[1].length>160?ask[1].slice(0,160)+"…":ask[1])}</div>`:""}${isSent(t)?`<div class="sent">已送出「${esc(SENT[sk(t)].what)}」，等 CEO 收（${esc(SENT[sk(t)].at)}）</div>`:`<div class="two" style="margin-top:8px"><button class="go" data-ok>可以，往下做</button><button class="ghost" data-no>要改</button></div><textarea data-fix hidden placeholder="改哪裡、為什麼（可以用講的）"></textarea><button class="go" data-fixgo hidden>送出要改的</button>`}</div>`;
+  if(cur&&t.who==="在跑")inner+=`<div class="you" style="background:color-mix(in srgb,var(--run) 10%,transparent)"><b style="color:var(--run)">${esc(t.now)} 在做</b><div class="mute">${esc(short(t.state))}</div></div>`;
+  if(cur&&t.who==="等總窗口")inner+=`<div class="you" style="background:color-mix(in srgb,var(--desk) 10%,transparent)"><b style="color:var(--desk)">要開著電腦的那邊做</b>${t.desk.map(x=>`<div class="mute">・${esc(x.slice(0,120))}</div>`).join("")}</div>`;
+  if(cur&&(t.who==="卡住"||t.who==="排隊"))inner+=`<div class="you" style="background:var(--line)"><b style="color:inherit">${esc(W[t.who][1])}</b><div class="mute">${esc(t.state)}</div></div>`;
+  inner+=`<details><summary class="mute" style="cursor:pointer;padding:6px 0">這段的每一步（${s.steps.length}）</summary><ul class="steps">${s.steps.map(r=>`<li>#${r[0]} ${esc(r[1])}：${esc(r[2])}</li>`).join("")}</ul></details>`;
+ }else inner=`<div class="mute">${esc(D.says[i])}</div>`;
+ return `<details class="seg ${cls}" ${cur?"open":""} style="--c:${W[t.who][0]}"><summary><b>${i+1}. ${N[i]}</b><small>${esc(sub)}</small></summary><div class="in">${inner}</div></details>`;
+}
+function moving(t){
+ if(t.who==="完成")return "";
+ const J=JOBS().filter(j=>j.id===t.id),L=[];
+ if(t.now)L.push(`<div><b>#${t.row} ${esc(t.now)}</b>：${esc(short(t.state))}</div>`);
+ (t.also||[]).forEach(r=>L.push(`<div class="mute">同時：#${r[0]} ${esc(r[1])}：${esc(r[2])}</div>`));
+ J.forEach(j=>L.push(`<div>${esc(j.role)} ${jobLine(j)}${j.say?`<span class="mute">・${esc(j.say)}</span>`:""}</div>`));
+ return `<div class="you" style="background:color-mix(in srgb,${W[t.who][0]} 10%,transparent)"><b style="color:${W[t.who][0]}">現在做到第 ${t.row||"?"} 步（共 ${t.rows||"?"} 步，做完 ${t.done||0}）</b>${L.join("")}</div>`;
+}
+// 12-21 Tae：每題最上面一張「現在」卡。問題在哪、要你做什麼、按 OK 就往下；舊對話收起來，只講重點
+const first=x=>{x=String(x||"").replace(/^(收到|做好了|問你|告知)[：:]\s*/,"");const m=x.match(/^[^。！？?]*[。！？?]/);return (m?m[0]:x).slice(0,80)};
+function openQ(t){   // CEO 最後問你、你還沒回的那題
+ const ms=(M.talk||{})[t.id]||[];let q=null;
+ const mn=x=>Date.parse((x||"").replace(" ","T"))||0;
+ ms.forEach(m=>{if(/^(Tae|Steven)/.test(m.from))q=null;else if(/^問你/.test(m.say))q=m;else if(q&&mn(m.at)-mn(q.at)>=300000)q=null});
+ return q&&!ANS[t.id+"|"+q.at]?q:null;
+}
+function nowCard(t){
+ const q=openQ(t),ms=((M.talk||{})[t.id]||[]),last=[...ms].reverse().find(m=>m!==q),c=t.cutp,u=t.unrep;
+ const J=JOBS().filter(j=>j.id===t.id&&j.state==="在做")[0];
+ const L=[];
+ // 做到哪（一行）
+ if(t.gao)L.push(`<button class="go" data-gao="${esc(t.id)}" style="margin:0 0 8px">📄 看稿：要講的台詞（${esc(t.gao.at)} 版）</button>`);
+ L.push(`<div style="font-size:15px"><b>做到：</b>#${t.row||"?"} ${esc(t.now||N[t.stage])}${J?`・<span class="mute">${esc(J.role)} ${jobLine(J)}</span>`:""}</div>`);
+ if(c&&c.draft)L.push(`<div style="color:var(--stuck);font-weight:700">⚠ ${esc(c.draft)}，還不算剪好</div>`);
+ if(u)L.push(`<div style="color:var(--stuck)">⚠ ${esc(u.at)} 有新東西（${esc(u.file)}），還沒人回報是什麼。CEO 會補。</div>`);
+ // 要你做的
+ if(q)L.push(`<div class="you" style="margin-top:8px"><b>要你回答：</b><div style="font-size:16px;font-weight:700;margin:4px 0">${esc(first(q.say))}</div>${q.say.length>first(q.say).length+6?`<details><summary class="mute">細節</summary><div class="mute" style="font-size:14px">${esc(q.say)}</div></details>`:""}
+  <div class="two" style="margin-top:8px"><button class="go" data-qa="${esc(t.id)}|${esc(q.at)}|可以">可以</button><button class="ghost" data-qa="${esc(t.id)}|${esc(q.at)}|不要">不要</button></div>
+  <textarea data-qta="${esc(t.id)}" placeholder="或打你的回答"></textarea><button class="ghost" data-qsend="${esc(t.id)}|${esc(q.at)}">送出回答</button></div>`);
+ if(t.who==="等你"){
+  L.push(isSent(t)?`<div class="okt" style="margin-top:8px">✓ 你按了「${esc(SENT[sk(t)].what)}」（${esc(SENT[sk(t)].at)}），CEO 接著往下做</div>`
+   :`<div class="you" style="margin-top:8px"><b>要你：${esc(short(t.need))}</b><div class="mute" style="font-size:13px">${/成片/.test(t.need)?"OK 就按：封面也好了，排程員馬上備好發文的 3 個檔（文案、ManyChat、上傳檔），你按通過就發":"OK 就按：CEO 馬上交給下一棒"}</div><div class="two" style="margin-top:8px"><button class="go" data-ok>OK，往下一步</button><button class="ghost" data-no>要改</button></div><textarea data-fix hidden placeholder="寫一句要改哪裡"></textarea><button class="go" data-fixgo hidden>送出要改的</button></div>`);
+ }
+ if(!q&&t.who!=="等你")L.push(`<div class="mute" style="margin-top:6px">現在不用你做什麼</div>`);
+ // 最近一句＋舊對話收起來
+ if(last)L.push(`<div style="margin-top:8px;font-size:14px"><span class="mute">${esc(last.at.slice(5))} ${esc(last.from)}：</span>${esc(first(last.say))}</div>`);
+ const all=[...ms].reverse();
+ L.push(`<details ${OPENT.has(t.id)?"open":""} data-tdet="${esc(t.id)}"><summary class="mute" style="cursor:pointer;padding:6px 0">全部對話（${all.length}）・回 CEO</summary>${all.map(m=>`<div style="border-top:1px solid var(--line);padding:6px 0"><div class="mute" style="font-size:12px">${esc(m.at.slice(5))}｜${esc(m.from)} → ${esc(m.to)}</div><div style="font-size:14px">${esc(m.say)}</div></div>`).join("")}
+  ${q?"":`<textarea data-qta="${esc(t.id)}" placeholder="回 CEO，例：可以／第 2 張再改"></textarea><button class="go" data-qsend="${esc(t.id)}|${esc((last||{}).at||"")}">回給 CEO</button>`}</details>`);
+ return `<div class="card" style="border:2px solid ${W[t.who][0]}">${L.join("")}</div>`;
+}
+function talkCard(t){
+ const ms=((M.talk||{})[t.id]||[]).slice().reverse();if(!ms.length)return "";
+ const last=ms[0];
+ return `<div class="card" style="border-color:var(--acc)"><b>對話（新的在上面）</b>${ms.slice(0,OPENT.has(t.id)?8:3).map((m,i)=>`<div style="border-top:${i?"1px solid var(--line)":"0"};padding:8px 0"><div class="mute" style="font-size:12px">${esc(m.at.slice(5))}｜${esc(m.from)} → ${esc(m.to)}</div><div style="font-size:15px;${i?"":"font-weight:600"}">${esc(m.say)}</div></div>`).join("")}
+  ${ms.length>3&&!OPENT.has(t.id)?`<button class="ghost" data-topen="${esc(t.id)}">看前面的（共 ${ms.length} 則）</button>`:""}
+  <textarea data-qta="${esc(t.id)}" placeholder="回 CEO，例：可以／第 2 張再改／先等我"></textarea><button class="go" data-qsend="${esc(t.id)}|${esc(last.at)}">回給 CEO</button></div>`;
+}
+const OPENT=new Set();document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.tdet)d.open?OPENT.add(d.dataset.tdet):OPENT.delete(d.dataset.tdet)},true);
+function one(id){
+ const t=T.find(x=>x.id===id);if(!t){location.hash="";return}
+ const qi=QUEUE.indexOf(id);
+ $("v-case").innerHTML=`<button class="back" data-back>← 回去</button>${qi>=0?`<span class="mute" style="float:right;padding-top:12px">${qi+1} / ${QUEUE.length}</span>`:""}
+ <h2>${t.no}. ${esc(t.title)}</h2><div class="mute">${esc(t.type)}・負責 ${esc(t.owner)}・<span class="badge" style="--c:${W[t.who][0]}">${W[t.who][1]}</span></div>
+ <div class="step" style="--c:${W[t.who][0]}">${N.map((n,i)=>`<i class="${i<t.stage||t.who==="完成"?"d":i===t.stage?"n":""}"></i>`).join("")}</div>
+ <div class="lb">${N.map(n=>`<span>${n}</span>`).join("")}</div>
+ ${nowCard(t)}${works(t)}<div style="height:10px"></div>
+ ${N.map((n,i)=>seg(t,i)).join("")}
+ <div class="card"><b>想交代這題什麼？</b><div class="mute">直接交給這題現在負責的人</div><textarea id="say" placeholder="例：這段重做、先等我問老闆、多拍一個特寫"></textarea><button class="go" id="saygo">交代出去</button><div class="sent" id="saysent" hidden></div></div>
+ ${qi>=0&&qi<QUEUE.length-1?`<button class="ghost" data-next>下一題 →</button>`:""}`;
+ const V=$("v-case");bindWorks(V,t);
+ V.querySelector("[data-back]").onclick=()=>{QUEUE=[];history.length>1?history.back():location.hash=""};
+ const nx=V.querySelector("[data-next]");if(nx)nx.onclick=()=>{location.hash="c-"+QUEUE[qi+1]};
+ const nextQ=()=>{if(qi>=0&&qi<QUEUE.length-1)setTimeout(()=>location.hash="c-"+QUEUE[qi+1],600)};
+ const ok=V.querySelector("[data-ok]");if(ok)ok.onclick=()=>send(t,`【等你卡｜${t.id}｜看成品】可以`,"可以，往下做",ok).then(s=>{if(!s)return;toast("已送出，等 CEO 收");one(id);nextQ()});
+ const no=V.querySelector("[data-no]");if(no)no.onclick=()=>{V.querySelector("[data-fix]").hidden=false;V.querySelector("[data-fixgo]").hidden=false;V.querySelector("[data-fix]").focus()};
+ const fg=V.querySelector("[data-fixgo]");if(fg)fg.onclick=()=>{const x=V.querySelector("[data-fix]").value.trim();if(!x)return toast("寫一句改哪裡");send(t,`【等你卡｜${t.id}｜看成品】要改：${x}`,"要改："+x.slice(0,40),fg).then(s=>{if(!s)return;toast("已送出，等 CEO 收");one(id);nextQ()})};
+ $("saygo").onclick=()=>{const x=$("say").value.trim();if(!x)return toast("先打一句");send(null,`【等你卡｜${t.id}｜交代】${x}`,"",$("saygo")).then(s=>{if(!s)return;$("say").value="";$("saysent").hidden=false;$("saysent").textContent=`已送出「${x.slice(0,30)}」，等 CEO 收`;toast("已送出，等 CEO 收")})};
+ V.querySelectorAll(".imgs img").forEach(i=>i.onclick=()=>{$("zoom").firstChild.src=i.src;$("zoom").style.display="flex"});
+}
+
+/* ---------- 交辦：給 CEO（哪天做、附檔）／叫剪輯師剪片（舊交辦頁的 6 題，送的格式照舊） ---------- */
+let ATT=[],CF={};
+const CFD={cut:"照我講的",type:"讓導演判斷",style:"讓導演判斷",out:"IG 直式",len:"60 秒",n:"1 支",post:"只剪不發"};
+const cfv=k=>CF[k]!=null?CF[k]:(CFD[k]||"");
+const isCut=()=>$("askto").querySelectorAll("button")[1].classList.contains("on");
+function cutForm(){
+ const L=M.styleLib||{},types=L.types||[],styles=L.styles||[];
+ const f=(n,h,body,hint)=>`<div class="fq"><div class="fh"><span class="fn">${n}</span>${h}${hint?`<small>${hint}</small>`:""}</div>${body}</div>`;
+ const op=(k,v,label,sub)=>`<button type="button" class="op${cfv(k)===v?" on":""}" data-cf="${k}|${esc(v)}"><b>${esc(label||v)}</b>${sub?`<small>${esc(sub)}</small>`:""}</button>`;
+ const pick=(k,first,firstSub,L2,sub)=>`<details class="more"><summary>現在選：<b style="color:var(--ink)">${esc(cfv(k))}</b>（點開換）</summary><div class="ops col">${op(k,first,first,firstSub)}${L2.map(x=>op(k,x.name,x.name,sub(x))).join("")}</div></details>`;
+ return f(2,"哪一種片？",pick("type","讓導演判斷","看完素材再定",types,x=>x.name==="Vlog"?"日常、出遊、旅遊都算（旅遊先併在這）":String(x.say||"").slice(0,34)))
+  +f(3,"想怎麼剪？",`<div class="ops">${op("cut","照我講的","我講給你聽")}${op("cut","看你們","看你們","導演自己判斷")}</div>${cfv("cut")==="照我講的"?`<textarea data-cft="say" placeholder="想講什麼故事、哪段最好笑要放開頭、給誰看、哪裡不要……用手機鍵盤的麥克風講就好">${esc(cfv("say"))}</textarea>`:""}`,"導演會照這段回推：開頭放哪句、哪裡剪掉、怎麼收")
+  +f(4,"什麼風格？",pick("style","讓導演判斷","照片型挑一個",styles,x=>x.say||""),"風格庫裡的")
+  +f(5,"做成什麼樣？",`<div class="ops">${op("out","IG 直式")}${op("out","YouTube 橫式")}${op("out","兩種都要")}</div><div class="ops">${op("len","60 秒","最長 60 秒")}${op("len","90 秒","最長 90 秒")}${op("len","不限","長度不限")}</div><div class="ops">${op("n","1 支")}${op("n","能拆就拆","能拆就拆成幾支")}</div>`)
+  +f(6,"什麼時候要？剪好要發嗎？",`<input type="date" data-cft="due" value="${esc(cfv("due"))}"><div class="ops">${op("post","只剪不發")}${op("post","剪好排發","剪好排進發文")}</div>`,"不花點數；要用 AI 生成畫面會先問 Tae")
+  +`<details class="more"><summary>送出以後會怎樣</summary><ol style="margin:4px 0;padding-left:20px;font-size:14px"><li>CEO 收、開一個案件</li><li>導演看素材、轉逐字稿，照你講的話和選的風格回推怎麼剪，寫 A／B 給你選</li><li>剪輯師剪，跑成片檢查</li><li>CEO 預審、抽格看</li><li>你在「案件」看片，說第幾秒要改</li></ol></details>`;
+}
+function askMode(){
+ const cut=isCut();
+ $("asklab").hidden=!cut;$("ceox").hidden=cut;$("cutform").hidden=!cut;
+ $("asktxt").placeholder=cut?"例：Drive 連結，或「Steven 素材／12-16 ○○」":"打字、貼連結都可以";
+ $("askgo").textContent=cut?"交辦剪片":"交出去";
+ $("askafter").textContent=cut?"交出去後：CEO 收、開一個案件，導演先寫 A／B 給你選。":"交出去後：CEO 回「收到＋預計幾點好」，做好了會出現在「現在」頁。";
+ if(cut)$("cutform").innerHTML=cutForm();
+}
+function drawAtt(){$("att").innerHTML=ATT.map((a,i)=>`<span class="af">${a.img?`<img src="${a.img}" alt="">`:`<i>${esc(a.ext)}</i>`}<span>${esc(a.name)}</span><button aria-label="拿掉" data-rmatt="${i}">×</button></span>`).join("")}
+function addFiles(list){[...list].forEach(f=>{const a={name:f.name||"貼上的圖片",ext:(f.name||"img").split(".").pop().toUpperCase().slice(0,4)};
+ if(f.size>25e6){toast(`「${a.name}」超過 25MB，放 Drive 貼連結`);return}
+ if(/^image\//.test(f.type)){const rd=new FileReader();rd.onload=()=>{a.img=rd.result;drawAtt()};rd.readAsDataURL(f)}
+ ATT.push(a)});drawAtt()}
+
+/* ---------- 行事曆（舊的搬過來，內容和功能不改）：新排程 主線/排程/排程表.md＋舊排程（Notion 12-10 抓的） ---------- */
+let CALM=null,CALDAY=null,CALOLD=false;
+const KN={test:["實測","var(--ok)"],shoot:["拍","var(--run)"],post:["發","var(--acc)"],goal:["目標","#c9a000"]},EK={s:["拍","var(--run)"],p:["發","var(--acc)"],o:["其他","var(--desk)"]};
+function calEvents(){
+ const ev={},add=(iso,e)=>(ev[iso]=ev[iso]||[]).push(e),yr=new Date().getFullYear();
+ const iso=md=>{const [m,d]=String(md).split("/").map(Number);return `${yr}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`};
+ ((M.schedule||{}).rows||[]).forEach(r=>{if(r.shoot)add(iso(r.shoot),{k:"s",t:`拍 ${lab(r.id)}`,full:`${lab(r.id)}｜${r.shootNote||""}`});if(r.post)add(iso(r.post),{k:"p",t:`發 ${lab(r.id)}`,full:`${lab(r.id)}｜${r.postNote||""}`})});
+ ((M.schedule||{}).other||[]).forEach(o=>add(iso(o.date),{k:"o",t:`${o.who}：${o.what}`,full:`${o.who}｜${o.what}${o.note?"｜"+o.note:""}`}));
+ if(CALOLD)((M.old||{}).items||[]).forEach(x=>{const k=KN[x.kind]||["","var(--ok)"];add(x.date,{c:k[1],n:k[0],t:`${k[0]} ${String(x.title).replace(/^(影片|輪播)｜/,(m,a)=>a==="輪播"?"輪播 ":"")}`,full:`${k[0]}｜${x.title}｜${x.status||""}`,old:1})});
+ return ev;
+}
+function cal(){
+ const nw=new Date(),[y,mo]=CALM||[nw.getFullYear(),nw.getMonth()],ev=calEvents();
+ const first=new Date(y,mo,1),pad=(first.getDay()+6)%7,days=new Date(y,mo+1,0).getDate(),key=d=>`${y}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+ const tk=`${nw.getFullYear()}-${String(nw.getMonth()+1).padStart(2,"0")}-${String(nw.getDate()).padStart(2,"0")}`;
+ if(CALDAY===null)CALDAY=tk;
+ const col=e=>e.c||EK[e.k][1];
+ const cells=[];for(let k=0;k<pad;k++)cells.push("<div></div>");
+ for(let d=1;d<=days;d++){const k=key(d),wd=new Date(y,mo,d).getDay(),E=ev[k]||[],past=new Date(y,mo,d)<new Date(nw.getFullYear(),nw.getMonth(),nw.getDate());
+  cells.push(`<button class="d${wd===0||wd===6?" we":""}${past?" past":""}${k===tk?" today":""}${CALDAY===k?" sel":""}" data-day="${k}"><b>${d}</b>${E.slice(0,2).map(e=>`<span class="ev${e.old?" old":""}" style="--c:${col(e)}">${esc(e.t)}</span>`).join("")}${E.length>2?`<span class="more">＋${E.length-2}</span>`:""}</button>`)}
+ const L=CALDAY?ev[CALDAY]||[]:[];
+ $("v-cal").innerHTML=`<h1>行事曆</h1><div class="mute">新排程（排程表）＋原本測試時排的舊排程。點一天看全部。</div>
+  <div class="calnav"><button class="pb" data-mo="-1">‹ 上個月</button><b>${y} 年 ${mo+1} 月</b><button class="pb" data-mo="1">下個月 ›</button></div>
+  <div class="legend" style="margin-bottom:8px">${[["實測","var(--ok)"],["拍","var(--run)"],["發","var(--acc)"],["其他事項","var(--desk)"]].map(([n,c])=>`<span style="--c:${c}">${n}</span>`).join("")}<span style="--c:transparent;outline:1px dashed var(--mute);outline-offset:-1px;border-radius:3px">&nbsp;虛線＝舊排程</span></div>
+  <div class="cal">${["一","二","三","四","五","六","日"].map(w=>`<div class="h">${w}</div>`).join("")}${cells.join("")}</div>
+  ${CALDAY?`<div class="card" style="margin-top:10px"><b>${esc(CALDAY.slice(5).replace("-","/"))} 這天 ${L.length} 件</b>${L.length?`<ul class="evl">${L.map(e=>`<li><span class="tag" style="--c:${col(e)}">${e.old?"舊・":""}${esc(e.n||EK[e.k][0])}</span><span>${esc(pl(e.full))}</span></li>`).join("")}</ul>`:`<div class="mute">沒有排東西。</div>`}</div>`:""}
+  <div class="pills"><button class="pb${CALOLD?" dk":""}" data-calold>${CALOLD?"舊排程：有顯示（點了關掉）":"舊排程：關掉了（點了顯示）"}</button></div>
+  <div class="mute" style="font-size:13px;margin-top:8px">舊排程從哪來：正式看板的行事曆（Notion「發文排程」，最後一次 12-10 22:30 抓）共 ${((M.old||{}).items||[]).length} 件；12-15 起主線新流程只認 主線/排程/排程表，舊的還沒照新流程重排。</div>`;
+}
+
+/* ---------- 成效（舊的搬過來：每支片、19+1 投廣；只放數字，判斷兩位自己來。算法照 測試版/模板.html pf*） ---------- */
+const PF={p:"ig",r:28,sel:"reach",f:"",day:"7",u:"n",sort:"pub",asc:false,asel:"spend",cmp:"",asort:"spend",aasc:false,demo:false};
+const PFM=[{k:"followers",n:"粉絲",c:"#b8923e"},{k:"reach",n:"觸及",c:"#1f6fd1"},{k:"views",n:"觀看",c:"#2b8a3e"},{k:"total_interactions",n:"互動",c:"#d9607e"},{k:"profile_views",n:"主頁瀏覽",c:"#7a4fd1"}];
+const PFAM=[{k:"spend",n:"花費",u:"$",c:"#b8923e"},{k:"impressions",n:"曝光",c:"#1f6fd1"},{k:"reach",n:"觸及",c:"#2b8a3e"},{k:"comments",n:"留言",c:"#d9607e"}];
+const pfAdd=(d,n)=>{const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const pfDd=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const pfN=v=>v==null?"—":Math.round(v).toLocaleString(),pfMd=d=>String(d||"").slice(5,10).replace("-","/");
+let PFX=null;
+function pfPrep(P){
+ if(PFX&&PFX.P===P)return PFX;
+ const fk=Object.keys(P.fol||{}).sort(),raw=Object.keys(P.day||{}).sort(),first=(P.posts||[]).map(p=>p.pub).sort()[0]||raw[0];
+ const last=raw[raw.length-1]||fk[fk.length-1]||"",folNow=fk[fk.length-1],days=[],V={};
+ if(raw.length)for(let d=raw[0];d<=last;d=pfAdd(d,1)){days.push(d);V[d]=P.day[d]?{...P.day[d],_ok:true}:{views:0,reach:0,profile_views:0,total_interactions:0,_ok:false}}
+ return PFX={P,fk,days,V,first,last,folNow};
+}
+function pfSpan(X,r,shift){if(!r)return [X.days[0],X.last];const e=pfAdd(X.last,-shift*r);return [pfAdd(e,-r+1),e]}
+const pfSum=(X,k,[a,b])=>X.days.reduce((s,d)=>s+(d>=a&&d<=b?X.V[d][k]||0:0),0);
+const pfFol=(X,d)=>{let v=null;for(const k of X.fk)if(k<=d)v=X.P.fol[k];return v};
+function pfDelta(X,k){if(!PF.r)return "全部期間";const cur=pfSpan(X,PF.r,0),pre=pfSpan(X,PF.r,1);
+ if(k==="followers"){const a=pfFol(X,X.folNow),b=pfFol(X,pfAdd(cur[0],-1));return a!=null&&b!=null?`這段 ${a-b>=0?"+":""}${a-b} 人`:""}
+ if(pre[0]<X.first)return "上一段還沒發片，不比";
+ const a=pfSum(X,k,cur),b=pfSum(X,k,pre);if(!b)return "上一段是 0，不比";const p=(a-b)/b*100;
+ return `<span class="${p>=0?"up":"dn"}">${p>=0?"▲":"▼"} ${Math.abs(p).toFixed(0)}%</span>（上一段 ${pfN(b)}）`}
+// 一條線、一個軸；虛線是上一段同天數；空心點＝那天沒資料算 0
+function pfLine(id,c,name,cur,pre,sp,off,unit){
+ const el=document.getElementById(id);if(!el)return;
+ if(!cur.length){el.innerHTML=`<p class="lg" style="padding:40px 0;justify-content:center">這段期間還沒有數字</p>`;return}
+ const n=Math.max(pfDd(sp[0],sp[1]),1),Wd=Math.max(300,el.clientWidth||800),H=Math.round(Math.min(260,Math.max(190,Wd*.32))),L=46,R=12,Tp=14,B=28;
+ const hi=Math.max(1,...cur.map(p=>p.v),...pre.map(p=>p.v)),x=(d,sh)=>L+Math.min(n,Math.max(0,pfDd(sp[0],d)+sh))*(Wd-L-R)/n,y=v=>Tp+(H-Tp-B)*(1-v/hi);
+ const path=(pts,sh)=>pts.map((p,i)=>(i?"L":"M")+x(p.d,sh).toFixed(1)+","+y(p.v).toFixed(1)).join("");
+ el.innerHTML=`<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="${esc(name)}"><defs><linearGradient id="${id}g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+  ${[0,hi/2,hi].map(t=>`<line class="gd" x1="${L}" x2="${Wd-R}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L-6}" y="${y(t)+4}" text-anchor="end">${pfN(t)}</text>`).join("")}
+  <path d="${path(cur,0)}L${x(cur[cur.length-1].d,0)},${y(0)}L${x(cur[0].d,0)},${y(0)}Z" fill="url(#${id}g)"/>
+  ${pre.length?`<path d="${path(pre,off)}" fill="none" stroke="#8a8a8a" stroke-width="1.6" stroke-dasharray="5 4"/>`:""}
+  <path d="${path(cur,0)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>
+  ${cur.map(p=>{const q=pre.find(z=>pfDd(z.d,p.d)===off);return `<circle cx="${x(p.d,0)}" cy="${y(p.v)}" r="${p.ok?3.5:2.5}" style="fill:${p.ok?c:"var(--card)"};stroke:${p.ok?"var(--card)":c}" stroke-width="1.5"/><rect x="${x(p.d,0)-8}" y="${Tp}" width="16" height="${H-Tp-B}" fill="transparent" data-pftip="${pfMd(p.d)}　${esc(name)} ${unit||""}${pfN(p.v)}${p.ok?"":"（沒資料，算 0）"}${q?`｜上一段 ${pfMd(q.d)} ${pfN(q.v)}`:""}"><title>${pfMd(p.d)} ${pfN(p.v)}</title></rect>`}).join("")}
+  <text class="ax" x="${L}" y="${H-6}">${pfMd(sp[0])}</text><text class="ax" x="${Wd-R}" y="${H-6}" text-anchor="end">${pfMd(sp[1])}</text></svg>`;
+}
+const PFC=[["pub","發文日"],["day","上線天數"],["views","觀看"],["reach","觸及"],["likes","讚"],["comments","留言"],["shares","分享"],["saves","儲存"],["hold","前 3 秒留下"],["aw","平均看（秒）"],["pv","主頁瀏覽"]],PFPCT=["likes","comments","shares","saves","pv"];
+const pfSort=(L,k,asc,f)=>L.sort((a,b)=>{const u=f(a,k),v=f(b,k);if(u==null)return 1;if(v==null)return -1;return (u>v?1:u<v?-1:0)*(asc?1:-1)});
+const pfB=(v,mx,t,w)=>`<span class="cell"><i style="width:${Math.round(v/mx*(w||36))}px"></i>${t}</span>`;
+const chip=(a,on,n)=>`<button class="${on?"on":""}" ${a}>${n}</button>`;
+function pfIG(X){
+ const sp=pfSpan(X,PF.r,0),m=PFM.find(z=>z.k===PF.sel);
+ const cards=PFM.map(z=>`<button class="kc${PF.sel===z.k?" on":""}" style="--c:${z.c}" data-pfm="${z.k}"><small>${z.n}${z.k==="followers"?"（目前）":""}</small><b>${pfN(z.k==="followers"?pfFol(X,X.folNow):pfSum(X,z.k,sp))}</b><em>${pfDelta(X,z.k)}</em></button>`).join("");
+ const rows=(X.P.posts||[]).filter(p=>!PF.f||p.k===PF.f).map(p=>{const s=PF.day==="7"?(p.s.find(r=>r[0]>=7)||p.s[p.s.length-1]):p.s[p.s.length-1];
+  return {t:p.t,k:p.k,url:p.url,pub:p.pub,day:s[0],views:s[1],reach:s[2],likes:s[3],comments:s[4],shares:s[5],saves:s[6],aw:s[7],hold:s[8]==null?null:100-s[8],pv:s[9],young:s[0]<7}});
+ const num=(r,k)=>{const v=r[k];if(v==null)return null;if(PF.u==="p"&&PFPCT.includes(k))return r.reach?v/r.reach*100:null;return v};
+ pfSort(rows,PF.sort,PF.asc,(r,k)=>k==="t"||k==="pub"?r[k]:num(r,k));
+ const mx={};for(const [k] of PFC)mx[k]=Math.max(...rows.map(r=>num(r,k)||0),1e-4);
+ const cell=(r,k)=>{if(k==="pub")return pfMd(r.pub);if(k==="day")return r.day;const v=num(r,k);if(v==null)return "—";
+  return pfB(v,mx[k],k==="hold"?v.toFixed(0)+"%":k==="aw"?v.toFixed(1):PF.u==="p"&&PFPCT.includes(k)?v.toFixed(1)+"%":pfN(v))};
+ return `<div class="kpis">${cards}</div>
+  <div class="card chart"><div class="bh"><b style="font-size:15px">${m.n}${PF.sel==="followers"?"（每次抓到的總數）":"（每天）"}</b><span class="lg" style="margin:0"><span><i style="border-top-color:${m.c}"></i>這段期間</span><span id="pflp"><i style="border-top:2px dashed #8a8a8a"></i>上一段（同天數）</span></span></div><div id="pfch"></div></div>
+  <div class="card"><div class="bh"><b style="font-size:15px">每支片</b></div>
+   <div class="chips wrap">${chip('data-pff=""',PF.f==="","全部")}${chip('data-pff="影片"',PF.f==="影片","影片")}${chip('data-pff="輪播"',PF.f==="輪播","輪播")}</div>
+   <div class="chips wrap" style="margin-top:6px">${chip('data-pfd="7"',PF.day==="7","上線第 7 天")}${chip('data-pfd="last"',PF.day==="last","最新")}${chip('data-pfu="n"',PF.u==="n","數字")}${chip('data-pfu="p"',PF.u==="p","÷觸及 %")}</div>
+   <div class="tw"><table><thead><tr><th data-pfs="t">哪一支</th>${PFC.map(([k,n])=>`<th data-pfs="${k}" class="${PF.sort===k?"on"+(PF.asc?" asc":""):""}">${n}</th>`).join("")}</tr></thead><tbody>
+   ${rows.map(r=>`<tr class="${PF.day==="7"&&r.young?"y":""}"><td title="${esc(r.t)}"><span class="mute">${esc(r.k)}・</span><a href="${esc(r.url||"#")}" target="_blank" rel="noopener">${esc(r.t)}</a></td>${PFC.map(([k])=>`<td>${cell(r,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+   <p class="lg">${PF.day==="7"?"淡字：上線還沒滿 7 天，顯示的是目前最新的數字。":""}表格可以左右滑；點欄位名稱可以排序；— 是 IG 沒給。</p></div>
+  <details class="card more"><summary>每個數字怎麼算</summary><p style="font-size:14px;margin:4px 0">觸及：看到的人數；觀看：被播放的次數；互動＝讚＋留言＋分享＋儲存；主頁瀏覽：點進主頁的次數；粉絲：每次抓到的總數。<br>「÷觸及 %」：各數字除以觸及（<a href="https://blog.hootsuite.com/instagram-engagement-rate/" target="_blank" rel="noopener">Hootsuite</a>、<a href="https://metricool.com/engagement-rate-versus-reach-what-data-science-teaches/" target="_blank" rel="noopener">Metricool</a> 的算法）。前 3 秒留下＝100% − IG 給的前 3 秒滑走率。上線第 7 天：滿 7 天後抓到的第一筆，天數一樣才好比。<br>帳號每天的數字是 IG 每日報表加總，同一人不同天會重複算。IG 沒給資料的日子算 0，線照樣連起來（空心點）。目前只有 IG；FB、YouTube、TikTok 還沒接。</p></details>`;
+}
+function pfDemo(X){let s=7;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+ const ads=[["示意｜19+1 補助・A","示意｜19+1 補助"],["示意｜19+1 補助・B","示意｜19+1 補助"],["示意｜實測片 1","示意｜活動二"],["示意｜實測片 2","示意｜活動二"]].map(([name,campaign],i)=>{
+  const spend=Math.round(300+rnd()*900),imp=Math.round(spend*(18+rnd()*10)),reach=Math.round(imp/(1.4+rnd()*2.2)),cm=Math.round(reach*(0.004+rnd()*0.01));
+  return {name,campaign,status:i===3?"PAUSED":"ACTIVE",spend,impressions:imp,reach,frequency:imp/reach,comments:cm,ask:Math.round(cm*(0.4+rnd()*0.4)),video3s:Math.round(imp*(0.25+rnd()*0.2))}});
+ const daily=[];for(let i=13;i>=0;i--){const sp=Math.round(80+rnd()*160);daily.push({d:pfAdd(X.last,-i),spend:sp,impressions:sp*22,reach:Math.round(sp*13),comments:Math.round(sp/40)})}
+ return {account:{cap:6000,spent:ads.reduce((a,x)=>a+x.spend,0),at:X.last+"T20:00"},ads,daily,leads:{subsidy:9,contacted:6,signed:2}}}
+function pfAd(X){
+ const A=PF.demo?pfDemo(X):X.P.ads;if(!A||!A.account)return `<div class="card"><p class="lg">還沒有投廣數字。</p></div>`;
+ const ads=A.ads.filter(a=>!PF.cmp||a.campaign===PF.cmp),Tt=k=>ads.reduce((s,a)=>s+(a[k]||0),0);
+ const S=M.ads||{},LL=PF.demo?A.leads:(S.leads||LS("ads")||{}),lv=(a,b)=>LL[a]??LL[b]??null;
+ const sub=lv("subsidy","補助"),con=lv("contacted","聯絡"),sig=lv("signed","簽約"),asks=Tt("ask"),cost=sub?Tt("spend")/sub:null,tgt=S.target||50;
+ const at=A.account.at||"",allZero=A.ads.every(a=>!a.spend),hrs=S.updated?(Date.now()-new Date(String(S.updated).replace(" ","T")+":00+08:00"))/36e5:0,old=!PF.demo&&hrs>5;
+ const note=PF.demo?`<span>現在看的是<b>示意數字</b>，不是真的，只是讓你看畫面長怎樣</span><button class="pb" data-pfdemo="0">回到真的數字</button>`
+  :`<span>${old?`<b style="color:var(--stuck)">已經 ${Math.floor(hrs)} 小時沒抓到新數字</b>（應該每 2 小時一次）・`:""}${allZero?`廣告還沒花到錢，數字都是 0（${pfMd(at)} ${at.slice(11,16)} 抓的）`:`最後更新 ${pfMd(at)} ${at.slice(11,16)}・Meta 會往回修前一兩天的數字`}${A.all&&!A.all.ok?`・<b style="color:var(--stuck)">這次沒抓到全部廣告</b>（列的是上次抓到的）`:""}${(S.decide||[]).length?`・<b style="color:var(--stuck)">要決定：${S.decide.map(esc).join("；")}</b>`:""}</span>${allZero?`<button class="pb" data-pfdemo="1">看示意數字</button>`:""}`;
+ const C=[{k:"spend",n:"總花費",v:"$"+pfN(Tt("spend")),c:"#b8923e"},{k:"impressions",n:"曝光",v:pfN(Tt("impressions")),c:"#1f6fd1"},{k:"reach",n:"觸及",v:pfN(Tt("reach")),c:"#2b8a3e"},
+  {k:"comments",n:"留言",v:pfN(Tt("comments")),e:`含關鍵字 ${pfN(asks)}`,c:"#d9607e"},{n:"一則補助多少錢",v:cost==null?"—":"$"+pfN(cost),e:sub?"花費 ÷ 有意願（補助）":"等 Steven 填補助數",c:"#7a4fd1"},
+  {n:"帳號額度剩下",v:"$"+pfN(A.account.cap-A.account.spent),e:`上限 ${pfN(A.account.cap)}・已用 ${(A.account.spent/A.account.cap*100).toFixed(0)}%`,c:"#8a8a8a"}];
+ const camps=[...new Set(A.ads.map(a=>a.campaign))],top=Math.max(tgt,asks,sub||0,1);
+ const AC=[["campaign","活動"],["status","狀態"],["spend","花費"],["impressions","曝光"],["reach","觸及"],["frequency","頻次"],["comments","留言"],["ask","名單留言"],["video3s","3 秒播放"],["cpl","一則名單"]];
+ const rs=pfSort(ads.map(a=>({...a,cpl:a.ask?a.spend/a.ask:null})),PF.asort,PF.aasc,(r,k)=>r[k]);
+ const mx={};for(const [k] of AC)mx[k]=Math.max(...rs.map(r=>typeof r[k]==="number"?r[k]:0),1e-4);
+ const ST={ACTIVE:["on","投放中"],PAUSED:["off","暫停"],CAMPAIGN_PAUSED:["off","活動暫停"],ADSET_PAUSED:["off","組合暫停"],PENDING_REVIEW:["off","審核中"],IN_PROCESS:["off","處理中"],DISAPPROVED:["bad","被拒"],WITH_ISSUES:["bad","有問題"]};
+ const st=s=>{const z=ST[s]||["bad",s||"—"];return `<span class="st ${z[0]}">${esc(z[1])}</span>`};   // Meta 的狀態翻成中文，只翻字不判斷
+ const cell=(r,k)=>{const v=r[k];if(k==="campaign")return esc(v);if(k==="status")return st(v);if(v==null)return "—";if(k==="frequency")return v.toFixed(2);return pfB(v,mx[k],(k==="spend"||k==="cpl"?"$":"")+pfN(v),26)};
+ return `<div class="card" style="font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">${note}</div>
+  <div class="kpis six">${C.map(z=>`<button class="kc${PF.asel===z.k?" on":""}" style="--c:${z.c}" ${z.k?`data-pfam="${z.k}"`:"disabled"}><small>${PF.demo?"示意｜":""}${z.n}</small><b>${z.v}</b><em>${z.e||"到目前累計"}</em></button>`).join("")}</div>
+  <div class="pf2col"><div class="card chart"><div class="bh"><b style="font-size:15px">${PFAM.find(z=>z.k===PF.asel).n}（每天）</b><small>所有廣告加總</small></div><div id="pfach"></div></div>
+   <div class="card"><div class="bh"><b style="font-size:15px">名單走到哪</b><small>目標簽約 ${tgt} 家</small></div><div class="fun2">${[["留言名單",asks],["有意願（補助）",sub],["已聯絡",con],["簽約",sig]].map(([n,v])=>`<div class="fr"><span>${n}</span><div class="bar"><i style="width:${(v||0)/top*100}%"></i></div><b>${v==null?"還沒填":pfN(v)}</b></div>`).join("")}</div>
+    <p class="lg">第一格是程式自動數含關鍵字的留言；後面三格是 Steven 填的</p>
+    ${PF.demo?"":`<div class="adf2">${[["s","補助",sub],["c","已聯絡",con],["g","簽約",sig]].map(([k,l,v])=>`<label>${l}<input class="num" id="ads-${k}" inputmode="numeric" pattern="[0-9]*" value="${esc(v??"")}"></label>`).join("")}<button class="pb dk" data-adsave>存</button></div><p class="lg">Steven 每晚填到今天為止共幾個，只填數字；存了 2 小時內算進去</p>`}</div></div>
+  <div class="card"><div class="bh"><b style="font-size:15px">每一則廣告</b></div><div class="chips wrap">${[["","全部活動"],...camps.map(c=>[c,c])].map(([v,n])=>`<button class="${PF.cmp===v?"on":""}" data-pfc="${esc(v)}">${esc(n)}</button>`).join("")}</div>
+   <div class="tw"><table><thead><tr><th data-pfas="name">廣告</th>${AC.map(([k,n])=>`<th data-pfas="${k}" class="${PF.asort===k?"on"+(PF.aasc?" asc":""):""}">${n}</th>`).join("")}</tr></thead><tbody>
+   ${rs.map(r=>`<tr><td title="${esc(r.name)}">${esc(r.name)}</td>${AC.map(([k])=>`<td>${cell(r,k)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="lg">表格可以左右滑；點欄位名稱可以排序；— 是還沒有數字</p></div>
+  <details class="card more"><summary>每個數字怎麼算</summary><p style="font-size:14px;margin:4px 0">金額都是新台幣。一則補助多少錢＝花費 ÷ Steven 填的補助數；一則名單＝花費 ÷ 含關鍵字留言（<a href="https://www.shopify.com/blog/what-is-cpl" target="_blank" rel="noopener">Shopify CPL</a>）；頻次＝曝光 ÷ 觸及；3 秒播放是 Meta 的 video_view。上面 6 張卡是所有廣告到目前的累計，折線圖照上面選的天數。${esc(S.note||"")}</p></details>`;
+}
+function perf(){
+ const P=M.perf,ad=M.ads;
+ if(!P){$("v-perf").innerHTML=`<h1>成效</h1><div class="card">還沒有成效數字。</div>${ad?`<div class="card"><b>19+1 投廣</b><div style="font-size:15px;margin-top:4px">今天花 $${pfN(ad.spend_today)}｜累計 $${pfN(ad.spend_total)}｜上限剩 $${pfN(ad.left)}</div><div class="mute">${esc(ad.updated)} 更新</div></div>`:""}`;return}
+ const X=pfPrep(P),rg=[["7","近 7 天"],["28","近 28 天"],["0","全部"]];
+ $("v-perf").innerHTML=`<h1>成效</h1><div class="mute">只放數字，怎麼判斷由兩位決定。數字到 ${esc(P.updated)}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 0"><div class="seg2"><button class="${PF.p==="ig"?"on":""}" data-pfp="ig">IG 每支片</button><button class="${PF.p==="ad"?"on":""}" data-pfp="ad">19+1 投廣</button></div>
+  <div class="chips">${rg.map(([v,n])=>`<button class="${String(PF.r)===v?"on":""}" data-pfr="${v}">${n}</button>`).join("")}</div></div>
+  ${PF.p==="ig"?pfIG(X):pfAd(X)}`;
+ if(PF.p==="ig"){const m=PFM.find(z=>z.k===PF.sel),sp=pfSpan(X,PF.r,0),ser=(k,[a,b])=>k==="followers"?X.fk.filter(d=>d>=a&&d<=b).map(d=>({d,v:P.fol[d],ok:true})):X.days.filter(d=>d>=a&&d<=b).map(d=>({d,v:X.V[d][k]||0,ok:X.V[d]._ok}));
+  const pre=PF.r&&PF.sel!=="followers"&&pfSpan(X,PF.r,1)[0]>=X.first?ser(PF.sel,pfSpan(X,PF.r,1)):[];$("pflp").style.display=pre.length?"":"none";
+  pfLine("pfch",m.c,m.n,ser(PF.sel,sp),pre,sp,PF.r||0);
+ }else{const A=PF.demo?pfDemo(X):P.ads;if(A){const m=PFAM.find(z=>z.k===PF.asel),by={};for(const r of A.daily||[]){const o=by[r.d]||(by[r.d]={});o[m.k]=(o[m.k]||0)+(r[m.k]||0)}
+  const ks=Object.keys(by).sort(),sp=pfSpan(X,PF.r,0),st=ks.length?[ks[0]>sp[0]?ks[0]:sp[0],sp[1]]:sp,cur=[];if(ks.length)for(let d=st[0];d<=st[1];d=pfAdd(d,1))cur.push({d,v:(by[d]||{})[m.k]||0,ok:!!by[d]});
+  pfLine("pfach",m.c,m.n,cur,[],st,0,m.u?m.u:"")}}
+}
+
+const WHY=[
+["簡易版和完整版兩套，界面很雜（12-21）","合併成一個看板，底下 5 個按鈕：現在、案件、交辦、行事曆、成效。舊首頁要用的搬進來，「工作室」「現在在忙」「CEO 今天做完的」拿掉"],
+["看不出卡在哪（12-21）","首頁一條顏色條：要你看、在跑、等電腦那邊、卡住、排隊各幾題，加一句「最多卡在哪」"],
+["一堆事等你確認，一題一題找很累（12-21）","同一種的排在一起，一個按鈕「一題一題看完」，按了可以就自動跳下一題"],
+["點進去太雜、全部展開（12-21）","每題只分 6 段，只展開現在那段；做完的收成一行，點了才打開；還沒到的變灰"],
+["MD 長文字看不懂重點（12-21）","每段只拿成品最上面的「上層」幾行，長的切掉；全文在「這段的每一步」裡"],
+["要先看到圖，不要純文字（12-21）","現在那段直接放成品的圖或成片畫面，點圖放大"],
+["不知道要選什麼、要做什麼（12-21）","要你做的事用一個橘色框寫「要你：…」，只有兩個按鈕：可以往下做、要改"],
+["不知道去哪交辦（12-21）","每題最下面都有打字框；新的事在下面「交辦」頁"],
+["交辦這邊和看板不同步（12-21）","顏色分清楚：「等電腦那邊做」的單獨一區，背景做不了的不會再藏起來"],
+["只服務單一題，要通用（12-21）","畫面全部由程式讀每題的 00_狀態 和成品長出來，新題不用重做"],
+["找不到要發哪一則、要能直接下載（12-18、12-20）","「現在」最上面「今天要發」：影片、輪播分開，下載、複製文案、ManyChat 一格一個複製"],
+["看不到 CEO 有沒有往下做（12-16）","在跑的寫誰在做、做到哪；做完那段自動打勾"],
+["問你要附東西本身（12-18）","現在那段的重點和圖直接放在按鈕上面"],
+["一次只問一題、不要一小則一小則（12-09、12-10）","首頁只列等你的，同一種合在一起一次看完；CEO 問你的也在同一個清單，直接在那裡回答"],
+["成效只放數據不判斷（12-18）","成效頁只有數字、圖和表，不寫結論"],
+["題號用 1234＋標題（12-18）","全部用「號碼. 標題」"]];
+function why(){$("v-why").innerHTML=`<button class="back" onclick="location.hash='ask'">← 回交辦</button><h1>為什麼這樣排</h1><div class="mute">建這套看板以來你提過的問題，和這版怎麼解</div><ol class="card why">${WHY.map(([a,b])=>`<li><b>${esc(a)}</b>${esc(b)}</li>`).join("")}</ol>
+<div class="card"><b>參考別人怎麼做</b><ul class="mute" style="padding-left:18px"><li>只把要人決定的送給人看，其他自動跑（WorkOS、BMC）</li><li>要人決定時，東西本身和重點跟按鈕放一起（UX Collective、Zoho）</li><li>一個收件匣、一題一個動作，看完自動下一題（Linear 分流）</li><li>顯示卡最久的，知道堵在哪（WorkOS）</li></ul></div>`}
+function bindGo(el){el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{QUEUE=[];location.hash="c-"+b.dataset.go})}
+function me(){if(WEB){$("me").innerHTML=`<span class="mute">${esc(ME)}</span>`;return}$("me").innerHTML=["Tae","Steven"].map(w=>`<button class="${w===ME?"on":""}" data-w="${w}">${w}</button>`).join(" ");$("me").querySelectorAll("button").forEach(b=>b.onclick=()=>{ME=b.dataset.w;try{localStorage.setItem("tif-simple-me",ME)}catch(e){}me();route()})}
+let VIEW="now";
+function route(){
+ let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}
+ // 舊網址照樣認得（通知點開 #room=…、#perf、#today、#office）
+ if(h==="room=投廣"){PF.p="ad";h="perf"}else if(h.startsWith("room=")){const r=h.slice(5);h=T.some(x=>x.id===r)?"c-"+r:""}else if(h==="today")h="";else if(h==="office")h="list";
+ const v=h.startsWith("c-")?"case":["list","ask","why","cal","perf"].includes(h)?h:"now";VIEW=v;
+ for(const k of["now","list","case","ask","why","cal","perf"])$("v-"+k).hidden=k!==v;
+ $("main").classList.toggle("wide",v==="perf"||v==="cal");
+ document.querySelectorAll("#bar button").forEach(b=>b.classList.toggle("on",b.dataset.v===(v==="case"?(QUEUE.length?"now":"list"):v==="why"?"ask":v)));
+ const n=now();   // 現在頁一直畫（藏著也畫），底下按鈕的數字才對
+ if(v==="list")list();if(v==="case")one(h.slice(2));if(v==="why")why();if(v==="ask")askMode();if(v==="cal")cal();if(v==="perf")perf();
+ const b=document.querySelector('#bar [data-v="now"]');b.innerHTML="現在"+(n?`<sup>${n}</sup>`:"");
+ scrollTo(0,0);
+}
+const redraw=()=>{const y=scrollY,keep=[...document.querySelectorAll("[data-qta],[data-uvt]")].map(x=>[x.dataset.qta?"data-qta":"data-uvt",x.dataset.qta||x.dataset.uvt,x.value]);   // 重畫時打到一半的回答留著
+ if(VIEW==="now"){now();keep.forEach(([a,k,v])=>{const x=[...document.querySelectorAll(`[${a}]`)].find(z=>z.getAttribute(a)===k);if(x&&v)x.value=v})}else if(VIEW==="cal")cal();else if(VIEW==="perf")perf();scrollTo(0,y)};
+// 舊首頁搬進來的按鈕（一個地方接）：送的字照 測試版/模板.html
+document.addEventListener("click",e=>{
+ const g=k=>e.target.closest("["+k+"]");let b;
+ if(b=g("data-ent")){const k=b.dataset.ent;OPENB[k]=!OPENB[k];redraw();return}
+ if(b=g("data-rt")){const k=b.dataset.rt;RT.has(k)?RT.delete(k):RT.add(k);redraw();return}
+ if(b=g("data-xo")){const k=b.dataset.xo,pk=k.startsWith("p-")?k.slice(2):"",open=XO.has(k)||(pk&&(PST[pk]||{}).go==="要做");if(open){XO.delete(k);if(pk)delete PST[pk]}else XO.add(k);redraw();return}
+ if(b=g("data-copy")){const [id,k]=b.dataset.copy.split("|"),t=(M.ready||[]).find(x=>x.id===id)||{};copyTxt((t.post||{})[k]||"",b);return}
+ if(b=g("data-mc")){const [id,k]=b.dataset.mc.split("|"),r=((M.ready||[]).find(x=>x.id===id)||{}).ready||{};copyTxt(k==="url"?(r.gift||{}).url||"":((r.mc||[])[+k]||[])[1]||"",b);return}
+ if(b=g("data-rdone")){const [id,k,w]=b.dataset.rdone.split("|"),key="rd-"+id+"-"+k;   // 要發的「排好了／已經發了」（Tae 12-20）：照 #15「按通過就發」送給 CEO 改狀態
+  const ot=k==="影片"?"輪播":"影片",dt=b.dataset.when||"",nw=new Date().toLocaleString("sv").slice(5,16);
+  const t=(M.ready||[]).find(x=>x.id===id)||{},r=t.ready||{},pst=Object.keys(t.post||{}),cr=/輪播/;
+  const hasO=ot==="影片"?(r.videos||[]).length||pst.some(x=>!cr.test(x)):(r.imgs||[]).some(x=>/^輪播_/.test(x.name))||pst.some(x=>cr.test(x));
+  const oS=!hasO?"":(r.posted||{})[ot]?`${ot} IG 上 ${r.posted[ot].at} 已經發了`:(r.logged||[]).includes(ot)?`${ot}發文紀錄已經記了`:RDONE["rd-"+id+"-"+ot]?`${ot}之前在看板按過「${RDONE["rd-"+id+"-"+ot]}」`:`${ot}還沒發，照原本的走`;
+  send(null,`【題目回覆】${id}\n發文：${ME} 自己在 IG ${w==="排好了"?"把"+k+"排程好了"+(dt?"（排程表寫 "+dt+"）":""):"已經發了"+k}（${nw} 在看板「要發的」按的）。只算${k}${oS?"；"+oS:""}。`,"",b).then(s=>{if(!s)return;RDONE[key]=w;LS("rdone",RDONE);toast("已送出，等 CEO 改狀態");redraw()});return}
+ if(b=g("data-ps")){const [no,f,v]=b.dataset.ps.split("|"),st=PST[no]=PST[no]||{};
+  if(f==="redo"){delete PST[no];redraw();return}
+  if(f==="no"||f==="ok"){const it=((M.picks||{}).items||[]).find(i=>i.no===no)||{},an=it.angles||[],vt=st.ang||(an.find(a=>a.first)||an[0]||{}).type||"",nope=f==="no";
+   const say=nope?"不要":[st.what,/影片|兩個/.test(st.what)?st.who:"",st.ang].filter(Boolean).join("｜");
+   const ty=nope?[]:st.what==="只做輪播"?["輪播"]:st.what==="兩個都做"?[vt,"輪播"]:[vt];
+   const who=nope?"":st.what==="只做輪播"?ME:({"Tae 拍":"Tae","Steven 拍":"Steven","一起拍":"一起"})[st.who]||ME;
+   send(null,`【選題回覆】${no}\n誰接：${who}\n篇型：${ty.filter(Boolean).join("、")}\n說：${say}`,"",b).then(s=>{if(!s)return;PICK[no]=say;LS("pick",PICK);toast(nope?"已送出：不要":"已送出，1 分鐘內開題");redraw()});return}
+  st[f]=v;if(f==="go"){delete st.what;delete st.who;delete st.ang}if(f==="what"){delete st.who;delete st.ang}redraw();return}
+ if(b=g("data-uvid")){const n=b.dataset.uvid;if(UVID[n]==null)UVID[n]="";else delete UVID[n];redraw();return}
+ if(b=g("data-ups")){const [n,what]=b.dataset.ups.split("|"),U=M.urgent||{};
+  if(what==="輪播＋加做影片"&&!(UVID[n]||"").trim()){const x=document.querySelector(`[data-uvt="${n}"]`);if(x){x.focus();x.placeholder="先寫一句：影片能給的，輪播給不了的是什麼"}return}
+  const say=what==="輪播＋加做影片"?`輪播＋加做影片（理由：${UVID[n].trim()}）`:what;
+  send(null,`【選題回覆】${U.date}-U${n.slice(1+String(U.date).length)}\n誰接：${what==="不做"?"":ME}\n篇型：${what==="不做"?"":"輪播"}\n說：${say}`,"",b).then(s=>{if(!s)return;PICK[n]=say;LS("pick",PICK);toast("已送出");redraw()});return}
+ if(b=g("data-pseen")){((M.picks||{}).items||[]).filter(pickDone).forEach(i=>PSEEN.add(String(i.no)));LS("pickseen",[...PSEEN]);redraw();return}
+ if(b=g("data-qsend")){const [k,at]=b.dataset.qsend.split("|"),ta=[...document.querySelectorAll("[data-qta]")].find(x=>x.dataset.qta===k),say=ta?ta.value.trim():"";if(!say){toast("先打你的回答");return ta&&ta.focus()}
+  send(null,`【對話】${k==="CEO"?"不分題":k}\n給：CEO\n說：${say}`,"",b).then(s=>{if(!s)return;ANS[k+"|"+at]=1;LS("ans",ANS);ta.value="";toast("已送出，等 CEO 收");redraw()});return}
+ if(b=g("data-gao")){const x=T.find(y=>y.id===b.dataset.gao);if(!x||!x.gao)return;let o=document.getElementById("gaov");if(!o){o=document.createElement("div");o.id="gaov";document.body.appendChild(o)}
+  o.innerHTML=`<div class="gaoin"><button class="back" data-gaox>← 關掉</button><div class="mute">${esc(x.no)}. ${esc(x.title)}・稿 ${esc(x.gao.at)} 版（改稿請在房間跟 CEO 說）</div><h1 style="margin:4px 0">${esc(x.gao.title)}</h1>${x.gao.body}</div>`;o.hidden=false;o.scrollTop=0;
+  o.querySelector("[data-gaox]").onclick=()=>{o.hidden=true};return}
+ if(b=g("data-qa")){const [k,at,w]=b.dataset.qa.split("|"),q=openQ(T.find(x=>x.id===k)||{id:k});
+  send(null,`【對話】${k}\n給：CEO\n說：${w}（回你問的：${q?first(q.say).slice(0,50):""}）`,"",b).then(s=>{if(!s)return;ANS[k+"|"+at]=1;LS("ans",ANS);toast("已回：" + w);redraw()});return}
+ if(b=g("data-topen")){OPENT.add(b.dataset.topen);redraw();return}
+ if(b=g("data-dfile")){const p=b.dataset.dfile;OPENF.has(p)?OPENF.delete(p):OPENF.add(p);redraw();return}
+ if(b=g("data-dsay")){send(null,`【對話】不分題\n給：CEO\n說：${b.dataset.dsay}`,"",b).then(s=>{if(s){b.textContent="送出了，CEO 收";b.disabled=true}});return}
+ if(b=g("data-goperf")){PF.p=b.dataset.goperf;location.hash="perf";return}
+ if(b=g("data-brask")){location.hash="ask";setTimeout(()=>{const x=$("asktxt");if(!x.value)x.value=`關於支線「${b.dataset.brask}」：`;x.focus()},50);return}
+ if(b=g("data-cf")){const [k,v]=b.dataset.cf.split("|");CF[k]=v;$("cutform").innerHTML=cutForm();return}
+ if(b=g("data-rmatt")){ATT.splice(+b.dataset.rmatt,1);drawAtt();return}
+ if(b=g("data-day")){CALDAY=CALDAY===b.dataset.day?"":b.dataset.day;redraw();return}
+ if(b=g("data-mo")){const n=new Date(),Mo=CALM||[n.getFullYear(),n.getMonth()],t=new Date(Mo[0],Mo[1]+ +b.dataset.mo,1);CALM=[t.getFullYear(),t.getMonth()];CALDAY="";redraw();return}
+ if(b=g("data-calold")){CALOLD=!CALOLD;redraw();return}
+ if(b=g("data-adsave")){const v=["s","c","g"].map(k=>(($("ads-"+k)||{}).value||"").trim());
+  if(v.some(x=>!/^\d{1,6}$/.test(x))){toast("三格都填整數，沒有就填 0");return}
+  const day=new Date().toLocaleString("sv").slice(0,10),val={補助:+v[0],聯絡:+v[1],簽約:+v[2]};
+  (WEB?rpc("board_state_set",{account:LOGIN.a,password:LOGIN.p,key:"投廣_"+day,value:val}).then(r=>!!(r&&r.ok),()=>false):Promise.resolve((LS("ads",{day,...val}),true))).then(ok=>{b.textContent=ok?"存好了，2 小時內算進去":"沒存到，再按一次"});return}
+ if(b=g("data-pfp")||g("data-pfr")||g("data-pfm")||g("data-pff")||g("data-pfd")||g("data-pfu")||g("data-pfs")||g("data-pfam")||g("data-pfc")||g("data-pfas")||g("data-pfdemo")){if(b.disabled)return;const s=b.dataset;
+  if(s.pfp)PF.p=s.pfp;else if(s.pfr!==undefined)PF.r=+s.pfr;else if(s.pfm)PF.sel=s.pfm;else if(s.pff!==undefined)PF.f=s.pff;else if(s.pfd)PF.day=s.pfd;else if(s.pfu)PF.u=s.pfu;
+  else if(s.pfs){if(PF.sort===s.pfs)PF.asc=!PF.asc;else{PF.sort=s.pfs;PF.asc=false}}else if(s.pfam)PF.asel=s.pfam;else if(s.pfc!==undefined)PF.cmp=s.pfc;else if(s.pfdemo)PF.demo=s.pfdemo==="1";
+  else if(s.pfas){if(PF.asort===s.pfas)PF.aasc=!PF.aasc;else{PF.asort=s.pfas;PF.aasc=false}}
+  redraw();return}
+});
+document.addEventListener("input",e=>{const d=e.target.dataset||{};if(d.cft)CF[d.cft]=e.target.value;if(d.uvt)UVID[d.uvt]=e.target.value});
+const tip=e=>{const t=$("pftip"),c=e.target.closest&&e.target.closest("[data-pftip]");if(!c){t.style.display="none";return}t.textContent=c.dataset.pftip;t.style.display="block";t.style.left=Math.max(4,Math.min(e.clientX+12,innerWidth-264))+"px";t.style.top=e.clientY-40+"px";clearTimeout(t._);if(e.type==="pointerdown")t._=setTimeout(()=>t.style.display="none",2500)};
+document.addEventListener("mousemove",tip);document.addEventListener("pointerdown",tip);
+let RW=innerWidth;addEventListener("resize",()=>{if(VIEW==="perf"&&Math.abs(innerWidth-RW)>40){RW=innerWidth;perf()}});
+$("gen").textContent=D.generated+" 的資料";$("testbar").hidden=WEB;
+if(TRY)$("testbar").innerHTML=`試用版：給你看合併後的樣子（${esc(D.generated)} 的資料），按鈕都不會送出。`;
+document.querySelectorAll("#bar button").forEach(b=>b.onclick=()=>{location.hash=b.dataset.v==="now"?"":b.dataset.v});
+$("askto").onclick=e=>{if(e.target.tagName==="BUTTON"){$("askto").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===e.target));askMode()}};
+$("askfile").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+$("asktxt").addEventListener("paste",e=>{const fs=[...((e.clipboardData||{}).files||[])];if(fs.length){e.preventDefault();addFiles(fs)}});
+$("askgo").onclick=()=>{const x=$("asktxt").value.trim(),cut=isCut(),fn=ATT.map(a=>a.name).join("、");
+ if(!x&&!ATT.length){$("asktxt").focus();return toast(cut?"先寫素材在哪（Drive 連結或資料夾名）":"先打一句")}
+ let text;
+ if(cut){const jd=v=>!v||v==="讓導演判斷"?"看你們":v,src=x.replace(/\s*\n+\s*/g,"；")+(ATT.length?(x?"；":"")+"附檔："+fn+"（看板傳不了檔，請放 Drive）":"");
+  text=`【交辦剪片】\n素材：${src}\n片型：${jd(cfv("type"))}\n風格：${jd(cfv("style"))}\n做成：${[cfv("out"),cfv("len"),cfv("n")].filter(Boolean).join("、")||"看你們"}\n想怎麼剪：${cfv("cut")==="照我講的"?(cfv("say")||"").trim().replace(/\s*\n+\s*/g,"；")||"看你們":"看你們"}\n什麼時候要：${cfv("due")||"不急"}\n要不要發：${cfv("post")||"看你們"}`}
+ else{const hd=$("askday").value;text=`【對話】不分題\n給：CEO\n說：${x||"（只傳檔案）"}${hd?`（哪天做：${+hd.slice(5,7)}/${+hd.slice(8)}）`:""}${ATT.length?"\n附檔："+fn+"（看板傳不了檔，請放 Drive）":""}`}
+ send(null,text,"",$("askgo")).then(s=>{if(!s)return;$("asktxt").value="";$("askday").value="";ATT=[];drawAtt();if(cut){CF={};askMode()}
+  $("asksent").hidden=false;$("asksent").textContent=`已送出「${(x||fn).slice(0,30)}」，${cut?"等 CEO 開剪片題":"等 CEO 收"}`;toast(cut?"已送出，等 CEO 開剪片題":"已送出，等 CEO 收")})};
+$("zoom").onclick=()=>$("zoom").style.display="none";
+document.addEventListener("error",e=>{const i=e.target;if(i.tagName!=="IMG")return;if(i.dataset.no){i.outerHTML=ph({no:i.dataset.no})}else if(i.closest(".imgs")){i.closest("figure").remove()}},true);
+// 本機預覽每分鐘重開：看到哪個月、成效選哪個留著
+try{const k=JSON.parse(sessionStorage.getItem("tif-simple-keep")||"null");if(k){Object.assign(PF,k.PF||{});CALM=k.CALM||null;CALDAY=k.CALDAY??null;CALOLD=!!k.CALOLD;sessionStorage.removeItem("tif-simple-keep")}}catch(e){}
+window.tifKeep=()=>{try{sessionStorage.setItem("tif-simple-keep",JSON.stringify({PF,CALM,CALDAY,CALOLD}))}catch(e){}};
+addEventListener("hashchange",route);me();route();
+window.tifUpdate=nd=>{D=nd;T=D.topics;M=D.more||{};PFX=null;$("gen").textContent=D.generated+" 的資料";const y=scrollY;route();scrollTo(0,y)};
+}
+if(D0){window.TIF_LOCAL=true;start(D0);
+ // 本機預覽：每分鐘那支會重產這頁；閒著（沒在打字、沒在看圖、30 秒沒動）就重開讀新的（試用版不重開）
+ if(!window.TIF_TRY)setInterval(()=>{if(!document.hidden&&!busy()){window.tifKeep&&window.tifKeep();location.reload()}},60000);
+}else if(window.TIF_LOGIN){
+ const LG=window.TIF_LOGIN,pick=d=>{const s=d&&d.home&&d.home.v2&&d.home.v2.simple;if(s)s.files=d.home.v2.files||{};return s};
+ const go=()=>rpc("board_login",{account:LG.a,password:LG.p}).then(d=>{
+  if(!d||d.error||!d.home)return window.tifFail&&window.tifFail(d&&d.error||"down");
+  window.tifReady&&window.tifReady();
+  const s=pick(d);if(!s){document.getElementById("v-now").innerHTML='<h1>現在</h1><div class="card">簡易版的資料還沒放上雲端（要 Tae 說好才放）。</div>';return}
+  start(s);let gen=d.home.v2.generated,wait=null;
+  const apply=nd=>{if(busy()){wait=nd;return}wait=null;window.tifUpdate(nd)};
+  setInterval(()=>{if(wait&&!busy())apply(wait)},10000);
+  const check=()=>rpc("board_version",{account:LG.a,password:LG.p}).then(v=>{if(!(v&&v.ok&&v.generated&&v.generated!==gen))return;
+   return rpc("board_login",{account:LG.a,password:LG.p}).then(n=>{const s2=pick(n);if(s2){gen=n.home.v2.generated;apply(s2)}})}).catch(()=>{});
+  setInterval(()=>{if(!document.hidden)check()},60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+ }).catch(()=>window.tifFail&&window.tifFail("down"));
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go();
+}
+</script>
+
+</body></html>
