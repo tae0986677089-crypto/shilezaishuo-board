@@ -453,7 +453,7 @@ const PV={},PVL={};
 async function pvLoad(pid,n,type,cb){if(PV[pid]!=null||PVL[pid])return;PVL[pid]=1;cb&&cb();try{const parts=[];for(let i=0;i<n;i++){const r=await rpc("board_preview_get",{account:(window.TIF_LOGIN||{}).a,password:(window.TIF_LOGIN||{}).p,pid,n:i});if(!r||!r.ok)throw 0;parts.push(r.data)}
  const b=atob(parts.join("")),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);PV[pid]=URL.createObjectURL(new Blob([u],{type}))}catch(e){PV[pid]=""}delete PVL[pid];cb&&cb()}
 const carImgs=t=>((D.files||{})[t.id]||[]).filter(e=>e.k==="img"&&/^素材\/(輪播\/)?\d{2}\.(png|jpe?g)$/.test(e.p)).sort((a,b)=>a.p<b.p?-1:1);
-const localSrc=(t,p)=>"../../../../試跑/"+encodeURIComponent(t.id)+"/"+p.split("/").map(encodeURIComponent).join("/");
+const localSrc=(t,p)=>"../../../../../試跑/"+encodeURIComponent(t.id)+"/"+p.split("/").map(encodeURIComponent).join("/");
 function works(t){
  const c=t.cutp,ims=carImgs(t),L=[];
  if((t.fmt||[]).length)L.push(`<div style="margin-bottom:6px">${fmtPills(t)}</div>`);
@@ -683,11 +683,15 @@ function chat(t){
 const FILEP=(t,p)=>((D.files||{})[t.id]||[]).find(e=>e.p===p);
 const FM=t=>{const w=(window.FORMAL||{})[t.id];if(w)return w;const o={},car=/輪播/.test((t.type||"")+(t.title||""));
  const r=FILEP(t,"重點單.html");if(r)o.rd=r;
- const g=car?(FILEP(t,"輪播稿.html")||FILEP(t,"稿.html")):(FILEP(t,"稿.html")||FILEP(t,"輪播稿.html"));if(g)o.gao=g;return o};
+ const v=FILEP(t,"稿.html"),c=FILEP(t,"輪播稿.html"),g=car?(c||v):(v||c);if(g)o.gao=g;const g2=g===v?c:v;if(g2)o.car2=g2;
+ const im=carImgs(t);if(im.length)o.stat=im;return o};
+// 圖：樣張是現成網址；正式版是雲端檔（第一次看到才讀）
+const imgSrc=(t,u)=>{if(typeof u==="string")return u;if(!WEB)return localSrc(t,u.p);const id=u.pv&&u.pv.id;if(!id)return "";if(PV[id]==null&&!PVL[id])setTimeout(()=>pvLoad(id,u.pv.n,/png$/i.test(u.p)?"image/png":"image/jpeg",()=>redraw()),0);return PV[id]||""};
+document.addEventListener("toggle",e=>{const d=e.target;if(d.open&&d.querySelectorAll)d.querySelectorAll(".fpi").forEach(f=>fpFit(f))},true);
 const FPH={};
 window.fpFit=f=>{const go=()=>{try{const H=f.contentDocument.documentElement.scrollHeight;if(H>80){f.style.height=H+"px";FPH[f.dataset.fpk]=H}}catch(e){}};go();setTimeout(go,700);setTimeout(go,2500)};
 function fpage(t,k){const h=FM(t)[k],key=t.id+"|"+k;if(!h)return "";
- const fr=a=>`<iframe class="fpi" data-fpk="${esc(key)}" title="${k==="rd"?"重點單":"稿"}（正式那份）" ${a} style="height:${FPH[key]||"75vh"}${FPH[key]?"px":""}" onload="fpFit(this)"></iframe>`;
+ const fr=a=>`<iframe class="fpi" data-fpk="${esc(key)}" title="${k==="rd"?"重點單":k==="car2"?"另一份稿":"稿"}（正式那份）" ${a} style="height:${FPH[key]||"75vh"}${FPH[key]?"px":""}" onload="fpFit(this)"></iframe>`;
  if(typeof h==="string")return fr(`srcdoc="${esc(h)}"`);
  if(!WEB)return fr(`src="${localSrc(t,h.p)}"`);
  const id=h.pv&&h.pv.id;
@@ -699,7 +703,7 @@ function fpage(t,k){const h=FM(t)[k],key=t.id+"|"+k;if(!h)return "";
 }
 function latest(t){
  const F=FM(t),g=gateOf(t),st=N[t.stage];
- const grid=a=>`<div class="stat">${a.map((u,i)=>`<a href="${u}" target="_blank"><img src="${u}" alt="第 ${i+1} 張"><span>${i+1}</span></a>`).join("")}</div>`;
+ const grid=a=>`<div class="stat">${a.map((x,i)=>{const u=imgSrc(t,x);return u?`<a href="${u}" target="_blank"><img src="${u}" alt="第 ${i+1} 張"><span>${i+1}</span></a>`:`<a><span>${i+1}</span><small class="mute" style="display:block;padding:30% 0;text-align:center">讀取中</small></a>`}).join("")}</div>`;
  // 到「發」這關：只給要發出去的那份（輪播圖＋貼文文案），稿早就過了不再給（Tae 12-22）
  if(st==="發"&&F.stat&&F.stat.length)return {label:"要發的輪播",inline:1,html:`<div class="mute">要發的輪播 ${F.stat.length} 張${t.cutp&&/已發/.test(JSON.stringify(t.rows||""))?"（影片已發）":""}</div>${grid(F.stat)}${F.post?`<details class="seg"><summary><b>貼文文案</b><small>點開</small></summary><div class="in" style="white-space:pre-wrap">${esc(F.post)}</div></details>`:""}`};
  if(g==="看重點單"&&F.rd)return {label:"📄 看重點單（正式那份）",page:"rd"};
@@ -719,7 +723,7 @@ function latest(t){
 const LOPEN=new Set();
 function thing(t,key){
  const L=latest(t);if(!L)return `<div class="mute">這題還沒有成品可以看</div>`;
- if(L.page)return fpage(t,L.page);
+ if(L.page)return fpage(t,L.page)+(L.page==="gao"?fpage(t,"car2"):"");
  if(L.inline)return L.html;
  if(L.gao)return `<button class="ghost" data-gao="${esc(t.id)}">${esc(L.label)}</button>`;
  return LOPEN.has(key)?`<div style="margin-top:8px">${L.html}</div>`:`<button class="ghost" data-lopen="${esc(key)}">${esc(L.label)}</button>`;
@@ -865,7 +869,8 @@ function seg(t,i){
   const hi=v=>{v=v.length>110?v.slice(0,110)+"…":v;const m=v.match(/^(.{4,34}?)([，；（(]|$)/);const h=m?m[1]:"";return (h?`<strong>${esc(h)}</strong>`:"")+esc(v.slice(h.length)).replace(/(「[^」]{1,20}」|\d[\d,.]*\s?(倍|秒|分鐘|天|則|張|支|點|%|萬|千))/g,"<strong>$1</strong>")};
   const kv=([k,v])=>`<div class="kv">${k?`<b>${esc(k)}</b>`:""}${hi(v)}</div>`;
   const rest=s.top.filter(x=>!isAsk(x[0])),main=[...rest].sort((a,b)=>pri(a[0])-pri(b[0])).slice(0,cur?5:3),more=rest.filter(x=>!main.includes(x));
-  inner+=main.map(kv).join("")+(more.length?`<details><summary class="mute" style="cursor:pointer;padding:4px 0">看其他 ${more.length} 行</summary>${more.map(kv).join("")}</details>`:"");
+  const F2=FM(t),fp=i===2?fpage(t,"rd"):i===3?fpage(t,"gao")+fpage(t,"car2"):i===4&&F2.stat&&F2.stat.length?`<div class="stat">${F2.stat.map((x,n)=>{const u=imgSrc(t,x);return u?`<a href="${u}" target="_blank"><img src="${u}" alt="第 ${n+1} 張"><span>${n+1}</span></a>`:`<a><span>${n+1}</span><small class="mute" style="display:block;padding:30% 0;text-align:center">讀取中</small></a>`}).join("")}</div>`:"";
+  if(fp)inner+=fp;else inner+=main.map(kv).join("")+(more.length?`<details><summary class="mute" style="cursor:pointer;padding:4px 0">看其他 ${more.length} 行</summary>${more.map(kv).join("")}</details>`:"");
   const ask=s.top.find(x=>isAsk(x[0])&&!/^沒有/.test(x[1]));
   if(cur&&t.imgs.length)inner+=`<div class="imgs">${t.imgs.map(([u,n])=>`<figure><img src="${u}" alt="">${esc(n)}</figure>`).join("")}</div>`;
   if(false)inner+=`<div class="you"><b>要你：${esc(short(t.need))}</b>${ask?`<div style="margin-top:4px">還要你決定：${esc(ask[1].length>160?ask[1].slice(0,160)+"…":ask[1])}</div>`:""}${isSent(t)?`<div class="sent">已送出「${esc(SENT[sk(t)].what)}」，等 CEO 收（${esc(SENT[sk(t)].at)}）</div>`:`<div class="two" style="margin-top:8px"><button class="go" data-ok>可以，往下做</button><button class="ghost" data-no>要改</button></div><textarea data-fix hidden placeholder="改哪裡、為什麼（可以用講的）"></textarea><button class="go" data-fixgo hidden>送出要改的</button>`}</div>`;
