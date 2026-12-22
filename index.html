@@ -343,7 +343,7 @@ input[type=date],.num{font:inherit;font-size:16px;border:1.5px solid var(--line)
 /* 12-22 改版樣張 */
 .hero{border:2px solid var(--acc)}.hero .hd{font-size:19px;font-weight:700;line-height:1.35;margin:2px 0 4px}
 .gates{display:flex;flex-wrap:wrap;gap:6px}
-.open-in{margin:-4px 6px 14px;border-left:3px solid #fff6;padding-left:8px}.rpc{padding:10px 12px;border:2px solid var(--acc)}.rph{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.rpi{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:9px 0;font:inherit;color:inherit;cursor:pointer}.rpi:first-of-type{border-top:0}.rpt{display:flex;gap:6px;align-items:center;font-size:14px}.rpt .tg{white-space:nowrap;flex:none}.rpt b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rpt small{flex:none;white-space:nowrap}.rpb{display:block;font-size:15px;line-height:1.45;margin-top:2px}.rpg{display:block;font-size:13px;color:var(--acc);margin-top:2px}.lrp{background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:12px;padding:8px 11px;margin:10px 0 2px;font-size:15px;line-height:1.5}.fpi{width:100%;border:0;border-radius:12px;background:#fff;display:block;margin-top:6px}.qc .q4:has(.fpi){grid-template-columns:1fr;gap:2px}.card:has(>.fpi),.card:has(.fpi){padding-left:8px;padding-right:8px}.bdw{width:112px;height:128px;margin:-14px -4px -14px 0}.bdw svg{width:100%;height:100%;overflow:visible}.wd{grid-template-columns:auto 1fr 112px}.sum{font-weight:800;font-size:20px;margin:6px 2px 12px}
+.open-in{margin:-4px 6px 14px;border-left:3px solid #fff6;padding-left:8px}.pz{padding:10px 12px;margin:8px 0}.pzbox{margin:14px 0 4px;text-align:center}.pzbox textarea{width:100%;min-height:60px;margin:6px 0}.rpc{padding:10px 12px;border:2px solid var(--acc)}.rph{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.rpi{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:9px 0;font:inherit;color:inherit;cursor:pointer}.rpi:first-of-type{border-top:0}.rpt{display:flex;gap:6px;align-items:center;font-size:14px}.rpt .tg{white-space:nowrap;flex:none}.rpt b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rpt small{flex:none;white-space:nowrap}.rpb{display:block;font-size:15px;line-height:1.45;margin-top:2px}.rpg{display:block;font-size:13px;color:var(--acc);margin-top:2px}.lrp{background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:12px;padding:8px 11px;margin:10px 0 2px;font-size:15px;line-height:1.5}.fpi{width:100%;border:0;border-radius:12px;background:#fff;display:block;margin-top:6px}.qc .q4:has(.fpi){grid-template-columns:1fr;gap:2px}.card:has(>.fpi),.card:has(.fpi){padding-left:8px;padding-right:8px}.bdw{width:112px;height:128px;margin:-14px -4px -14px 0}.bdw svg{width:100%;height:100%;overflow:visible}.wd{grid-template-columns:auto 1fr 112px}.sum{font-weight:800;font-size:20px;margin:6px 2px 12px}
 .wd{position:relative;display:grid;grid-template-columns:auto 1fr 64px;gap:10px;align-items:start;border-radius:24px;padding:14px;margin-bottom:12px;color:#1a1a1a;border:2px solid #1a1a1a22;cursor:pointer}
 /* 金屬光澤（Tae 12-22：不要死板的顏色）：斜向漸層做金屬反光＋上半透明亮面＋一道慢慢掃過的光 */
 .wd{overflow:hidden;isolation:isolate;box-shadow:0 1px 0 #fff8 inset,0 -2px 0 #0002 inset,0 6px 16px #0004;border:1px solid #0003}
@@ -620,6 +620,15 @@ function busyCard(){
  return `<div class="g">電腦正在做（${J.length}）</div>${J.map(row).join("")}`;
 }
 const parked=t=>(t.fmt||[]).length&&t.fmt.every(f=>f[1]==="已發"||f[1]==="排好了")&&!openQ(t);
+const paused=t=>/暫緩/.test(t.state||"")&&t.who!=="完成";
+const pInfo=t=>{const m=String(t.state||"").match(/暫緩\s*(\S+)?\s*(\d{4}-\d{2}-\d{2})?(?:：([^；）]*))?/)||[];const d=m[2]?Math.floor((Date.now()-Date.parse(m[2]))/864e5):null;const lim={"輪播-時事":7,"輪播-資安":7,"分享篇":14,"教乾貨篇":14,"輪播-分享":14,"輪播-實測":14}[t.type];
+ return {who:/^\d/.test(m[1]||"")||/^（/.test(m[1]||"")?"":(m[1]||""),day:d,why:(m[3]||"").trim(),left:lim&&d!=null?Math.max(0,lim-d):null}};
+const pausedCard=()=>{const P=T.filter(mine).filter(paused);if(!P.length)return "";
+ return `<details class="more" ${OPENB.paused?"open":""} data-pdet><summary class="g" style="cursor:pointer">先放著的題（${P.length}）・不用你做，想做了按拿回來</summary>${P.map(t=>{const x=pInfo(t);return `<div class="card pz"><button class="lnk" data-go="${esc(t.id)}" style="text-align:left"><b>${t.no}. ${esc(tidy(t.title,28))}</b></button><div class="mute" style="font-size:13px">${x.day!=null?`放了 ${x.day} 天`:"之前放的"}${x.why?`・${esc(x.why)}`:""}${x.left!=null?`・再 ${x.left} 天自動收掉`:""}</div><button class="ghost" data-back1="${esc(t.id)}">拿回來</button></div>`}).join("")}</details>`};
+function bindPaused(V){
+ V.querySelectorAll("[data-back1]").forEach(b=>b.onclick=()=>{const t=T.find(x=>x.id===b.dataset.back1);if(!t)return;send(t,`【拿回來｜${t.id}】`,"拿回來",b).then(ok=>{if(ok){toast("已送出：拿回來，CEO 接著做");b.textContent="已送出";b.disabled=true}})});
+ const d=V.querySelector("[data-pdet]");if(d)d.ontoggle=()=>{OPENB.paused=d.open};
+}
 const parkedCard=()=>{const P=T.filter(mine).filter(parked);return P.length?`<details class="more"><summary class="g" style="cursor:pointer">排好待發、已發結案（${P.length}）・不用你做</summary>${P.map(item).join("")}</details>`:""};
 function now_old(){
  const mineT=T.filter(mine).filter(t=>!parked(t)),cnt=k=>mineT.filter(t=>t.who===k).length,all=mineT.length||1;
@@ -811,7 +820,7 @@ function now(){
  const A=L.map((g,i)=>[...g,i]).filter(g=>!DOIT.test(g[0])),D=L.map((g,i)=>[...g,i]).filter(g=>DOIT.test(g[0]));
  const ids=gs=>gs.flatMap(g=>g[1]),nA=ids(A).length,nD=ids(D).length;
  const oldA=Math.max(0,...ids(A).map(daysOf)),oldD=Math.max(0,...ids(D).map(daysOf));
- const run=T.filter(mine).filter(t=>t.who!=="完成"&&!(t.who==="等你"&&!isSent(t))&&!Q.some(x=>x.k===t.id)&&!parked(t));
+ const run=T.filter(mine).filter(t=>t.who!=="完成"&&!(t.who==="等你"&&!isSent(t))&&!Q.some(x=>x.k===t.id)&&!parked(t)&&!paused(t));
  const stuck=run.filter(t=>t.who==="卡住");
  const lineOf=id=>{if(!id)return "";if(id.startsWith("q:")){const x=Q.find(q=>"q:"+q.k+"|"+q.at===id);return x?pl(x.q):""}const t=T.find(x=>x.id===id);return t?`${t.no}. ${t.title}：${short(t.need)}`:""};
  const chips=gs=>gs.map(([g,ids,i])=>`<button class="wc" data-gate="${i}">${esc(g)}<b>${ids.length}</b></button>`).join("");
@@ -829,8 +838,9 @@ function now(){
  ${OPENB.run?`<div class="open-in">${run.sort((a,b)=>(b.who==="卡住")-(a.who==="卡住")).map(item).join("")}</div>`:""}
  ${card("pick",cS,"新選題",np,["今天的題",np?(OPENB.picks?"點卡片收起":"點卡片展開"):""],np?"今天有新題可以挑":"今天的題還沒來","","",np?`data-ent="picks"`:"")}
  ${OPENB.picks&&np?`<div class="card open-in">${picksBody()}</div>`:""}
+ ${pausedCard()}
  ${parkedCard()}`;
- bindGo($("v-now"));bindReplies($("v-now"));
+ bindGo($("v-now"));bindReplies($("v-now"));bindPaused($("v-now"));
  $("v-now").querySelectorAll("[data-gate]").forEach(b=>b.onclick=e=>{e.stopPropagation();QUEUE=L[+b.dataset.gate][1].slice();GO("c-"+QUEUE[0])});
  return all;
 }
@@ -869,14 +879,18 @@ function one(id){
  <div class="step" style="--c:${W[t.who][0]}">${N.map((n,i)=>`<i class="${cellDone(t,i)?"d":i===t.stage?"n":""}"></i>`).join("")}</div>
  <div class="lb">${N.map(n=>`<span>${n}</span>`).join("")}</div>
  ${lastReply(t)}
+ ${paused(t)?(()=>{const x=pInfo(t);return `<div class="card pz"><b>這題先放著</b><div class="mute" style="font-size:13px">${x.who?esc(x.who)+" ":""}${x.day!=null?`放了 ${x.day} 天`:""}${x.why?`・${esc(x.why)}`:""}${x.left!=null?`・再 ${x.left} 天自動收掉`:""}</div><button class="go" data-back1="${esc(t.id)}" style="margin-top:6px">拿回來，接著做</button></div>`})():""}
  <div class="bk">要你做的</div>${you}
  ${/東西本身/.test(you)?"":`<div class="bk">最新成品</div><div class="card">${L?thing(t,"l-"+t.id):`<div class="mute">還沒有成品</div>`}</div>`}
  <details class="seg" ${OPENT.has("o-"+t.id)?"open":""} data-tdet="o-${esc(t.id)}"><summary><b>其他（每一步、對話紀錄）</b><small>點開</small></summary><div class="in">
   <div class="bk" style="margin-top:0">對話紀錄</div>${chat(t)}
   <div class="bk">每一步</div>${N.map((n,i)=>seg(t,i)).join("")}
  </div></details>
+ ${t.who!=="完成"&&!paused(t)?`<div class="pzbox"><button class="lnk" data-pz>這題先放著（不適合、想晚點再做）</button><div data-pzf hidden><textarea data-pzr placeholder="為什麼先放著（可以不寫）"></textarea><button class="ghost" data-pzgo>確定先放著</button><div class="mute" style="font-size:13px">放著不算進 7 則、不再往下做，做過的都留著；想做了按「拿回來」。時事 7 天、工具題 14 天沒拿回來會自動收掉，說故事不收。</div></div></div>`:""}
  ${qh>=0&&qh<QUEUE.length-1?`<button class="ghost" data-next>下一題 →</button>`:""}`;
- bindWorks(V,t);
+ bindWorks(V,t);bindPaused(V);
+ {const pz=V.querySelector("[data-pz]");if(pz)pz.onclick=()=>{V.querySelector("[data-pzf]").hidden=false;pz.hidden=true};
+  const go=V.querySelector("[data-pzgo]");if(go)go.onclick=()=>{const r=V.querySelector("[data-pzr]").value.trim().replace(/[|｜】\n]/g," ").slice(0,30);send(t,`【暫緩｜${t.id}】${r}`,"先放著",go).then(ok=>{if(ok){toast("已送出：這題先放著");go.textContent="已送出，1 分鐘內放好";go.disabled=true}})}}
  V.querySelector("[data-back]").onclick=()=>{QUEUE=[];GO("")};
  const nx=V.querySelector("[data-next]");if(nx)nx.onclick=()=>{GO("c-"+QUEUE[qh+1])};
  const nextQ=()=>{if(qh>=0&&qh<QUEUE.length-1)setTimeout(()=>GO("c-"+QUEUE[qh+1]),600)};
