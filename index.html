@@ -343,7 +343,7 @@ input[type=date],.num{font:inherit;font-size:16px;border:1.5px solid var(--line)
 /* 12-22 改版樣張 */
 .hero{border:2px solid var(--acc)}.hero .hd{font-size:19px;font-weight:700;line-height:1.35;margin:2px 0 4px}
 .gates{display:flex;flex-wrap:wrap;gap:6px}
-.open-in{margin:-4px 6px 14px;border-left:3px solid #fff6;padding-left:8px}.fpi{width:100%;border:0;border-radius:12px;background:#fff;display:block;margin-top:6px}.qc .q4:has(.fpi){grid-template-columns:1fr;gap:2px}.card:has(>.fpi),.card:has(.fpi){padding-left:8px;padding-right:8px}.bdw{width:112px;height:128px;margin:-14px -4px -14px 0}.bdw svg{width:100%;height:100%;overflow:visible}.wd{grid-template-columns:auto 1fr 112px}.sum{font-weight:800;font-size:20px;margin:6px 2px 12px}
+.open-in{margin:-4px 6px 14px;border-left:3px solid #fff6;padding-left:8px}.rpc{padding:10px 12px;border:2px solid var(--acc)}.rph{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.rpi{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:9px 0;font:inherit;color:inherit;cursor:pointer}.rpi:first-of-type{border-top:0}.rpt{display:flex;gap:6px;align-items:center;font-size:14px}.rpt .tg{white-space:nowrap;flex:none}.rpt b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rpt small{flex:none;white-space:nowrap}.rpb{display:block;font-size:15px;line-height:1.45;margin-top:2px}.rpg{display:block;font-size:13px;color:var(--acc);margin-top:2px}.lrp{background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:12px;padding:8px 11px;margin:10px 0 2px;font-size:15px;line-height:1.5}.fpi{width:100%;border:0;border-radius:12px;background:#fff;display:block;margin-top:6px}.qc .q4:has(.fpi){grid-template-columns:1fr;gap:2px}.card:has(>.fpi),.card:has(.fpi){padding-left:8px;padding-right:8px}.bdw{width:112px;height:128px;margin:-14px -4px -14px 0}.bdw svg{width:100%;height:100%;overflow:visible}.wd{grid-template-columns:auto 1fr 112px}.sum{font-weight:800;font-size:20px;margin:6px 2px 12px}
 .wd{position:relative;display:grid;grid-template-columns:auto 1fr 64px;gap:10px;align-items:start;border-radius:24px;padding:14px;margin-bottom:12px;color:#1a1a1a;border:2px solid #1a1a1a22;cursor:pointer}
 /* 金屬光澤（Tae 12-22：不要死板的顏色）：斜向漸層做金屬反光＋上半透明亮面＋一道慢慢掃過的光 */
 .wd{overflow:hidden;isolation:isolate;box-shadow:0 1px 0 #fff8 inset,0 -2px 0 #0002 inset,0 6px 16px #0004;border:1px solid #0003}
@@ -781,6 +781,31 @@ function face(c){const col={green:"#7cc38a",yellow:"#ffd35a",orange:"#ff9f5a",re
  const mouth={green:'<path d="M36 60q14 13 28 0" stroke="#1a1a1a" stroke-width="4" fill="none" stroke-linecap="round"/>',yellow:'<path d="M38 62h24" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/>',orange:'<path d="M38 66q12-9 24 0" stroke="#1a1a1a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M80 26q5 9 0 14q-5-5 0-14z" fill="#6ab0ff"/>',red:'<path d="M36 68q14-14 28 0" stroke="#1a1a1a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M28 34l14 6M72 34l-14 6" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/>'}[c];
  return `<svg class="fc f-${c}" viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="12" width="76" height="76" rx="32" fill="${col}" stroke="#1a1a1a" stroke-width="3"/><g class="eyes"><circle cx="38" cy="46" r="5" fill="#1a1a1a"/><circle cx="62" cy="46" r="5" fill="#1a1a1a"/></g>${mouth}</svg>`}
 const flip=n=>String(Math.min(n,99)).padStart(2,"0").split("").map(d=>`<i>${d}</i>`).join("");
+// CEO 剛回你（Tae 12-22「1」）：收到／做好了／告知 以前只收在案件頁最下面，找不到也不知道要做什麼；看過就收起，不推播
+let SEEN=LS("seen")||{};
+const toMe=m=>!m.to||m.to===ME||/兩位|一起|全部/.test(m.to);
+function replies(){
+ const out=[],cut=Date.now()-864e5;   // 一題一行：那題最新一則（24 小時內、還沒看過）；同題前面沒看的一起算看過
+ for(const [id,ms] of Object.entries(M.talk||{})){
+  const t=T.find(x=>x.id===id);if(t&&!mine(t))continue;
+  const L=(ms||[]).map((m,i)=>({m,i})).filter(({m})=>!/^(Tae|Steven)/.test(m.from)&&toMe(m)&&tagOf(m.say)!=="問你"&&Date.parse(String(m.at).replace(" ","T"))>cut&&!SEEN[id+"|"+m.at+"|"]);
+  const un=L.filter(({m,i})=>!SEEN[id+"|"+m.at+"|"+i]);if(!un.length)continue;
+  const {m,i}=un[un.length-1];out.push({id,t,m,k:un.map(x=>id+"|"+x.m.at+"|"+x.i).join("¦"),tg:tagOf(m.say)})}
+ return out.sort((a,b)=>a.m.at<b.m.at?1:a.m.at>b.m.at?-1:0);
+}
+const seen=ks=>{ks.flatMap(k=>String(k).split("¦")).forEach(k=>SEEN[k]=1);const cut=Date.now()-5*864e5;for(const k in SEEN){const at=k.split("|")[1];if(!(Date.parse(String(at).replace(" ","T"))>cut))delete SEEN[k]}LS("seen",SEEN)};
+function replyCard(){
+ const R=replies();if(!R.length)return "";
+ const show=OPENB.rp?R:R.slice(0,4);
+ const row=x=>{const sp=split(x.m.say),who=x.t?`${x.t.no}. ${tidy(x.t.title,16)}`:"CEO 房間";
+  return `<button class="rpi" data-rp="${esc(x.k)}" data-rpid="${esc(x.t?x.id:"")}"><span class="rpt">${x.tg?`<span class="tg">${esc(x.tg)}</span>`:""}<b>${esc(who)}</b><small class="mute">${esc(String(x.m.at).slice(0,10)===new Date().toLocaleString("sv").slice(0,10)?String(x.m.at).slice(11):String(x.m.at).slice(5))}</small></span><span class="rpb">${esc(sp.head)}</span><span class="rpg">${x.t?(x.tg==="做好了"?"去看 →":"看這題 →"):"點了收起"}</span></button>`};
+ return `<div class="card rpc"><div class="rph"><b>CEO 剛回你・${R.length} 題</b><button class="lnk" data-rpall>都看過了</button></div>${show.map(row).join("")}${R.length>4?`<button class="lnk" data-rpmore>${OPENB.rp?"收起":"看其他 "+(R.length-4)+" 題"}</button>`:""}</div>`;
+}
+function bindReplies(V){
+ V.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{seen([b.dataset.rp]);const id=b.dataset.rpid;if(id){QUEUE=[];GO("c-"+id)}else now()});
+ const a=V.querySelector("[data-rpall]");if(a)a.onclick=()=>{seen(replies().map(x=>x.k));now()};
+ const m=V.querySelector("[data-rpmore]");if(m)m.onclick=()=>{OPENB.rp=!OPENB.rp;now()};
+}
 function now(){
  const {Q,L}=gates(),td=Object.values(todayKinds()).reduce((a,b)=>a+b,0),np=ME==="Tae"?pickTodo().length+urgLeft().length:0;
  const A=L.map((g,i)=>[...g,i]).filter(g=>!DOIT.test(g[0])),D=L.map((g,i)=>[...g,i]).filter(g=>DOIT.test(g[0]));
@@ -795,6 +820,7 @@ function now(){
  const cA=tone(nA,oldA),cD=tone(nD,oldD),cP=td?"yellow":"green",cR=stuck.length?"red":"green",cS=np?"yellow":"green";
  const all=nA+nD+td;
  $("v-now").innerHTML=`<div class="sum">${all?`等你 ${all} 件${Math.max(oldA,oldD)?`・最久 ${Math.max(oldA,oldD)} 天`:""}`:"沒有等你的事，電腦在做"}</div>
+ ${replyCard()}
  ${card("ask",cA,"要你回",nA,[oldA?`最久 ${oldA} 天`:nA?"今天的":"",nA?"點卡片開始":""],nA?lineOf(ids(A)[0]):"沒有要你回的",nA?`<div class="wcs">${chips(A)}</div>`:"",nA?`先回最上面那件，按完自動跳下一件`:"",nA?`data-gate="${A[0][2]}"`:"")}
  ${card("do",cD,"要你動手",nD,[oldD?`最久 ${oldD} 天`:"","拍攝・實測"],nD?lineOf(ids(D)[0]):"今天不用拍、不用測",nD?`<div class="wcs">${chips(D)}</div>`:"","",nD?`data-gate="${D[0][2]}"`:"")}
  ${card("post",cP,"今天要發",td,["發文",td?(OPENB.ready?"點卡片收起":"點卡片展開"):""],td?readyLabel():"今天沒有要發","","",td?`data-ent="ready"`:"")}
@@ -804,7 +830,7 @@ function now(){
  ${card("pick",cS,"新選題",np,["今天的題",np?(OPENB.picks?"點卡片收起":"點卡片展開"):""],np?"今天有新題可以挑":"今天的題還沒來","","",np?`data-ent="picks"`:"")}
  ${OPENB.picks&&np?`<div class="card open-in">${picksBody()}</div>`:""}
  ${parkedCard()}`;
- bindGo($("v-now"));
+ bindGo($("v-now"));bindReplies($("v-now"));
  $("v-now").querySelectorAll("[data-gate]").forEach(b=>b.onclick=e=>{e.stopPropagation();QUEUE=L[+b.dataset.gate][1].slice();GO("c-"+QUEUE[0])});
  return all;
 }
@@ -818,6 +844,12 @@ function list(){
  bindGo($("v-list"));
 }
 // 案件頁固定 4 塊：題目＋在哪一關／要你做的（一次一件）／最新成品／其他全部收起來
+function lastReply(t){
+ const ms=((M.talk||{})[t.id]||[]).map((m,i)=>[m,i]).filter(([m])=>!/^(Tae|Steven)/.test(m.from)&&toMe(m));if(!ms.length)return "";
+ const [m,i]=ms[ms.length-1],sp=split(m.say),tg=tagOf(m.say);
+ seen(ms.map(([x,j])=>t.id+"|"+x.at+"|"+j));
+ return `<div class="lrp"><div class="mute" style="font-size:13px">CEO 最新・${esc(String(m.at).slice(5))}</div><div>${tg?`<span class="tg">${esc(tg)}</span>`:""}${esc(sp.head)}</div>${sp.rest.length?`<details><summary class="mute" style="font-size:13px">看全文</summary><div class="mute" style="font-size:14px">${esc(pl(m.say))}</div></details>`:""}</div>`;
+}
 function one(id){
  const qi=QUEUE.indexOf(id),V=$("v-case");
  if(id.startsWith("q:")){const Q=myQs().find(x=>"q:"+x.k+"|"+x.at===id);
@@ -836,6 +868,7 @@ function one(id){
  <h2>${t.no}. ${esc(t.title)}</h2><div class="where">${esc(where(t))}<span class="mute">・負責 ${esc(t.owner)}</span></div>
  <div class="step" style="--c:${W[t.who][0]}">${N.map((n,i)=>`<i class="${cellDone(t,i)?"d":i===t.stage?"n":""}"></i>`).join("")}</div>
  <div class="lb">${N.map(n=>`<span>${n}</span>`).join("")}</div>
+ ${lastReply(t)}
  <div class="bk">要你做的</div>${you}
  ${/東西本身/.test(you)?"":`<div class="bk">最新成品</div><div class="card">${L?thing(t,"l-"+t.id):`<div class="mute">還沒有成品</div>`}</div>`}
  <details class="seg" ${OPENT.has("o-"+t.id)?"open":""} data-tdet="o-${esc(t.id)}"><summary><b>其他（每一步、對話紀錄）</b><small>點開</small></summary><div class="in">
