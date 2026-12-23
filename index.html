@@ -700,7 +700,9 @@ const imgDone=id=>{const u=PV[id];if(!u)return;document.querySelectorAll(`[data-
 const imgCell=(t,x,n)=>{const u=imgSrc(t,x);return u?`<a href="${u}" target="_blank"><img src="${u}" alt="第 ${n} 張"><span>${n}</span></a>`:`<a data-imgw="${esc((x&&x.pv&&x.pv.id)||"")}" data-n="${n}"><span>${n}</span><small class="mute" style="display:block;padding:30% 0;text-align:center">讀取中</small></a>`};
 document.addEventListener("toggle",e=>{const d=e.target;if(d.open&&d.querySelectorAll)d.querySelectorAll(".fpi").forEach(f=>fpFit(f))},true);
 const FPH={};
-window.fpFit=f=>{const go=()=>{try{const H=f.contentDocument.documentElement.scrollHeight;if(H>80){f.style.height=H+"px";FPH[f.dataset.fpk]=H}}catch(e){}};go();setTimeout(go,700);setTimeout(go,2500)};
+// 量內容本身的高（Tae 12-23 會突然變很長）：以前量整頁 scrollHeight，它不會比框本身矮，框在藏著或很窄時量到上萬 px 就縮不回來；現在框太窄（還沒排好）不量，量 body 的實際高度，變寬變窄都跟著改
+window.fpFit=f=>{const go=()=>{try{if(f.clientWidth<120)return;const d=f.contentDocument,b=d.body,s=d.defaultView.getComputedStyle(b);const H=Math.ceil(b.getBoundingClientRect().height+(parseFloat(s.marginTop)||0)+(parseFloat(s.marginBottom)||0));if(H>80){f.style.height=H+"px";FPH[f.dataset.fpk]=H}}catch(e){}};go();setTimeout(go,700);setTimeout(go,2500)};
+let FPW=innerWidth;addEventListener("resize",()=>{if(Math.abs(innerWidth-FPW)<20)return;FPW=innerWidth;clearTimeout(window.FPT);window.FPT=setTimeout(()=>document.querySelectorAll(".fpi").forEach(f=>fpFit(f)),300)});
 const fpDone=(t,k)=>{const key=t.id+"|"+k;document.querySelectorAll("[data-fpw]").forEach(el=>{if(el.dataset.fpw===key)el.outerHTML=fpage(t,k)})};
 function fpage(t,k){const h=FM(t)[k],key=t.id+"|"+k;if(!h)return "";
  const fr=a=>`<iframe class="fpi" data-fpk="${esc(key)}" title="${k==="rd"?"重點單":k==="car2"?"另一份稿":"稿"}（正式那份）" ${a} style="height:${FPH[key]||"75vh"}${FPH[key]?"px":""}" onload="fpFit(this)"></iframe>`;
